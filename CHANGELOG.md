@@ -2325,3 +2325,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - Classic offline original .hack package builder and exhaustive
   encoding validation; use its payload in the real CPU RTL test.
+
+- Linked and physically verified isolated R10 reset preflight
+  with final SDMMC shutdown, kernel read-only reset witness
+  and existing R9 GP probe. No LW effect caller.

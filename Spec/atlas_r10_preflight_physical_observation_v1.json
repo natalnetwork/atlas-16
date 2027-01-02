@@ -1,0 +1,80 @@
+{
+  "cold_power_proven_by_registers": false,
+  "dtb_sha256": "4efb9809857307f2136c5d4e9e15ca6ab2e545c6cf953cdf405454e0d47e87a2",
+  "final_reset_samples": [
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      272629791,
+      255,
+      7,
+      0
+    ],
+    [
+      272629791,
+      255,
+      7,
+      0
+    ]
+  ],
+  "full_rc1_qualified": false,
+  "gp_bridge_snapshots": 47,
+  "gp_flags": [
+    1787,
+    1787,
+    1787
+  ],
+  "image_sha256": "1c0a1a777d8d35960be70dfbe82f149c5f50dc6fa1c2dfeb9b8c1fcc0504fb1a",
+  "independent_replay_issues": [],
+  "kernel_reset_samples": [
+    [
+      0,
+      0,
+      272629791,
+      255,
+      7
+    ],
+    [
+      0,
+      0,
+      272629791,
+      255,
+      7
+    ]
+  ],
+  "kernel_sha256": "2bf34bb3af74a0202bcef29b2cc87e7b53cc6cb7a2489bace46a32fe168eede8",
+  "lw_effect_called": false,
+  "mmc_dma_was_enabled": true,
+  "no_alternate_master_fully_qualified": false,
+  "observed_date_utc": "2027-01-02",
+  "physical_access_allowed": false,
+  "preflight_pass": true,
+  "profile": "R10-ISOLATED-RESET-PREFLIGHT",
+  "provider_qualified": false,
+  "scope": "physical isolated diagnostic only; all bridges held, no fabric data access",
+  "sfp_sha256": "7b35e5dd6efbbfb360e7d8357a4f971469cc38da8a758bedc35e5cbca15eb5d5",
+  "uart_bytes": 32421,
+  "uart_sha256": "4e4b5659774f9a349659f560fadbc422081d9dc5b7b7477e298799f57e7f830f"
+}

@@ -5150,3 +5150,9 @@ bounded two-register path. Not linked or physically executed.
 R10 final SDMMC reset gate: 55 x86/A9 policy groups and actual
 five-object U-Boot adapter build PASS; no link or physical
 effect yet. Restricted preflight kernel build in progress.
+
+R10 isolated reset preflight physically PASS on DE10-Nano:
+new linked SPL/U-Boot + Linux, restricted DTB, actual SDMMC
+DMA shutdown, peripheral reset unchanged in Linux, all GP
+checks passed, independent UART replay zero issues. All
+FPGA bridges remain reset, no LW effect or RC1 qualification.

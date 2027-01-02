@@ -2292,3 +2292,8 @@ review remain open. No assembler, programming or media authorization.
 Classic x32K offline artifact validated; its hash is not a grant.
 Still need a separate trusted Classic loader session, safe
 mode/HID integration, complete Quartus and physical tests.
+
+R10 clears physical isolated boot and peripheral-master reset
+preflight. Still no qualified alternate-master proof for
+ETR/DAP/MPU, no aperture or cold-empty LW authority, no actual
+bridge control test. Do not promote preflight to RC1.

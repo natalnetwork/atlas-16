@@ -9103,3 +9103,13 @@ groups each x86/Cortex-A9 (equal output SHA
 `test_atlas_r10_mmc_uboot_objects.py` with verified reset
 effect disassembly, 5 barriers, single peripheral register
 store exclusively setting SDMMC bit 22; file-only.
+
+R10 actual linked kernel/bootloader and offline disk verified:
+zImage 8,687,568 bytes, SFP 462,053 bytes and exact 70,254,592
+byte image; FAT/fsck/readback and six structural mutations.
+New UART parser passes synthetic enabled/disabled fixtures and
+9 corruptions; actual physical DE10-Nano transcript 32,421
+bytes independently replayed with zero issues. Six final
+reset samples, two paired kernel reset observations, three
+GP flags 0x6fb, 47 GP bridge snapshots. No bridge release or
+provider admission. See sanitized R10 observation JSON.

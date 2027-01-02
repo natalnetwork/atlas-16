@@ -3039,3 +3039,8 @@ Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remai
 Classic RC1 package step PASS: original .hack → flat 32K-word
 artifact → actual CPU/ROM-store test. Next protected Classic
 transport, integrated mode/HID routing and full fit/board test.
+
+R10 physical preflight PASS: pinned isolated boot, MMC idle/
+disable/reset and all three GP acknowledgements verified.
+Next independent debug/MPU and cold-empty LW/no-aperture
+witnesses, then separately qualified LW-only control test.

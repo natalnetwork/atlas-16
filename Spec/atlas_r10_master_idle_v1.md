@@ -160,3 +160,48 @@ store to the existing peripheral-reset register, only
 SDMMC bit 22. It also logs the actual raw reset and MMC
 samples for later replay. The 54/72-case MMC and reset
 classifier fixtures still pass; no board I/O or reset occurred.
+
+## R10 linked isolated preflight and physical observation, 2027-01-02
+
+New R10 read-only kernel linked from the pinned R9 kernel stage
+using the exact previous configuration plus two diagnostic
+options. Reuses the existing reset controller mapping, reads
+five raw registers under its existing lock, validates stable
+reset evidence before and after R9 FPGA configuration. The
+LW adapter is linked but deliberately has **no caller**; this
+does not authorize any bridge effect. New restricted DTB is
+unchanged from its separately verified candidate. Actual
+ARM zImage 8,687,568 bytes, SHA-256
+2bf34bb3af74a0202bcef29b2cc87e7b53cc6cb7a2489bace46a32fe168eede8;
+new SPL/U-Boot SFP 462,053 bytes, SHA-256
+7b35e5dd6efbbfb360e7d8357a4f971469cc38da8a758bedc35e5cbca15eb5d5.
+The exact pinned RAM boot launch calls the final MMC/SD reset
+gate first, then re-observes all-isolated scope before bootz.
+The generated 70,254,592-byte regular-file SD image has valid
+FAT32, exact file readback, four identical SPL copies, six
+rejected structural mutations; SHA-256
+1c0a1a777d8d35960be70dfbe82f149c5f50dc6fa1c2dfeb9b8c1fcc0504fb1a.
+
+The explicitly authorized physical R10 preflight on the
+known DE10-Nano and diagnostic card reached isolated init.
+Full UART transcript was independently replayed with
+`Tools/review_atlas_r10_preflight_uart.py`: **zero issues**.
+Exact observed MMC CTRL 0x02000000 and BMOD 0x82, idle
+STATUS 0x8906, IDSTS 0; BMOD 0x02 then CTRL 0 with
+paired exact readbacks. SDMMC reset changed peripheral
+mask 0x1000001f to 0x1040001f; per2 remained 0xff, bridge
+remained 7, FPGA DDR ports remained zero. Kernel before
+and after FPGA configuration reported the same peripheral
+mask, per2 and bridge values; all three GP samples 0x6fb,
+47 GP bridge observations. The raw transcript stays private;
+sanitized exact witness in
+`Spec/atlas_r10_preflight_physical_observation_v1.json`.
+
+This is the actual peripheral-isolation and pinned-boot gate,
+not a physical LW test. The reset-status and MPU-reset
+registers both reported zero, so no cold-power or CPU1
+inactivity is inferred from them. ETR/DAP, trusted MPU
+scope, absence of aperture access/cold-empty LW accounting
+and fault-hold remain separate prerequisites before the
+next actual one-shot LW-only control test. No device admission,
+DDR traffic, native application, GUI or RC1 qualification.

@@ -2568,3 +2568,8 @@ The immutable reference boot-media composition holds one sealed image descriptor
 Classic package path: original assembler output → bounded
 file-only builder → 32K words, verified SHA-256 → future
 separate protected loader. No native OS file service privilege.
+
+R10 verified isolated boot chain: pinned RAM kernel/DTB,
+unused HPS masters held in early reset, final SDMMC DMA
+disable and reset, Linux read-only reset witness plus R9
+manager/GP evidence. All fabric bridges remain reset.

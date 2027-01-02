@@ -2329,3 +2329,8 @@ Prefer detached read-only mount for external file selection/import: no namespace
 - Classic RC1 accepts original .hack through a strict offline
   builder; a manifest/digest records integrity, never authority.
   Native file-service grants cannot authorize Classic ROM loading.
+
+- R10 isolated preflight physical test is complete. Treat
+  peripheral isolation as one independently measured
+  prerequisite, never as proof of full master exclusion
+  or as authority for physical LW transactions.

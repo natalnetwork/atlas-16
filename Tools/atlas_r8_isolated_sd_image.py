@@ -45,8 +45,9 @@ def verify_tools(root):
     return root
 def manifest(raw,sfp,kernel,dtb,sfp_pin=(459917,SFP_SHA)):
     return dict(verify_structure(raw,sfp,sfp_pin),status='offline_isolated_sd_image_only',sha256=sha(raw),sfp_sha256=sha(sfp),kernel_sha256=sha(kernel),dtb_sha256=sha(dtb),boot_qualified=False)
-def create(sfp_path,kernel,dtb,toolroot,out,*,sfp_pin=(459917,SFP_SHA),kernel_pin=(7177968,KERNEL_SHA)):
-    pin(sfp_path,*sfp_pin);pin(kernel,*kernel_pin);pin(dtb,20766,DTB_SHA)
+def create(sfp_path,kernel,dtb,toolroot,out,*,sfp_pin=(459917,SFP_SHA),kernel_pin=(7177968,KERNEL_SHA),dtb_pin=(20766,DTB_SHA)):
+    pin(sfp_path,*sfp_pin);pin(kernel,*kernel_pin);pin(dtb,*dtb_pin)
+    require(0<dtb_pin[0]<65536 and dtb.read_bytes()[:4]==bytes.fromhex("d00dfeed"),"invalid isolated DTB extent")
     require(0<kernel_pin[0]<0x1f00000,'kernel outside isolated load range')
     sfp=sfp_path.read_bytes();verify_sfp(sfp,sfp_pin)
     tools=verify_tools(toolroot)
