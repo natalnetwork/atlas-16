@@ -102,13 +102,13 @@ def main():
         elif args.api:
             from test_atlas_os_api import cases as api_cases,faults
             cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
-            from test_atlas_basic import cases as basic_cases, division_fault_cases, for_fault_cases, compile_source
+            from test_atlas_basic import cases as basic_cases, division_fault_cases, for_fault_cases, array_fault_cases, compile_source
             for source,value,output in basic_cases():
                 raw=compile_source(source)
                 r=run(raw,api=True)
                 assert (r.value,r.output)==(value,output)
                 cases.append(raw)
-            cases += [compile_source(source) for source in division_fault_cases()+for_fault_cases()]
+            cases += [compile_source(source) for source in division_fault_cases()+for_fault_cases()+array_fault_cases()]
         for raw in cases:check(m,words,labels,raw,api=args.api)
         for size in (0,15,4097,32768,65535):check(m,words,labels,b"",size=size)
         for status in (0,9,11,13):check(m,words,labels,image([(1,0),(0,0)]),fs_status=status)

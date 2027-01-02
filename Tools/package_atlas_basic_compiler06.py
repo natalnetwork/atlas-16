@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'Software/tools'),str(ROOT/'Software/sdk'),str(ROOT/'Tools')]
 from atlasfs import parse_image,update_copy
-from atlas_basic import compile_source
+from atlas_basic_06 import compile_source
 from atlas_program import run,ProgramError
 SDK_SHA='49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a'
 DISK_SHA='3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51'
@@ -97,7 +97,8 @@ def package(sdk,out):
                'START-HIER.txt':START.encode('utf-8'),
                'ATLAS.CONF':b'DEFAULT_PARTITION=BASICCC.IMG\nAUTO_MOUNT=1\n'})
  for name in ('atlas_basic.py','atlas_basic_app.py','atlas_os_api.py'):
-  files['sdk/'+name]=(ROOT/'Software/sdk'/name).read_bytes()
+  frozen='atlas_basic_06.py' if name=='atlas_basic.py' else name
+  files['sdk/'+name]=(ROOT/'Software/sdk'/frozen).read_bytes()
  files['sdk/atlasfs.py']=(ROOT/'Software/tools/atlasfs.py').read_bytes()
  for name in ('atlas_basic_batch_mul_v1.md','atlas_basic_batch_mul_optimized_v1.md',
               'atlas_basic_batch_div_v1.md','atlas_basic_batch_for_v1.md',

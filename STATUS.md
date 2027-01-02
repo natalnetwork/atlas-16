@@ -5240,3 +5240,9 @@ scopes. Full Native eight-bank upload via actual relative ATB2
 board bridge, plus actual Classic C-to-RTL CPU execution verified.
 Mode and board-ready changes fence grants; no physical HPS mapping
 or new fit. Existing 45 MHz R8 hardware profile unchanged.
+
+BASIC batch crosscompiler 0.7 candidate: literal top-level DIM
+and checked dynamic numeric indices, balanced local-slot dispatch,
+existing ARRAY.BAS and ARRERR.BAS supported. Exact older scalar
+bytecode and reproducible 0.6 testkit preserved. PC compiler only;
+no new hardware/ROM or native compiler.

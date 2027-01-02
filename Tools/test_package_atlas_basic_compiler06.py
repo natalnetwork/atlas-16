@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'Software/tools'),str(ROOT/'Software/sdk')]
 from atlasfs import parse_image
 from atlas_program import run,ProgramError
-from atlas_basic import compile_source
+from atlas_basic_06 import compile_source
 SDK='49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a'
 BASE='Atlas-Native-App-SDK-0.32/'
 KIT='Atlas-BASIC-Compiler-0.6-Testkit/'
@@ -49,7 +49,7 @@ def check(sdk,kit):
     else:raise AssertionError(n)
    else:
     r=run(raw,api=True);assert (r.value,r.output)==(value,output)
-  assert allfiles['sdk/atlas_basic.py']==(ROOT/'Software/sdk/atlas_basic.py').read_bytes()
+  assert allfiles['sdk/atlas_basic.py']==(ROOT/'Software/sdk/atlas_basic_06.py').read_bytes()
   assert 'Kein FPGA' in allfiles['START-HIER.txt'].decode()
  print('PASS exact runtime/image, 84 retained entries, 7 compiled examples, manifest')
 def main():
@@ -61,6 +61,7 @@ def main():
   check(args.sdk,one)
   assert one.read_bytes()==two.read_bytes()
   old=one.read_bytes()
+  assert sha(old)=='69430e1be88d633e0cc3f33de5cb9af1cd32967b3aa4b5314c327ffefe04bfad'
   assert subprocess.run(cmd+[str(one)],capture_output=True).returncode!=0
   assert one.read_bytes()==old
   print('PASS reproducible archive; no overwrite')

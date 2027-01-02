@@ -3050,3 +3050,9 @@ mapping guard, independent walk, receipt and scoped LW
 authority offline linked fixture PASS. Next supervised,
 cold-cycle per-image qualified candidate; no aperture data
 or ownership grant, no RC1 promotion.
+
+- BASIC batch 0.7: checked statically allocated integer arrays,
+  literal DIM 1..32 and dynamic indices via balanced local-slot
+  dispatch, SDK ARRAY.BAS and ARRERR.BAS now compile. Full native
+  BASIC interpreter retains its larger dynamic DIM model; batch
+  compiler still runs on PC. See Spec/atlas_basic_batch_array_v1.md.

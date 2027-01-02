@@ -9240,3 +9240,10 @@ restoration, removal of both Native read fences and prior owner
 identity leaking into Classic.
 Classic board C/RTL stale-counter mutation also rejected during the
 mode-loss half-cycle before synchronous store drain.
+
+BASIC batch 0.7 host 23 unit groups, four compiling array mutations
+rejected; prior scalar bytecode and 0.6 ZIP SHA match. Independent
+guest and actual RTL 279 scenarios; 5,961,145 CPU RTL retirements.
+Array cycle ledger: ten successful programs, verified fixed output
+and exact cycles; ARRAY.BAS 489,458 RTL CPU clocks, 3,311 VM steps.
+No physical timings or new guest opcode.

@@ -20,7 +20,7 @@ def cases():
         ('EXIT 65535 + 2 - 3',65534,b''),
         ('',0,b''),
         ('PRINT "'+'A'*255+'"\nEXIT 42',42,b'A'*255+b'\n'),
-    ]+multiplication_cases()+division_cases()+for_cases()
+    ]+multiplication_cases()+division_cases()+for_cases()+array_cases()
 
 def multiplication_cases():
     return [
@@ -71,7 +71,52 @@ def for_cases():
 def for_fault_cases():
     return [(ROOT/'Software/sdk/FORZERO.BAS').read_text(),'S=0\nFOR A=1 TO 2 STEP S\nNEXT A']
 
+def array_cases():
+    return [
+        ((ROOT/'Software/sdk/ARRAY.BAS').read_text(),55,b'Squares:\n0\n1\n4\n9\n16\n25\nSum:\n55\n'),
+        ('DIM A(4)\nA(0)=42\nA(3)=-7\nPRINT A(0)+A(3)\nPRINT A(2)\nEXIT A(0)',42,b'35\n0\n'),
+        ('DIM A(32)\nLET A(31)=65535\nA=2\nPRINT A(31)+A\nPRINT A(0)',0,b'1\n0\n'),
+        ('DIM A(3)\nDIM B(3)\nB(0)=2\nA(B(0))=17\nPRINT 2+A(B(0))*3\nEXIT A(B(0))',17,b'53\n'),
+        ('DIM A(2)\nA(0)=1\nWHILE A(0)<3\nA(0)=A(0)+1\nWEND\nPRINT A(0)',0,b'3\n'),
+        ('A=7\nDIM A(1)\nA(0)=42\nPRINT A\nPRINT A(0)',0,b'7\n42\n'),
+        ('DIM A(2)\nA(1)=15\nEXIT A(1) / 3',5,b''),
+        ('DIM A(2)\nI=1\nA(I)=2+3*4\nEXIT A(I)',14,b''),
+        ('DIM A(32)\nS=0\nFOR I=0 TO 31\nA(I)=I\nS=S+A(I)\nNEXT I\nEXIT S',496,b''),
+        ('DIM A(1)\nI=0\nA(I)=42\nEXIT 3+A(I)',45,b''),
+    ]
+
+def array_fault_cases():
+    return [(ROOT/'Software/sdk/ARRERR.BAS').read_text(),
+        'DIM A(1)\nPRINT 42\nA(-1)=7',
+        'DIM A(1)\nPRINT 42\nPRINT A(65535)',
+        'DIM A(1)\nPRINT 42\nEXIT 9+A(1)',
+        'DIM A(1)\nPRINT 42\nA(0)=1/0',
+        'DIM A(32)\nPRINT 42\nPRINT A(32)',
+        'DIM A(3)\nI=32768\nEXIT A(I)',
+        'DIM A(3)\nI=3\nPRINT 42\nA(I)=7']
+
 class BasicTests(unittest.TestCase):
+    def test_previous_scalar_programs_byte_identical(self):
+        from atlas_basic_06 import compile_source as old
+        for source in [s for s,_,_ in cases() if 'DIM' not in s]+division_fault_cases()+for_fault_cases():
+            with self.subTest(source=source[:60]):
+                self.assertEqual(compile_source(source),old(source))
+
+    def test_compiled_arrays(self):
+        for source,value,output in array_cases():
+            with self.subTest(source=source[:60]):
+                r=run(compile_source(source),api=True)
+                self.assertEqual((r.value,r.output),(value,output))
+        for source in array_fault_cases():
+            with self.subTest(source=source):
+                with self.assertRaises(ProgramError):run(compile_source(source),api=True)
+        for source in ('DIM A(0)','DIM A(33)','DIM A(-1)','I=2\nDIM A(I)',
+                       'DIM A(2)\nDIM A(3)','DIM AA(2)','PRINT A(0)','A(0)=7',
+                       'IF 1 THEN\nDIM A(2)\nENDIF','DIM A(32)\nDIM B(32)\nC=1',
+                       'I=5 MOD 3\nDIM A(32)\nDIM B(22)\nEXIT I'):
+            with self.subTest(source=source):
+                with self.assertRaises(BasicError):compile_source(source)
+
     def test_examples(self):
         for source,value,output in cases():
             with self.subTest(source=source[:60]):

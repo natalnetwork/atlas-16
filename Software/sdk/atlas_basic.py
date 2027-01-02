@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.6: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.7: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -17,7 +17,7 @@ TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
                    r'(?P<symbol><=|>=|<>|[<>=()+,*/-])', re.ASCII)
 GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
-RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU','FOR','NEXT'))
+RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU','FOR','NEXT','DIM'))
 
 def tokenize(line):
     tokens=[];at=0
@@ -41,6 +41,36 @@ class BatchProgram(AtlasProgram):
         if type(optimize_mul) is not bool:raise BasicError('optimize_mul must be boolean')
         self.optimize_mul=optimize_mul
         self.div_calls=[];self.exit_calls=[];self.end_branch=None
+        self.arrays={};self.next_user_slot=0
+    def allocate(self,count,limit):
+        if self.next_user_slot+count>limit:raise BasicError('local variable capacity (including arrays)')
+        base=self.next_user_slot;self.next_user_slot+=count
+        return base
+    def check_array_index(self,count):
+        # Word indices are unsigned for this bound: negative signed
+        # indices are 0x8000..FFFF and therefore rejected as well.
+        self.dup();self.push(0x8000);self.xor()
+        self.push(count^0x8000);self.compare('<');bad=self.jump_if_zero()
+        valid=self.jump();self.patch(bad)
+        trap=self.position();self.drop();self.jump(trap);self.patch(valid)
+    def indexed_access(self,layout,*,write=False,checked=False):
+        # Stack: [index] for read, [value,index] for write.
+        # A balanced comparison tree limits runtime to log2(count)
+        # without indirect-memory opcodes or private scratch slots.
+        base,count=layout
+        if not checked:self.check_array_index(count)
+        done=[]
+        def tree(lo,hi):
+            if hi-lo==1:
+                self.drop()
+                if write:self.store(base+lo)
+                else:self.load(base+lo)
+                done.append(self.jump());return
+            mid=(lo+hi)//2
+            self.dup();self.push(mid);self.compare('<');right=self.jump_if_zero()
+            tree(lo,mid);self.patch(right);tree(mid,hi)
+        tree(0,count)
+        for branch in done:self.patch(branch)
     def _mul_literal(self):
         # Only adjacent PUSH instructions can be replaced. Never erase a
         # branch target, even if a future parser emits one into an expression.
@@ -170,7 +200,7 @@ class _Line:
             op=self.take()[1];self.factor(depth)
             if op=='*':self.p.mul()
             else:
-                if len(self.variables)>54:raise BasicError('local variable capacity (division reserves slots 54..60)')
+                if self.p.next_user_slot>54:raise BasicError('local variable capacity (division reserves slots 54..60)')
                 self.p.div(remainder=op=='MOD')
     def factor(self,depth):
         if depth>48:raise BasicError('expression nesting limit')
@@ -190,6 +220,13 @@ class _Line:
                 if self.graphics:queries.update(GFXWIDTH=self.p.gfx_width,GFXHEIGHT=self.p.gfx_height)
                 if value in queries:
                     self.require('symbol','(');self.require('symbol',')');queries[value]()
+                elif self.accept('symbol','('):
+                    if value not in self.p.arrays:raise BasicError('unknown array')
+                    start=self.p.position();self.expression(depth+1);self.require('symbol',')')
+                    base,count=self.p.arrays[value];literal=self.p._ins[start:]
+                    if len(literal)==1 and literal[0][0]==1 and literal[0][1]<count:
+                        self.p.drop();self.p.load(base+literal[0][1])
+                    else:self.p.indexed_access((base,count))
                 elif value in self.variables:self.p.load(self.variables[value])
                 else:raise BasicError('unknown variable or unsupported intrinsic')
             else:raise BasicError('word expression required')
@@ -199,7 +236,15 @@ class _Line:
         if self.peek()[0]=='symbol' and self.peek()[1] in mapping:
             op=self.take()[1];self.expression();self.p.compare(mapping[op])
     def statement(self):
-        if self.accept('name','PRINT'):
+        if self.accept('name','DIM'):
+            if self.depth:raise BasicError('DIM is a top-level declaration in batch compiler')
+            kind,name=self.take()
+            if kind!='name' or len(name)!=1 or name in self.p.arrays:raise BasicError('DIM requires a new single-letter array')
+            self.require('symbol','(');kind,count=self.take();self.require('symbol',')');self.end()
+            if kind!='number' or len(count)>2 or not 1<=int(count)<=32:raise BasicError('DIM count must be a literal 1..32')
+            count=int(count);base=self.p.allocate(count,min(self.variable_limit,54 if self.p.div_calls else 64));self.p.arrays[name]=(base,count)
+            for i in range(count):self.p.push(0);self.p.store(base+i)
+        elif self.accept('name','PRINT'):
             if self.peek()[0]=='string':
                 _,value=self.take()
                 self.end();self.p.console_write(value[1:-1].replace('""','"')+'\n')
@@ -227,11 +272,20 @@ class _Line:
             kind,name=self.take()
             if kind!='name' or name in RESERVED or (self.graphics and name in GRAPHICS_RESERVED) or len(name)>32:
                 raise BasicError('invalid variable name')
+            if self.accept('symbol','('):
+                if name not in self.p.arrays:raise BasicError('unknown array')
+                layout=self.p.arrays[name];start=self.p.position();self.expression();self.require('symbol',')')
+                literal=self.p._ins[start:];direct=len(literal)==1 and literal[0][0]==1 and literal[0][1]<layout[1]
+                if direct:self.p.drop()
+                else:self.p.check_array_index(layout[1])
+                self.require('symbol','=');self.expression();self.end()
+                if direct:self.p.store(layout[0]+literal[0][1])
+                else:self.p.swap();self.p.indexed_access(layout,write=True,checked=True)
+                return False
             self.require('symbol','=');self.expression();self.end()
             if name not in self.variables:
                 if self.depth:raise BasicError('initialize variables before control blocks')
-                if len(self.variables)>=min(self.variable_limit,54 if self.p.div_calls else 64):raise BasicError('local variable capacity')
-                self.variables[name]=len(self.variables)
+                self.variables[name]=self.p.allocate(1,min(self.variable_limit,54 if self.p.div_calls else 64))
             self.p.store(self.variables[name])
         return False
 
@@ -288,8 +342,7 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
                     parser.require('symbol','=');parser.expression()
                     if name not in variables:
                         if depth:raise BasicError('initialize nested FOR variables before control blocks')
-                        if len(variables)>=variable_limit:raise BasicError('local variable capacity')
-                        variables[name]=len(variables)
+                        variables[name]=program.allocate(1,variable_limit)
                     v=variables[name];bound=46+2*for_depth;step=bound+1;candidate=45
                     program.store(v)
                     parser.require('toword','TO');parser.expression();program.store(bound)
