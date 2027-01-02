@@ -5614,3 +5614,13 @@ refused before actor or AFSB and exact old app retained (1191481
 checks). Unit 1395 checks/9 mutants; earlier C route still passes.
 Physical host register window and production owner/receipt/grant
 adapter, same CPU repeated jobs, SAVE and board acceptance remain.
+
+## 2027-01-02 — AOG1 selected OPEN relative HPS register window (source-only)
+Actual C selected job now staged via 12 exact identity words, GO and
+ACK, through actual RTL gate and AOF1 CDC into ordinary native OPEN.
+Three profiles, 4855297 checks/10331457 retirements, 65 register
+reads/42 writes, 6192 AFSB words/45 AOW3 queries. Invalid staged
+owner rejected before GO, 1191505 checks and unchanged old app.
+Unit 5165 checks/8 mutations, C producer 11 fault cases and exact
+ARM compilation. Physical register mapping, grant/receipt adapter,
+same CPU repeat without reset, SAVE and board acceptance remain open.

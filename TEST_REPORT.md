@@ -9841,3 +9841,19 @@ DB 3:11: 1593529/3086046.
 DB2 11:3: 1595225/3081315.
 Wrong owner negative 1191481/794288, no actor/file action, old
 app pixel/bank exact. Exact AON1 ROM remains unchanged.
+
+### AOG1 selected offer relative register path
+Actual stage window checks 1378/414/3373 at 7:5/3:11/11:3, total
+5165, eight compiling mutations fail. Actual C selected job + mocked
+relative register fault suite: 11 faults and one additional successful
+six-frame job; 24 total actual AFSB frames including prior C regression,
+warning-free Cortex-A9 compile. AOF1 unit 1395/9 regression passes.
+Exact full native single jobs:
+Calc 7:5 1666396 checks/4164096 retires, 16 register reads.
+DB 3:11 1593622/3086046, 35 register reads.
+DB2 11:3 1595279/3081315, 14 register reads.
+Total 4855297/10331457, 42 register writes, 6192 actual AFSB words
+and 45 AOW3 queries, pixel-exact redraw. Malformed staged owner
+1191505/794047; no GO, no actor or AFSB, revoked terminal, cleared
+journal and unchanged application/files. Exact AON1 ROM unchanged;
+no physical mapping/programming.

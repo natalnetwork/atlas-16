@@ -37,5 +37,17 @@ uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *,uint32_t
  * storage grant or a native guest API. */
 uint16_t atlas_office_open_dispatch_launch_offer_aon1_fixture(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket,
     uint64_t *job_id,atlas_office_open_dispatch_context *offer);
+/* AOG1 source-only relative bus, not physical MMIO. The dispatcher
+ * itself selects and exports the exact job; callers cannot supply words.
+ * A failed/ambiguous post-selection transport revokes the grant and
+ * returns a zero job ID. Its terminal job is independently identifiable
+ * by the original (serial << 32) | ticket for cleanup; never retry. */
+typedef struct {
+    void *context;
+    int (*read32)(void *,unsigned,uint32_t *);
+    int (*write32)(void *,unsigned,uint32_t);
+} atlas_office_open_offer_io;
+uint16_t atlas_office_open_dispatch_launch_window_aon1_fixture(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket,
+    const atlas_office_open_offer_io *,unsigned poll_limit,uint64_t *job_id);
 void atlas_office_open_dispatch_destroy(atlas_office_open_dispatch *);
 #endif

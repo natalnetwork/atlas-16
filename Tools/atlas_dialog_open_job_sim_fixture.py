@@ -16,6 +16,9 @@ from test_atlas_native_office_link_rtl import READ,WRITE,CODE_PROOF,Io
 from test_atlas_office_open_wire import Observed,Observe,Provider,request
 from test_atlas_file_rpc import ROOT,Ingress,CODE,OUT
 
+class OfferIo(C.Structure):
+ _fields_=[("context",P),("read",READ),("write",WRITE)]
+
 class SharedTransport(RTL):
  """Use the existing native dialog CPU's actual transport, no second CPU."""
  def __init__(self,w):self.w=w;self.count=0;self.last=None;self.history=deque(maxlen=12)
@@ -28,13 +31,13 @@ class SharedTransport(RTL):
  def close(self):pass # parent owns the same CPU process
 
 class GuardedOpenJob(GuardedChoice):
- def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False,offer_cdc=False,wrong_offer=False):
+ def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False,offer_cdc=False,wrong_offer=False,offer_window=False):
     directory=Path(directory);build_dir=directory.with_name(directory.name+'-build');build_dir.mkdir()
     l=bind(library(build_dir,('atlas_office_open_wire.c','atlas_office_open_route.c',
         'atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',
         'atlas_office_open_dispatch.c','atlas_file_mount_witness.c','atlas_native_office_open_witness_client.c')))
     libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';exe=build_dir/'afsb'
-    self.continuous=continuous;self.aon1=aon1;self.offer_cdc=offer_cdc;self.wrong_offer=wrong_offer;assert not aon1 or continuous;
+    self.continuous=continuous;self.aon1=aon1;self.offer_cdc=offer_cdc;self.wrong_offer=wrong_offer;self.offer_window=offer_window;assert not aon1 or continuous;
     if aon1:
         from atlas_native_office_open_actor_link import PIN
         self.pin_bytes=bytes.fromhex(PIN)
@@ -80,6 +83,7 @@ class GuardedOpenJob(GuardedChoice):
         ('atlas_office_open_dispatch_resolve',[P,C.c_uint32,C.c_uint32],C.c_uint16),
         ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
         ('atlas_office_open_dispatch_launch_offer_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64),C.POINTER(DispatchContext)],C.c_uint16),
+        ('atlas_office_open_dispatch_launch_window_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(OfferIo),C.c_uint,C.POINTER(C.c_uint64)],C.c_uint16),
         ('atlas_office_open_dispatch_destroy',[P],None),
         ('atlas_sup_withdraw',[P],C.c_int)):
         fn=getattr(l,name);fn.argtypes=args;fn.restype=ret
@@ -118,7 +122,41 @@ class GuardedOpenJob(GuardedChoice):
     self.ready=True
     self.observation=Observed(self.g,self.receipt,self.pin,ep.value,7,0,0,5,6,self.total,60,self.profile,1,2,notice.bank,notice.bank,1,1,0,0)
     out=C.c_uint64()
-    if self.offer_cdc:
+    if self.offer_window:
+        # Independently observed HPS expected identity, not staged values.
+        c.a.rtl.op(15,ep.value)
+        n=self.proof.notice;packed=n.owner+(n.profile<<16)+(n.mode<<24)+(n.bank<<32)+(n.save<<33)
+        assert self.wcpu.op(64,n.boot,n.generation,self.proof.ingress.lease,self.proof.epoch)[0]==1
+        assert self.wcpu.op(60,n.serial,ticket,packed,version)[0]==version
+        bus_writes=[];bus_reads=[]
+        @READ
+        def read(_,reg,out):
+            try:
+                out[0]=self.wcpu.op(66,reg)[0];bus_reads.append((reg,out[0]));return 0
+            except Exception as e:self.errors.append(e);return -1
+        @WRITE
+        def write(_,reg,val):
+            try:
+                bus_writes.append((reg,val));self.wcpu.op(67,reg,val^(1<<18) if self.wrong_offer and reg==8 else val);return 0
+            except Exception as e:self.errors.append(e);return -1
+        io=OfferIo(None,read,write)
+        rc=l.atlas_office_open_dispatch_launch_window_aon1_fixture(self.dispatch,notice.serial,ticket,C.byref(io),128,C.byref(out))
+        if self.wrong_offer:
+            assert rc==CODE['STALE_GRANT'] and not out.value and self.revokes==1,(rc,self.errors,bus_reads,bus_writes)
+            assert len(bus_writes)==12 and all(i<14 for i,v in bus_writes)
+            self.job=(notice.serial<<32)|ticket
+            z=Job();assert l.atlas_office_open_job_result(self.route,self.job,C.byref(z))==0 and z.result.code==CODE['STALE_GRANT'] and z.result.outcome==OUT['NONE']
+            assert l.atlas_office_open_job_ack(self.route,self.job)==OK and c.j.snapshot()['phase']==0
+            assert self.wcpu.op(68)[0]==1 and self.fs.read()==self.old and not self.queries and not c.a.reads and not c.a.writes
+            self.ready=False;return
+        assert rc==0,(self.errors,bus_reads,bus_writes)
+        payload=(((n.boot<<64|n.generation)<<16|n.owner)<<8|n.profile)
+        payload=((((payload<<8|n.mode)<<1|n.bank)<<1|n.save)<<32|n.serial)<<32|ticket
+        payload=(payload<<64|self.proof.ingress.lease)<<64|self.proof.epoch<<32|version
+        assert bus_writes==[(i+2,(payload>>(32*i))&0xffffffff) for i in range(12)]+[(14,ticket),(15,ticket)]
+        assert self.wcpu.op(65)[0]==version
+        print('PASS actual C writes 12 exact staged identity words, GO and ACK; joint drain',len(bus_reads),'reads',flush=True)
+    elif self.offer_cdc:
         self.exported=DispatchContext()
         assert l.atlas_office_open_dispatch_launch_offer_aon1_fixture(self.dispatch,notice.serial,ticket,C.byref(out),C.byref(self.exported))==0
         assert bytes(self.exported)==bytes(self.proof)
@@ -155,17 +193,19 @@ class GuardedOpenJob(GuardedChoice):
     self.ready=False
  def run_continuous(self,notice,ticket,ep,version):
     l=self.l;c=self.sc;live=c.a.rtl;flags=2+4*notice.bank
-    live.op(15,ep)
+    if not self.offer_window:live.op(15,ep)
     # Source-only CDC uses the exact struct returned in the same C
     # selection call, not a rebuilt offer from arbitrary inputs.
-    n=self.exported.notice if self.offer_cdc else notice
-    t=self.exported.ticket if self.offer_cdc else ticket
-    v=self.exported.version if self.offer_cdc else version
-    packed=n.owner+(n.profile<<16)+(n.mode<<24)+(n.bank<<32)+(n.save<<33)
-    if self.offer_cdc:
-        assert self.exported.ingress.boot==n.boot and self.exported.ingress.owner==n.owner
-        assert self.wcpu.op(64,n.boot,n.generation,self.exported.ingress.lease,self.exported.epoch)[0]==1
-    accepted=self.wcpu.op(60,n.serial,t,packed,v)[0]
+    if self.offer_window:accepted=version
+    else:
+        n=self.exported.notice if self.offer_cdc else notice
+        t=self.exported.ticket if self.offer_cdc else ticket
+        v=self.exported.version if self.offer_cdc else version
+        packed=n.owner+(n.profile<<16)+(n.mode<<24)+(n.bank<<32)+(n.save<<33)
+        if self.offer_cdc:
+            assert self.exported.ingress.boot==n.boot and self.exported.ingress.owner==n.owner
+            assert self.wcpu.op(64,n.boot,n.generation,self.exported.ingress.lease,self.exported.epoch)[0]==1
+        accepted=self.wcpu.op(60,n.serial,t,packed,v)[0]
     if self.wrong_offer:
         assert accepted==0
         assert l.atlas_sup_withdraw(c.s)!=OK

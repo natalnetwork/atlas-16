@@ -6,7 +6,7 @@
 // actual AFSB/AOW3 with explicit synthetic cold entry/authorization.
 // No physical mapping or media access.
 module tb_atlas_native_office_dialog_repeat_cosim #(
- parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,OFFER_CDC=0,
+ parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,OFFER_CDC=0,OFFER_WINDOW=0,
  parameter integer SCHED_PC=-1,AOL_READ_PC=-1,ACTOR_ENTRY_PC=-1,ACTOR_RETURN_PC=-1,
  parameter integer O_ENTRY=-1,O_DONE=-1,O_STOP=-1,O_GATE_STOP=-1,O_INNER_ENTRY=-1,O_INNER_DONE=-1,
  O_TX_START=-1,O_TX_END=-1,O_FAIL=-1,O_ECHO_START=-1,O_ECHO_END=-1,O_STAGE_READY=-1,O_STAGE_WRITE=-1,
@@ -150,6 +150,19 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  wire [225:0] offer_c_context;
  wire [127:0] offer_c_grant;
  logic offer_selected_latched=0;
+ logic [3:0] offer_addr=0;logic offer_rd=0,offer_wr=0;logic [31:0] offer_wdata=0;wire [31:0] offer_rdata;wire offer_wait;
+ generate if(OFFER_WINDOW)begin:window_offer
+ atlas_office_open_offer_window win(
+   .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_access(offer_h_live),.h_live(offer_h_live),
+   .h_context(aon_offer_ctx),.h_grant(aon_offer_grant),
+   .avs_address(offer_addr),.avs_read(offer_rd),.avs_write(offer_wr),.avs_byteenable(4'hf),.avs_writedata(offer_wdata),
+   .avs_readdata(offer_rdata),.avs_waitrequest(offer_wait),
+   .h_drained(offer_h_drained),.c_drained(offer_c_drained),.h_joint_drained(offer_joint),.h_fenced(offer_h_fault),
+   .c_fenced(offer_c_fault),.c_revoke(offer_c_revoke),
+   .c_live(aon_rearmed&&gate_free&&aon_grant),.c_context(aon_live_ctx),.c_grant(aon_live_grant),
+   .c_scheduler_ready(aon_ready),.c_scheduler_accepted(aon_accepted),
+   .c_offer_valid(offer_c_valid),.c_offer_context(offer_c_context),.c_offer_grant(offer_c_grant));
+ end else begin:direct_offer
  atlas_office_open_offer_cdc offer_bridge(
    .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_live(OFFER_CDC&&offer_h_live),
    .h_context(aon_offer_ctx),.h_grant(aon_offer_grant),.h_req_valid(offer_h_valid),.h_req_ready(offer_h_ready),.h_req_denied(offer_h_denied),
@@ -158,6 +171,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
    .c_live(aon_rearmed&&gate_free&&aon_grant),.c_context(aon_live_ctx),.c_grant(aon_live_grant),
    .c_scheduler_ready(aon_ready),.c_scheduler_accepted(aon_accepted),
    .c_offer_valid(offer_c_valid),.c_offer_context(offer_c_context),.c_offer_grant(offer_c_grant));
+ end endgenerate
  always_ff @(posedge clk)begin
    if(capreset||!OFFER_CDC||offer_c_revoke||!aon_grant)offer_selected_latched<=0;
    else if(offer_c_valid)offer_selected_latched<=1;
@@ -433,7 +447,11 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
           aon_offer_ctx={64'(BOOT_EPOCH),64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0]};
           aon_offer_grant={req_lease,EPOCH,d[31:0]};
         end
-        if(OFFER_CDC)begin
+        if(OFFER_WINDOW)begin
+          // Independent HPS observation; staged data will come from the actual C bus writer.
+          offer_h_live=1;k=0;while(!offer_joint&&k<1000)begin @(negedge h_clk);#0.1;k++;end
+          ck(k<1000&&offer_joint&&!offer_h_fault,"relative offer window drains before C selection");
+        end else if(OFFER_CDC)begin
           // Same exact C-selected identity goes from the HPS clock
           // through real bundled-data CDC; CPU stays held at KEY_POLL.
           offer_h_live=1;offer_h_nonce=1;
@@ -460,7 +478,8 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
         ck(pc==O_ENTRY&&sel==0,"explicit one-shot cold PC fixture");
       end
       for(i=0;i<16384;i++)pre_open_ram[i]=ram[i];
-      if(OFFER_CDC&&$test$plusargs("wrong_offer"))begin
+      if(OFFER_WINDOW)val=open_version;
+      else if(OFFER_CDC&&$test$plusargs("wrong_offer"))begin
         ck(!offer_h_ok&&offer_h_fault&&!aon_active&&aon_entries==0,"C-selected job offer refused");val=0;
       end else begin open_running=1;val=open_version;end
     end
@@ -483,6 +502,22 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     64:begin
       ck(OFFER_CDC&&!run_cpu&&pc==POLL_PC&&!offer_meta_valid&&!open_running&&!aon_active&&d[63:32]==0,"typed host offer metadata fixture");
       offer_boot=a;offer_generation=b;offer_lease=c;offer_epoch=d[31:0];offer_meta_valid=1;val=1;
+    end
+    65:begin
+      ck(OFFER_WINDOW&&offer_joint&&!offer_h_fault&&!aon_fault&&offer_selected_latched&&!aon_active&&pc==POLL_PC&&!run_cpu,"actual selected register offer accepted and jointly drained");
+      open_running=1;val=open_version;
+    end
+    66:begin ck(OFFER_WINDOW&&a<16,"relative selected offer read");offer_addr=a;offer_rd=1;#0.1;val=offer_rdata;ck(!offer_wait,"bounded selected offer read");end
+    67:begin ck(OFFER_WINDOW&&a<16,"relative selected offer write");offer_addr=a;offer_wr=1;offer_wdata=b;#0.1;ck(!offer_wait,"bounded selected offer write");end
+    68:begin
+      ck(OFFER_WINDOW&&$test$plusargs("wrong_offer")&&!armed&&!echo_active&&!aon_active&&!open_running&&aon_entries==0&&aon_reads==0&&mailbox_state==0&&req_id==0&&gate_free&&ram[155]==14,"invalid staged offer withdrew grant before any AFSB");
+      offer_h_live=0;k=0;while(!offer_joint&&k<1000)begin @(negedge h_clk);#0.1;k++;end
+      ck(k<1000&&offer_joint&&offer_h_fault&&!offer_selected_latched,"withdrawn staging cleared and fenced");
+      run_cpu=1;k=0;tick;tick;while(!(sel==0&&pc==POLL_PC)&&k<40000)begin tick;k++;end
+      ck(k<40000&&pc==POLL_PC&&aon_entries==0&&aon_reads==0&&req_id==0&&gate_free&&ram[155]==14,"ordinary app usable after malformed staged offer");
+      run_cpu=0;tick;frame_check(0);assert_banks;
+      for(i=0;i<16384;i++)if((i>=3521&&i<=3529)||(i>=3764&&i<=3766)||(i>=5500&&i<5649))ck(ram[i]===pre_open_ram[i],"staged denial untouched native grant/version/payload");
+      val=1;
     end
     63:begin
       ck(OFFER_CDC&&$test$plusargs("wrong_offer")&&!armed&&!echo_active&&offer_c_revoke&&offer_joint&&!aon_active&&!open_running&&aon_entries==0&&aon_reads==0&&mailbox_state==0&&req_id==0&&gate_free&&ram[155]==14,"refused offer withdrawn without AFSB");
@@ -583,7 +618,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     scope,open_event,pc,clocks,checks,version,witness_session,witness_freeze,witness_profile,{4'd0,current_bank,old_bank,witness_mode[1:0]},witness_offset,witness_count,witness_total,
     witness_receiving,witness_verified,witness_exclusive,witness_scrubbed,witness_id,delivered_id,(op==56||op==57||op==59?aow_readback:candidate_crc),0,0);
    else $display("R %h %h %h",val,h_drained,drained);$fflush();
-   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;aor_read=0;aor_write=0;ow_avs_read=0;ow_avs_write=0;
+   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;aor_read=0;aor_write=0;ow_avs_read=0;ow_avs_write=0;offer_rd=0;offer_wr=0;
    rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
   end
   $fclose(f);$finish;

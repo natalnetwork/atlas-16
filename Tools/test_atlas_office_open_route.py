@@ -20,6 +20,9 @@ DISPATCH_OBS=C.CFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(C.c_uint8),C.POINTER(Dispa
 REVOKE=C.CFUNCTYPE(None,C.c_void_p)
 class DispatchIo(C.Structure):_fields_=[('context',C.c_void_p),('observe',DISPATCH_OBS),('revoke',REVOKE)]
 P=C.c_void_p
+OREAD=C.CFUNCTYPE(C.c_int,P,C.c_uint,C.POINTER(C.c_uint32))
+OWRITE=C.CFUNCTYPE(C.c_int,P,C.c_uint,C.c_uint32)
+class OfferBus(C.Structure):_fields_=[('context',P),('read',OREAD),('write',OWRITE)]
 Guard=C.CFUNCTYPE(C.c_int,P,C.c_int)
 class Job(C.Structure):
     _fields_=[('id',C.c_uint64),('ingress',Ingress),('prior',Rcp),('epoch',C.c_uint32),('version',C.c_uint32),
@@ -123,6 +126,7 @@ def main():
                 ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
                 ('atlas_office_open_dispatch_launch_offer_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64),C.POINTER(DispatchContext)],C.c_uint16),
                 ('atlas_office_open_dispatch_create',[P,P,C.POINTER(DispatchIo)],P),
+                ('atlas_office_open_dispatch_launch_window_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(OfferBus),C.c_uint,C.POINTER(C.c_uint64)],C.c_uint16),
                 ('atlas_office_open_dispatch_destroy',[P],None),
                 ('atlas_sup_withdraw',[P],C.c_int)):
                 f=getattr(l,name);f.argtypes=args;f.restype=ret
@@ -212,6 +216,53 @@ def main():
                     assert l.atlas_office_open_dispatch_launch_offer_aon1_fixture(old,7,11,C.byref(out),C.byref(offer))==CODE['INPUT'] and not out.value and bytes(offer)==bytes(C.sizeof(offer))
                     l.atlas_office_open_dispatch_destroy(old);assert not t.revokes
                 finally:t.close()
+                # Actual guarded selection + relative bus adversarial model.
+                # The positive real register implementation is independently
+                # exercised by the complete native --offer-window cosim.
+                for fault in ('cap','status','stage-lost','stage-incomplete','go-lost','busy-timeout','bad-response','wrong-echo','second-echo','ack-lost','drain-timeout','ok'):
+                    t=DispatchCase('window-'+fault,1);c=t.base
+                    try:
+                        t.resolve();t.terminal();writes=[];reads=[];echoes=[0]
+                        @OREAD
+                        def ore(_,reg,out):
+                            reads.append(reg);n=len(writes)
+                            if reg==0:out[0]=0 if fault=='cap' else 0x31474f41
+                            elif reg==14:
+                                echoes[0]+=1;out[0]=12 if fault=='wrong-echo' or (fault=='second-echo' and echoes[0]==2) else 11
+                            elif reg==1:
+                                if n==0:out[0]=16 if fault=='status' else 1
+                                elif n==12:out[0]=0 if fault=='stage-incomplete' else 32
+                                elif n==13:out[0]=2 if fault=='busy-timeout' else 16 if fault=='bad-response' else 12
+                                elif n==14:out[0]=0 if fault=='drain-timeout' else 1
+                                else:return -1
+                            else:return -1
+                            return 0
+                        @OWRITE
+                        def owr(_,reg,val):
+                            writes.append((reg,val))
+                            return -1 if (fault,reg) in (('stage-lost',7),('go-lost',14),('ack-lost',15)) else 0
+                        io=OfferBus(None,ore,owr);out=C.c_uint64(123)
+                        launch=l.atlas_office_open_dispatch_launch_window_aon1_fixture
+                        rc=launch(t.x,7,11,C.byref(io),8,C.byref(out));job=(7<<32)|11
+                        n=t.n;proof=t.o;identity=(((n.boot<<64|n.generation)<<16|n.owner)<<8|n.profile)
+                        identity=((((identity<<8|n.mode)<<1|n.bank)<<1|n.save)<<32|n.serial)<<32|11
+                        payload=(identity<<64|proof.ingress.lease)<<64|proof.epoch<<32|proof.version
+                        expect=[(i+2,(payload>>(32*i))&0xffffffff) for i in range(12)]+[(14,11),(15,11)]
+                        assert writes==expect[:len(writes)],(fault,writes,expect)
+                        if fault=='ok':
+                            assert rc==0 and out.value==job and not t.revokes and writes==expect
+                            c.stream();q=c.commit();assert c.consume()==q;c.deliver();assert c.run(job)==0 and c.ack(job)==OK
+                        else:
+                            assert rc==CODE['STALE_GRANT'] and not out.value and t.revokes==1,(fault,rc,t.revokes)
+                            if fault in ('cap','status'):assert not writes and c.run(job)==CODE['STALE_TRANSACTION']
+                            else:
+                                z=c.result('OK',job);assert z.result.code==CODE['STALE_GRANT'] and z.result.outcome==OUT['NONE'];assert c.ack(job)==OK
+                            assert not c.c.a.reads and not c.c.a.writes
+                        before=len(writes);out=C.c_uint64(123)
+                        assert launch(t.x,7,11,C.byref(io),8,C.byref(out))==CODE['STALE_GRANT'] and not out.value and len(writes)==before
+                        assert c.c.store.read()==c.c.old
+                    finally:t.close()
+                print('PASS AOG1 relative C driver: exact packing, 11 fault cases, no retry, 1 selected job / 6 AFSB frames')
                 print('PASS actual selected typed C offer, 3 added native identity refusals and legacy factory rejection')
             print('PASS dispatch: 3 exact OPEN jobs, 2 terminal non-OPEN choices, 24 fault/replay cases,',checks,'actual AFSB frames')
             return

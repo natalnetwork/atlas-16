@@ -104,4 +104,54 @@ uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *d,uint32_
 uint16_t atlas_office_open_dispatch_launch_offer_aon1_fixture(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,
     uint64_t *job_id,atlas_office_open_dispatch_context *offer)
 {return launch(d,serial,ticket,job_id,offer,true);}
+/* Explicit little-word bit packing; independent of host struct padding
+ * or endian. Only fixed identity fields cross; no receipt bytes or names. */
+static void pack_bits(uint32_t w[12],unsigned at,uint64_t value,unsigned n)
+{
+    for(unsigned i=0;i<n;i++)if((value>>i)&1u)w[(at+i)/32]|=UINT32_C(1)<<((at+i)%32);
+}
+static bool oread(const atlas_office_open_offer_io *io,unsigned reg,uint32_t *v)
+{return io->read32(io->context,reg,v)==0;}
+static bool owrite(const atlas_office_open_offer_io *io,unsigned reg,uint32_t v)
+{return io->write32(io->context,reg,v)==0;}
+uint16_t atlas_office_open_dispatch_launch_window_aon1_fixture(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,
+    const atlas_office_open_offer_io *io,unsigned limit,uint64_t *job_id)
+{
+    if(!job_id)return FWR_INPUT;
+    *job_id=0;
+    if(!d||d->fixture_pin!=atlas_aon1_fixture_pin||!io||!io->read32||!io->write32||!limit||limit>1000000)return FWR_INPUT;
+    if(d->dead||d->busy||!d->pending||serial!=d->serial_high||ticket!=d->ticket_high)return FWR_STALE_GRANT;
+    uint32_t v=0;d->busy=true;
+    if(!oread(io,0,&v)||v!=UINT32_C(0x31474f41)||!oread(io,1,&v)||v!=1)return fence(d,FWR_STALE_GRANT);
+    d->busy=false;
+    uint64_t id=0;atlas_office_open_dispatch_context a={0};
+    uint16_t rc=launch(d,serial,ticket,&id,&a,true);
+    if(rc!=FWR_OK)return rc;
+    d->busy=true;uint32_t words[12]={0};const atlas_office_intent_notice *n=&a.notice;
+    pack_bits(words,0,a.version,32);pack_bits(words,32,a.epoch,32);
+    pack_bits(words,64,a.ingress.lease,64);pack_bits(words,128,a.ticket,32);
+    pack_bits(words,160,n->serial,32);pack_bits(words,192,n->save,1);
+    pack_bits(words,193,n->bank,1);pack_bits(words,194,n->mode,8);
+    pack_bits(words,202,n->profile,8);pack_bits(words,210,n->owner,16);
+    pack_bits(words,226,n->generation,64);pack_bits(words,290,n->boot,64);
+    bool good=true;
+    for(unsigned i=0;i<12&&good;i++)good=owrite(io,i+2,words[i]);
+    OPENSSL_cleanse(words,sizeof words);OPENSSL_cleanse(&a,sizeof a);
+    if(!good||!oread(io,1,&v)||v!=32||!owrite(io,14,ticket))return fence(d,FWR_STALE_GRANT);
+    bool accepted=false;
+    for(unsigned i=0;i<limit;i++){
+        if(!oread(io,1,&v))return fence(d,FWR_STALE_GRANT);
+        if(v==12){accepted=true;break;}
+        if(v!=2)return fence(d,FWR_STALE_GRANT);
+    }
+    if(!accepted||!oread(io,14,&v)||v!=ticket||!oread(io,1,&v)||v!=12||
+       !oread(io,14,&v)||v!=ticket||!owrite(io,15,ticket))return fence(d,FWR_STALE_GRANT);
+    bool drained=false;
+    for(unsigned i=0;i<limit;i++){
+        if(!oread(io,1,&v))return fence(d,FWR_STALE_GRANT);
+        if(v==1){drained=true;break;}if(v!=0)return fence(d,FWR_STALE_GRANT);
+    }
+    if(!drained)return fence(d,FWR_STALE_GRANT);
+    *job_id=id;d->busy=false;return FWR_OK;
+}
 void atlas_office_open_dispatch_destroy(atlas_office_open_dispatch *d){if(d){clear(d);free(d);}}
