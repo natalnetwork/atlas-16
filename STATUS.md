@@ -5496,3 +5496,10 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   Stage/CDC/C co-simulation passed; actual native capture and trusted
   supervisor integration remain open. No physical MMIO assignment or new
   image. Specification: Spec/atlas_office_dialog_page_transport_v1.md.
+
+- ADPC1: cold native CPU copies actual HPS-staged 104 words with independent
+  retirement proof and executes the existing page0 GUI validator. Thirteen
+  integrated C/RTL cases across three clock ratios passed, including partial
+  writes, owner loss, IRQ and timeout. Host/ARM QEMU parity passed. Normal
+  F6/F7 admission, live metadata, modal lifetime and physical integration
+  remain open; no RC or physical image change.

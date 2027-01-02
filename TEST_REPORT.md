@@ -9677,3 +9677,13 @@ ratios 25,014 checks / 2,529 exchanges; C + real RTL window/CDC/stage RAM
 59 checks, 13 fault classes and seven malformed sequences, including exact
 readback, immutable source, context loss, scrub and new serial/ticket.
 Source-only simulation, no timing or native capture proof.
+
+### ADPC1 native capture (2027-01-02)
+Native full ROM/stage/CPU: nine cases, 246,285 checks. C/dual-clock register
+window/stage/actual CPU/GUI parser: 13 cases / 1,395,821 checks at 7:5,
+3:11, 11:3. All 90,112 ROM words read back per test; all 104 words moved,
+read back, and compared in every good case. Independent scope 618 checks.
+Host and Cortex-A9 QEMU callbacks identical for full capture (4,209 each,
+108,303 RTL checks each) and an ambiguously lost ACK (146 each, 106,908
+checks each, no native copy/publish). No actual GUI presentation in this
+co-simulation; it stops at the native DRAW entry. Exact ROM pin 887d70af...

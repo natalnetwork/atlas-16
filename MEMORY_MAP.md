@@ -1707,3 +1707,8 @@ or production RAM allocation. Common ROM 24,546; page0 8,191.
 ADP1 is a private source-only relative HPS seven-word window (see
 Spec/atlas_office_dialog_page_transport_v1.md). No address allocation; no
 guest-visible registers or deployed ABI change.
+
+ADPC1 cold test fixture uses CPU word offsets 0x66e0..0x66e3 only inside
+the isolated co-sim. They are NOT allocated in the canonical top. Native
+page RAM 3616..3719; expected metadata 3720..3723 remains independent
+fixture input, scratch 3725..3728, existing parser scratch through 3731.

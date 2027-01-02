@@ -3121,3 +3121,7 @@ or ownership grant, no RC1 promotion.
 ADP1 (source-only): protected page delivery to CPU-clock RAM simulated.
 Next: native CPU ordered capture and independent retired scope proof, then
 GUI page admission, actual file grant/dispatch and production integration.
+
+ADPC1: native page capture and GUI parsing from real staged HPS data
+simulated on actual CPU. Next normal modal admission and proof lifetime,
+end-to-end choice, then separate file authority and dispatch.

@@ -49,3 +49,48 @@ CPU-clock stage RAM: 59 checks, 13 fault classes, seven malformed bus sequences,
 mutable-source defense and clean repeat. No Quartus RAM inference, placement,
 TimeQuest, physical transport, native CPU page capture, real grant, or file
 operation has been verified. Existing RC candidate remains unchanged.
+
+## ADPC1 — native CPU capture and GUI parser (cold fixture)
+The explicit experimental page5 receiver adds a single common gate to the
+unchanged page0 GUI parser. ROM SHA-256
+`887d70afbd652fa51c363da0d0e43f80e9388a3bd39dff85f89c8474347d1ffd`.
+Common 24,562/24,576 words; page0 8,191/8,192; page5 6,330/8,192.
+The original profile is unchanged; ADP1's existing C entry still checks
+its original pin, with a separate named capture-fixture entry pinning ADPC1.
+
+The fixture-only CPU word window uses 0x66e0..0x66e3 (not a canonical
+allocation): STATUS bits 0 ready, 1 data ready, 2 joint capture complete,
+3 sticky fault; INDEX, read-only DATA, ACK. The guest has no way to release
+the page or assert verification. Exact retired instruction PCs are derived
+from the linked image. For each index 0..103 the independent capture scope
+observes a zero actual destination, stage request, exact data read, write
+to 3616+index, actual local readback, then matching ACK. No altered
+index, PC, owner/context, or untrusted code can mint a capture proof.
+IRQ/context loss masks data immediately. A failed native capture halts
+in a bounded fail-stop loop and may leave an inaccessible partial RAM
+prefix; production recovery must scrub the owned prefix without returning
+it to the app. No automatic rearm from the failed capture.
+
+The native CPU executes a real common selector gate from page5 to page0
+and runs the existing GUI parser until its DRAW entry. The independent
+stage is released only by the test supervisor after verified native
+capture and parser admission. This is not a complete modal admission
+lifetime: production must independently bind the completed native page
+to its intent and selected row until a decision, including trusted
+retirement, page immutability, cleanup/scrub and cancellation. No normal
+F6/F7 route to this receiver, verified live HPS notice/expected-metadata
+transfer, physical MMIO allocation, full physical rendering, or file
+dispatch has been added by ADPC1.
+
+Evidence: direct native CPU/overlay/stage simulation nine cases,
+246,285 checks (four good profiles/pages; five fail-stop cases).
+Actual C producer through the asynchronous HPS register window,
+CPU-clock stage, real loaded/read-back ROM, independent capture scope,
+and native GUI parser: 13 cases at three clock ratios, 1,395,821 RTL
+checks. Twelve independent scope scenarios including wrong PCs,
+wrong addresses/data, loss/IRQ and post-capture modification: 618 checks.
+Host and Cortex-A9 QEMU: identical 4,209 callback events each, same
+108,303 RTL checks and actual GUI parser result. An accepted transport
+ACK whose callback is lost gives identical 146 events each; no
+publication, no native copy, 106,908 RTL checks each. Only the exact
+fixture ROM was run, not a deployed or timing-qualified FPGA image.

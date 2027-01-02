@@ -2351,3 +2351,9 @@ native CPU capture with independently retired writes/readbacks, exact
 production context wiring, joint release, Quartus CDC/fit and board test
 are still missing. No physical register assignment, no authorization to
 dispatch file actions or boot/program.
+
+ADPC1: cold native transfer and independent retired capture proof tested
+with actual HPS C/CDC and native parser. Remaining: ordinary F6/F7 trusted
+entry, independently delivered expected metadata, post-capture modal proof
+lifetime including cleanup and ambiguity recovery, selected row grant and
+actual dispatch, production MMIO/Quartus/board evidence.
