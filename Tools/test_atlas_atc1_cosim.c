@@ -10,7 +10,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-struct stream {FILE *tx,*rx;unsigned revoked_submits,revoked_acks,revoked_retires;bool revoke_ok;};
+struct stream {FILE *tx,*rx;unsigned revoked_submits,revoked_acks,revoked_retires;bool revoke_ok;unsigned submits_seen,acks_seen,observes_seen;atlas_atc1_snapshot last;};
 static void hex(const uint8_t b[32],char out[65])
 {
  static const char d[]="0123456789abcdef";
@@ -29,6 +29,7 @@ static int unhex(const char *s,uint8_t out[32])
 static int line(struct stream *s,char out[512])
 {
  if(fflush(s->tx)||!fgets(out,512,s->rx)||!strchr(out,'\n'))return -1;
+ if(!strncmp(out,"FATAL",5)||!strncmp(out,"ERROR",5))fprintf(stderr,"fixture error: %s",out);
  return 0;
 }
 static int observe(void *ctx,atlas_atc1_snapshot *o)
@@ -37,8 +38,9 @@ static int observe(void *ctx,atlas_atc1_snapshot *o)
  if(fputs("S\n",s->tx)==EOF||line(s,text))return -1;
  if(sscanf(text,"S %8" SCNx32 " %8" SCNx32 " %8" SCNx32 " %8" SCNx32
   " %8" SCNx32 " %8" SCNx32 " %8" SCNx32 " %8" SCNx32 " %16" SCNx64 " %64s %64s %c",
-  &o->capability,&o->epoch,&o->sequence,&o->phase,&o->pages,&o->written,&o->verified,&o->flags,&o->lease_id,pin,digest,&extra)!=11)return -1;
- return unhex(pin,o->trusted_digest)||unhex(digest,o->verified_digest)?-1:0;
+  &o->capability,&o->epoch,&o->sequence,&o->phase,&o->pages,&o->written,&o->verified,&o->flags,&o->lease_id,pin,digest,&extra)!=11){fprintf(stderr,"bad snapshot: %s",text);return -1;}
+ int rc=unhex(pin,o->trusted_digest)||unhex(digest,o->verified_digest)?-1:0;
+ if(!rc){s->observes_seen++;s->last=*o;}else fprintf(stderr,"bad digest snapshot: %s",text);return rc;
 }
 static int reply(struct stream *s,atlas_atc1_response *o)
 {
@@ -49,7 +51,7 @@ static int reply(struct stream *s,atlas_atc1_response *o)
 }
 static int submit(void *ctx,const atlas_atc1_request *r,atlas_atc1_response *o)
 {
- struct stream *s=ctx;char pin[65];hex(r->digest,pin);
+ struct stream *s=ctx;char pin[65];s->submits_seen++;hex(r->digest,pin);
  if(fprintf(s->tx,"T %x %08" PRIx32 " %08" PRIx32 " %x %x %04x %s\n",
             r->opcode,r->epoch,r->sequence,r->pages,r->address,(unsigned)r->word,pin)<0)return -1;
  return reply(s,o);
@@ -60,7 +62,7 @@ static int read_reply(void *ctx,atlas_atc1_response *o)
 }
 static int ack(void *ctx,const atlas_atc1_response *r)
 {
- struct stream *s=ctx;char text[512];
+ struct stream *s=ctx;char text[512];s->acks_seen++;
  if(fprintf(s->tx,"A %08" PRIx32 " %08" PRIx32 " %08" PRIx32 " %04x\n",
             r->epoch,r->sequence,r->code,(unsigned)r->word)<0||line(s,text))return -1;
  return strcmp(text,"A 0\n")?-1:0;
@@ -78,7 +80,7 @@ static void revoke(void *ctx)
 int main(int argc,char **argv)
 {
  if(argc!=7)return 2;
- char *end;long fault=strtol(argv[6],&end,10);if(*end||fault<0||fault>3)return 2;
+ char *end;long fault=strtol(argv[6],&end,10);if(*end||fault<0||fault>4)return 2;
  uint8_t *image=malloc(2*ATLAS_ATC1_WORDS),pin[32];
  if(!image)return 2;
  FILE *f=fopen(argv[5],"rb");
@@ -113,7 +115,7 @@ int main(int argc,char **argv)
     s.revoked_submits==(fault==3?65540u:33u)&&s.revoked_acks==(fault==3?65539u:33u)){
   printf("PASS actual Classic fault %ld: %u submits, %u ACKs, no retirements; terminal revoke fixture\n",fault,s.revoked_submits,s.revoked_acks);
   ok=1;
- }else fprintf(stderr,"ATC1 cosimulation failed, client status=%d, response=%s\n",rc,text);
+ }else fprintf(stderr,"ATC1 cosimulation failed, client status=%d, response=%s, submits=%u ACKs=%u obs=%u last flags=%08x phase=%u epoch=%u seq=%u\n",rc,text,s.submits_seen,s.acks_seen,s.observes_seen,s.last.flags,s.last.phase,s.last.epoch,s.last.sequence);
  fclose(s.tx);fclose(s.rx);
  if(!ok)kill(pid,SIGTERM);
  int status=0;waitpid(pid,&status,0);

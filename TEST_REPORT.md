@@ -9224,3 +9224,19 @@ Classic ATC1 C host -> real RTL/ROM/Hack CPU PASS:
 commands and pending RUN lease loss before ACK rejected;
 zero CPU retirements on all three. Fixture uses exact old Hack
 ROM SHA and simulated typed connection, no physical access.
+
+Optional mode-bound transport: 1,081,449 assertions and 180,240
+commands; all eight Native pages, seven compiling gate mutations
+rejected. Shared direct and optional board Classic actual C/RTL:
+65,540 requests/ACKs, 524,322 snapshots, 428,148 RTL clocks,
+13 original retires, four actual lease/mode/pin fault cases with
+zero retires. Optional Native ATB2 board path: 720,986 assertions,
+180,228 real commands, checked held hash and RUN, real instruction
+fetch, manager/owner grants, full register masking and readiness
+loss. Same-clock simulation only, no Fitter/resource or physical
+board claim.
+Board adversarial mutations cover fabricated fresh lease on board-ready
+restoration, removal of both Native read fences and prior owner
+identity leaking into Classic.
+Classic board C/RTL stale-counter mutation also rejected during the
+mode-loss half-cycle before synchronous store drain.

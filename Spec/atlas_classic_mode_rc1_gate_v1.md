@@ -238,3 +238,57 @@ with zero CPU retirements, including the pending RUN case.
 The harness verifies controlled revoke state; it cannot claim
 physical hold/drain. No FPGA fit, physical provider or device
 permission is established.
+
+## Optional one-engine mode-bound board candidate
+
+The existing fitted Native profile is unchanged. This independent
+same-SYSTEM-clock candidate shares the original ATO2 transport,
+SHA-256 block and instruction overlay between Native (eight banks,
+90,112 words, fixed build pin) and Classic (one flat 32,768-word
+original Hack image, independently supplied per-lease pin). It
+does not instantiate a second hash engine. Native and Classic have
+separate typed endpoints and fixed capability IDs, ATB2/ATO2 and
+ATC1 respectively. Neither endpoint can observe or consume the
+other endpoint's reply, counters of the logical transport or digest.
+Only a fresh, exclusive trusted lease after both raw leases are low
+may bind a mode. Mode, pin, board readiness or conflicting lease loss
+revokes the session without reviving it upon restoration. Native
+BEGIN requires exactly eight pages and its fixed digest; Classic
+BEGIN requires one page and its independently bound digest, and
+noncanonical Classic instruction prefixes are rejected.
+
+`atlas_mode_bound_board_services.sv` connects the existing relative
+ATB2 register bridge and native file authority to the shared engine.
+Classic has an independent exact COMMIT-held witness and cannot
+inherit the native runtime grant, management access, file owner,
+document policy or owner identities. The native register aperture
+reads zero and ignores writes in Classic. Board readiness loss
+resets the lease binding; it must not manufacture a low-to-high
+lease from a stale high supervisor signal. These same-clock ports
+are not a physical Qsys mapping, CDC implementation, administrator
+identity or a real HPS lease provider. The R8 fit and physical boot
+profiles are untouched. Resource savings require actual synthesis
+and fitting before any numerical ALM/M10K claim.
+
+Direct typed fixture: 1,081,449 assertions, 180,240 commands,
+all eight Native banks selected and read, seven compiling mutations
+rejected. The actual Classic C-to-RTL co-simulation is repeated
+against both the shared engine and the optional board composition:
+65,540 requests and exact ACKs, 524,322 snapshots, 428,148 logical
+RTL clocks, 13 original CPU retirements and four independent
+revocation faults with zero retirements. The separate existing
+Classic path remains a regression target.
+
+Actual Native relative ATB2 board-path fixture (not a mock):
+180,228 commands for full eight-page write/readback and commit/RUN,
+720,986 assertions, real ROM instruction fetch, fresh native
+manager/owner grants, immediate revocation and complete masking of
+64 native register words on entering Classic. No physical operation
+or replacement of the qualified hardware profile.
+
+In addition, the Native status aperture is view-filtered even before
+the previous shared-store counters have drained: without a current
+Native session its counts, page publication, load and digest status
+cannot expose Classic state. The static Native identity is available
+only in Native mode. The board fixture rejects stale supervisor lease,
+Native register exposure, and old owner identity exposure mutations.

@@ -5233,3 +5233,10 @@ Classic ATC1 actual C-to-RTL co-simulation PASS: 65,540 commands
 matched and original CPU executes confirmed RAM/screen/keyboard
 program. Real mode/pin/lease-loss fixtures hold CPU with zero
 retirements. No fitted or physical provider claim.
+
+Optional mode-bound Native/Classic source candidate: one shared
+transport and SHA engine, separate typed endpoints and proof/lease
+scopes. Full Native eight-bank upload via actual relative ATB2
+board bridge, plus actual Classic C-to-RTL CPU execution verified.
+Mode and board-ready changes fence grants; no physical HPS mapping
+or new fit. Existing 45 MHz R8 hardware profile unchanged.
