@@ -9268,3 +9268,11 @@ internal scope) rejected after valid admission.
 Existing canonical SD layout (512 byte mutations, 36 identity/geometry
 cases, five compiling mutations), actual live SD layout VM and prior
 independent internal-journal VM regressions all passed.
+
+DOS2aj3k: CID grammar 513 accepted / 7,968 byte/length refusals,
+exact x86/A9 paired SHA 366e595eeafebf25a66e77b2e218dd74bb510b085a20e0c39df813aded90e25e;
+five parser mutants rejected. Actual generic ARM SDHC two VM
+runs (canonical/changed MBR), equal virtio raw layout refused
+as non-MMC; actual CID and p3/p4 identities, 16 wrong CID bytes
+and sequence/device refusals, input regular files unchanged.
+Three actual VM weakening mutants rejected. No real board.

@@ -5259,3 +5259,9 @@ Actual generic ARM VM with two identical 128-GB-class sparse
 virtual cards accepts only the intended p3 mount, fences MBR
 or journal identity loss and retains the exact record; boot
 prefixes restored/unchanged. No real SD mount or permission.
+
+DOS2aj3k candidate: stable independent SD CID/type/device binding
+combined with canonical layout. Actual generic ARM PL181/MMCI
+SDHC and identical virtio layout verified; wrong CID, wrong
+sequence or changed MBR refused independently. No target boot
+origin or media access grant.

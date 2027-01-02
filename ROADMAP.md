@@ -3062,3 +3062,9 @@ or ownership grant, no RC1 promotion.
   ext4 mount identity. Wrong identically formatted card and
   later identity loss refused in generic ARM QEMU. No target
   boot-origin attestation or actual provisioning/mount grant.
+
+- DOS2aj3k: canonical layout combined with actual Linux SD CID
+  consistency. Real generic PL181/MMCI virtual SDHC and identical
+  non-MMC alternate compare; same CID but changed MBR denied.
+  Target boot receipt and privilege integration still required,
+  CID not authentication or authority. See Spec/atlas_sd_boot_card_v1.md.
