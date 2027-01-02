@@ -9118,3 +9118,9 @@ R11 DTB inventory PASS, six mutated trees refused. Pinned
 Kconfig olddefconfig and complete resolved configuration
 PASS; 73 enabled/removed configurations rejected. Exact R10
 config fails, R11 single-core/perf-off remains file-only.
+
+R11 actual linked ARM zImage PASS, 7,371,736 bytes; exact five
+official MPU reset fields independently confirmed, R10 source
+unchanged. No secondary boot or hardware-breakpoint registration
+symbol and no observer-to-LW call. Exact R9 fitted map/assembly
+archive checks and four mutated maps PASS. No hardware operation.

@@ -37,3 +37,27 @@ ETR and external DAP exclusion remain separately unproven;
 warm reset does not establish cold-empty LW. No claim of
 runtime no-aperture, no alternate master, or physical access
 authorization is inferred from this configuration.
+
+## Linked kernel and exact fitted address inventory
+
+The isolated R11 kernel has now been linked from the pinned R10
+source with only the diagnostic observer patched. It reuses the
+existing reset-manager mapping and refuses the two observations
+unless CPU1 is held in reset (MPUMODRST exactly 2), the two DT
+nodes are unavailable, and the compiled single-core restrictions
+hold. It never resets CPU1. The exact vendor CPU reset fields
+were independently checked. Actual zImage 7,371,736 bytes,
+SHA-256 b740056724369cde08d9711ca1309ed53dd2d3f2cc61099439684b09dda7ecad.
+The linked symbols contain neither the secondary CPU startup nor
+hardware-breakpoint registration routines, and the observer has
+no LW effect call. Build-only; physical CPU1 readback remains open.
+
+The Qsys source and generated SOPCINFO of the actual fitted R9
+Seed5 were checked against the exact fit and assembly archive
+hashes/source manifests and exact compressed RBF identity. Six
+direct routes (including one subordinate Avalon bridge) and
+seven subordinate routes produce twelve nonoverlapping leaf
+address windows. Their decoded widths are independently checked
+from the generated interfaces. Four mutated maps are rejected.
+This establishes the static fitted address inventory, not the
+runtime absence of accesses or a drained bridge.

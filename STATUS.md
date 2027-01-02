@@ -5162,3 +5162,8 @@ disabled passes six mutations, actual resolved kernel config
 passes 73 mutations. R10 physically booted both CPU cores.
 R11 must prove CPU1 reset, ETR/DAP and cold/empty evidence
 before any bridge effect. No actual R11 kernel link yet.
+
+R11 file-only linked CPU1-reset observer kernel PASS, 7,371,736
+bytes, no LW effect caller. Exact fitted R9 Qsys/SOPCINFO map
+checked with twelve nonoverlapping leaf windows. Physical CPU1,
+ETR/DAP and cold-empty qualification remain open.
