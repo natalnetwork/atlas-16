@@ -12,7 +12,7 @@ from test_atlas_file_store_arm import Native
 from test_atlas_file_rpc import ROOT,GenerationStore,build_image,req,decode,CODE,BEGIN,CHUNK,COMMIT,RELEASE
 from test_atlas_file_rpc_arm import ph
 
-def fixture():
+def fixture(stream=False):
     text=(ROOT/'Tools/atlas_file_store_process_fixture.c').read_text()
     text=text.replace('#include "atlas_file_store.h"','#include "atlas_file_store.h"\n#include "atlas_app_state_capture.h"')
     old="""        }else if(op=='J')ok=state(j);"""
@@ -50,7 +50,38 @@ def fixture():
             ok=byte('p')&&code(a.code)&&byte(a.codec_status)&&byte(a.kind)&&wr(len,4)&&wr(a.seal.digest,32)&&wr(buf,62)&&flush();
         }else if(op=='J')ok=state(j);"""
     assert text.count(old)==1
-    return text.replace(old,new)
+    text=text.replace(old,new)
+    if stream:
+        text=text.replace('#include "atlas_app_state_capture.h"','#include "atlas_app_state_capture.h"\n#include "atlas_office_ingest.h"')
+        begin=text.index('                    atlas_doc_capture *capture=NULL;')
+        end=text.index('                }\n            }',begin)
+        text=text[:begin]+'''                    uint8_t profile=ns==260&&ni==4088?AOI_SHEET01:
+                        ns==286&&ni==4088?AOI_DB01:ns==298&&ni==4096?AOI_DB02:0;
+                    atlas_office_ingest *stream=NULL;
+                    if(!profile){a.code=FWR_INVALID_REQUEST;a.codec_status=AASC_IMAGE;}
+                    else a.code=atlas_office_ingest_open(&g,&r,profile,&stream);
+                    if(a.code==FWR_OK){
+                        size_t off=0;
+                        while(off<ni&&a.code==FWR_OK){
+                            size_t k=ni-off<512?ni-off:512;
+                            a.code=atlas_office_ingest_append(stream,&g,&r,(uint32_t)off,img+off,k);off+=k;
+                        }
+                        off=0;
+                        while(off<ns&&a.code==FWR_OK){
+                            size_t k=ns-off<512?ns-off:512;
+                            a.code=atlas_office_ingest_append(stream,&g,&r,(uint32_t)(ni+off),raw+off,k);off+=k;
+                        }
+                        if(a.code==FWR_OK)a=atlas_office_ingest_seal(stream,&g,&r);
+                        if(a.code==FWR_OK){
+                            uint16_t c=atlas_durable_capture_idle(d,&g)?
+                               atlas_office_ingest_read(stream,&g,&r,a.seal.snapshot,0,buf,a.seal.length):FWR_ACCESS;
+                            if(c==FWR_OK)c=atlas_office_ingest_release(stream,&g,&r,a.seal.snapshot);
+                            if(c!=FWR_OK){memset(&a,0,sizeof a);memset(buf,0,sizeof buf);a.code=c;}
+                        }
+                        atlas_office_ingest_close(stream);
+                    }
+'''+text[end:]
+    return text
 
 def scenario(command,root,models):
     root.mkdir();(root/'journal').mkdir(mode=0o700)
@@ -97,12 +128,13 @@ def scenario(command,root,models):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('sheet',type=Path);p.add_argument('db',type=Path);p.add_argument('db2',type=Path)
-    p.add_argument('--arm-root',type=Path,required=True);p.add_argument('--arm-crypto',type=Path,required=True);p.add_argument('--qemu',type=Path,required=True);a=p.parse_args()
+    p.add_argument('--stream',action='store_true');p.add_argument('--arm-root',type=Path,required=True);p.add_argument('--arm-crypto',type=Path,required=True);p.add_argument('--qemu',type=Path,required=True);a=p.parse_args()
     models=list(samples((a.sheet,a.db,a.db2)));src=ROOT/'Software/tools';armroot=a.arm_root.resolve();crypto=a.arm_crypto.resolve();lib=crypto/'lib/arm-linux-gnueabihf'
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);source=d/'fixture.c';source.write_text(fixture())
+        d=Path(td);source=d/'fixture.c';source.write_text(fixture(a.stream))
         flags=['-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-pthread','-I'+str(src)]
         files=[str(source)]+[str(src/n) for n in ('atlas_file_store.c','atlas_file_durable.c','atlas_file_journal.c','atlas_file_rpc.c','atlas_document_capture.c','atlas_app_state_codec.c','atlas_app_state_capture.c')]
+        if a.stream:files.append(str(src/'atlas_office_ingest.c'))
         host=d/'host';arm=d/'arm'
         subprocess.run(['cc',*flags,*files,'-lcrypto','-o',str(host)],check=True)
         env={**os.environ,'LD_LIBRARY_PATH':str(armroot/'lib/x86_64-linux-gnu')}
@@ -111,5 +143,5 @@ def main():
         h=scenario([str(host)],d/'host-store',models)
         q=scenario([str(a.qemu.resolve()),'-cpu','cortex-a9','-L',str(armroot/'arm-linux-gnueabihf'),'-E','LD_LIBRARY_PATH='+str(lib),str(arm)],d/'arm-store',models)
         assert h==q,(h,q)
-        print('PASS exact host/ARM typed capture and durable wire replies',len(h[0]),'frames, image SHA',h[1])
+        print('PASS exact host/ARM typed '+('stream ingress' if a.stream else 'capture')+' and durable wire replies',len(h[0]),'frames, image SHA',h[1])
 if __name__=='__main__':main()

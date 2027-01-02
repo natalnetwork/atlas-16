@@ -9400,3 +9400,12 @@ Actual RTL dump -> typed C capture -> durable file x86/ARM
 fixture, exact 33 response frames and original generation
 retained. No production gate or board timing claim; per-app
 proof too large for available overlay budget.
+
+OfficeIngest1: three actual native RTL code/state streams; 42 ordered
+irregular chunks. Wrong offset/replay, incomplete seal, altered code or
+state, and changed owner/boot/lease/generation are rejected. Six compiling
+receiver weakenings rejected. Host/Cortex-A9 QEMU/Python output byte
+identical; streamed native fixtures through the existing real C durable
+regular-file store yield matching 33 wire frames and image SHA256
+e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
+No production sender, device, media, MMIO or board claim.

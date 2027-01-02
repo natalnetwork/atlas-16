@@ -5347,3 +5347,10 @@ projections feed typed C capture and real durable file fixtures;
 x86/ARM exact 33 response frames. Per-app proof ROM too large
 for existing overlays; production save/open, authorized transport
 and actual board remain open.
+
+OfficeIngest1: bounded private HPS-side executable witness and typed
+projection receiver, exact fixed profiles, owner/generation, sequential
+chunks and sticky revocation. Real RTL fixtures -> C receiver -> typed
+durable file fixtures verified on x86 and ARM emulation. It avoids an
+oversized native literal ROM identity proof; trusted native sender and
+production SAVE/OPEN are still open.
