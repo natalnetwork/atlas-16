@@ -5228,3 +5228,8 @@ external DAP disconnect before any test.
 Classic ATC1 independent typed host loader: x86 and simulated
 Cortex-A9 PASS on exact original Hack and synthetic payloads,
 lease/digest/word/ACK guards, no MMIO map or real provider.
+
+Classic ATC1 actual C-to-RTL co-simulation PASS: 65,540 commands
+matched and original CPU executes confirmed RAM/screen/keyboard
+program. Real mode/pin/lease-loss fixtures hold CPU with zero
+retirements. No fitted or physical provider claim.

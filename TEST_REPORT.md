@@ -9217,3 +9217,10 @@ synthetic/exact Hack images, 65,539/65,540 command paths,
 17 faults, 10 compiling mutants rejected. Initial input/ownership,
 held old counts, exhausted epoch and running-state refusal tested.
 No actual device access.
+
+Classic ATC1 C host -> real RTL/ROM/Hack CPU PASS:
+65,540 submits/ACKs, 524,322 observations, 428,148 RTL clocks,
+13 actual retires. Actual mode and pin losses each after 33
+commands and pending RUN lease loss before ACK rejected;
+zero CPU retirements on all three. Fixture uses exact old Hack
+ROM SHA and simulated typed connection, no physical access.

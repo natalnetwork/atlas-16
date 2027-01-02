@@ -214,3 +214,27 @@ Noncanonical encoding (even with matching digest) is rejected
 before any callback. Old held counters reset by BEGIN; epoch
 exhaustion and already running lease refused. No new HPS physical
 map, supervisor authority or hardware integration claimed.
+
+## Actual host/RTL co-simulation
+
+`Tools/test_atlas_atc1_cosim.py` uses bounded POSIX pipes to connect
+the actual C client to the actual Atlas ATC1 HDL, SHA engine,
+shared synchronous ROM and original Hack CPU. The test harness
+exposes typed snapshots, request/reply and explicit acknowledgement;
+it has no device address/mapping. The same golden assembled
+original .hack payload and independent pin as the earlier
+Classic CPU fixture are used. No simulation backend reimplements
+the transport state machine. The host successfully submits and
+acknowledges 65,540 commands, observes 524,322 snapshots,
+completes in 428,148 logical RTL clocks, and only then does the
+original CPU execute 13 instructions to the expected RAM, screen,
+keyboard and PC-wrap results. Simulated clock count does not include
+physical HPS bus wait or host message overhead.
+
+Three actual RTL fault cases: mode loss and trusted pin loss after
+33 commands each; lease withdrawal after RUN response but before
+ACK (65,540 submits / 65,539 ACKs). Each requests terminal revoke,
+with zero CPU retirements, including the pending RUN case.
+The harness verifies controlled revoke state; it cannot claim
+physical hold/drain. No FPGA fit, physical provider or device
+permission is established.
