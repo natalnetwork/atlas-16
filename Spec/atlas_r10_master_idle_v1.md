@@ -90,3 +90,31 @@ is an early source gate, not actual measured reset/idle evidence
 or permission to access LW. The final verified MMC read must
 be followed by a separately bounded idle/disable/readback path,
 and ETR/DAP/MPU and no-alternate-master scope remain independent.
+
+## Final read completion: bounded internal-DMA disable policy
+
+`atlas_r10_mmc_quiesce` is a one-shot, fail-closed policy.
+The trusted boot path must establish successful exact pinned
+file verification and promise no further MMC commands before
+even observing the registers. Two identical observations must
+classify the real controller as idle; if both enable indicators
+are already clear, there is no write. If both are enabled but
+idle, the only planned operations are clear BMOD.DE bit 7, then
+clear CTRL.USE_INTERNAL_DMAC bit 25. Recheck exact otherwise
+unchanged register values through two observations after each
+step. The intermediate mixed-enable state is not an idle proof.
+On any failed or changed observation or uncertain write, stop
+with no retry and no reset. Final proof is stable idle with both
+indicators disabled. The eventual hardware callback must reread
+the exact expected register and apply device barriers; no actual
+callback, reset or boot linkage is authorized here.
+
+54 independent groups on native x86 and emulated Cortex-A9,
+identical output SHA-256
+82566cd0641f6973f5438f7b91b1e13d3bd0b4abc0593757bf0798633c1462fe.
+Eight compiling mutations rejected (consumed attempt, pin and
+final-read fence, unqualified controller, wrong bits, stable
+but changed readbacks after either step). The previous pure
+idle/reset classifier also passes all 72 groups on both targets.
+Actual U-Boot adapter and final pinned image binding remain
+separate; no physical MMC write or reset performed.

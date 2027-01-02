@@ -9083,3 +9083,9 @@ R10 early source-only SPL isolation: `test_prepare_atlas_r10_spl_isolation.py`
 three separate ARM objects compiled and disassembled. SDMMC-only
 release selector 0x116; handoff mask 0x1000001f, no PL330
 release, both DMA-interface checks. No image linked or board touched.
+
+R10 bounded final MMC quiesce: `test_atlas_r10_mmc_quiesce.py`
+54 groups x86 and emulated Cortex-A9, identical output
+82566cd0641f6973f5438f7b91b1e13d3bd0b4abc0593757bf0798633c1462fe;
+8 compiling unsafe mutations rejected. Original 72-group
+master classifier also PASS. Simulated callbacks, file-only.

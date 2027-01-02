@@ -5138,3 +5138,7 @@ R10 restricted SPL source stage holds unused HPS masters in
 their early reset state; nine exact source/config groups and
 three actual ARM objects pass. Final MMC idle/disable and
 additional independent physical scope checks remain open.
+
+R10 final MMC internal-DMA disable policy PASS 54 cases each
+on x86/Cortex-A9, eight mutants; actual target adapter and
+independently measured physical state still open.
