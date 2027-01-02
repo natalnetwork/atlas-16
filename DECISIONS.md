@@ -2340,3 +2340,11 @@ existing protected GUI ROM overlay, but use distinct Office gate and
 witness capability. Preserve independent monotone nonce and transport
 epoch, require exact return and scrub before durable commit. No physical
 bridge authority is inferred from the new RTL or C tests.
+
+ADPH1: preserve all existing ROM pins; compact only common unsupported-key
+path and move cold dialog admission to page5, no printable-cycle penalty
+in checked vectors. HPS-selected metadata is independently witnessed
+rather than trusting the staged catalog page. Bounded refusal before
+capture and sticky quarantine after partial mutation take precedence over
+unverified availability. New common ROM is full; future feature requires
+relocation/compaction. Source-only, not a hardware release decision.

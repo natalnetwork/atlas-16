@@ -10,8 +10,13 @@ static const uint8_t exact_rom[32]={
     0x5d,0x4f,0x43,0x53,0x35,0x71,0x06,0x3b,0xae,0xf3,0xb4,0x5b,0x68,0x66,0xa1,0xe6,
     0x66,0x5c,0x46,0x30,0x0f,0x7a,0x21,0xbe,0x6f,0x93,0x14,0xae,0x8a,0xd6,0xa0,0x9b
 };
+static const uint8_t hot_fixture_rom[32]={
+ 0x86,0x30,0xe6,0xb6,0xa7,0x36,0xb2,0xeb,0xeb,0x81,0xb6,0x67,0x57,0xe9,0x4b,0xda,
+ 0x46,0x07,0xb0,0x84,0x3d,0x39,0x90,0x5b,0x4a,0xaf,0x36,0x1d,0xaa,0x27,0xbe,0x02
+};
 struct atlas_office_intent_client {
     atlas_office_intent_io io;
+    const uint8_t *pin;
     uint64_t boot,generation;
     uint32_t nonce,last_serial;
     atlas_office_intent_notice last;
@@ -24,10 +29,10 @@ static bool ctx_valid(const atlas_office_intent_context *x)
         (x->mode==1||x->mode==2)&&x->bank<=1&&x->live==1&&
         x->host_drained<=1&&x->cpu_drained<=1&&x->host_fresh<=1&&x->cpu_fresh<=1;
 }
-static bool context(const atlas_office_intent_io *io,atlas_office_intent_context *x)
+static bool context(const atlas_office_intent_io *io,const uint8_t *pin,atlas_office_intent_context *x)
 {
     memset(x,0,sizeof *x);
-    return io->observe(io->context,exact_rom,x)==0&&ctx_valid(x);
+    return io->observe(io->context,pin,x)==0&&ctx_valid(x);
 }
 static bool same_context(const atlas_office_intent_context *a,const atlas_office_intent_context *b)
 {
@@ -65,16 +70,20 @@ static bool wait_status(atlas_office_intent_client *c,bool reply,uint32_t *statu
     }
     return false;
 }
-atlas_office_intent_client *atlas_office_intent_client_create(const atlas_office_intent_io *io,unsigned limit)
+static atlas_office_intent_client *create(const atlas_office_intent_io *io,unsigned limit,const uint8_t *pin)
 {
     if(!io||!io->read32||!io->write32||!io->observe||!limit||limit>1000000)return NULL;
     atlas_office_intent_context a,b;uint32_t cap,status;
-    if(!context(io,&a)||!a.host_drained||!a.cpu_drained||!a.host_fresh||!a.cpu_fresh||
+    if(!context(io,pin,&a)||!a.host_drained||!a.cpu_drained||!a.host_fresh||!a.cpu_fresh||
        io->read32(io->context,CAP,&cap)||cap!=AOI1||io->read32(io->context,STATUS,&status)||status!=(READY|LIVE)||
-       !context(io,&b)||!same_context(&a,&b)||!b.host_drained||!b.cpu_drained||!b.host_fresh||!b.cpu_fresh)return NULL;
+       !context(io,pin,&b)||!same_context(&a,&b)||!b.host_drained||!b.cpu_drained||!b.host_fresh||!b.cpu_fresh)return NULL;
     atlas_office_intent_client *c=calloc(1,sizeof *c);if(!c)return NULL;
-    c->io=*io;c->boot=a.boot;c->generation=a.generation;c->limit=limit;return c;
+    c->io=*io;c->pin=pin;c->boot=a.boot;c->generation=a.generation;c->limit=limit;return c;
 }
+atlas_office_intent_client *atlas_office_intent_client_create(const atlas_office_intent_io *io,unsigned limit)
+{return create(io,limit,exact_rom);}
+atlas_office_intent_client *atlas_office_intent_client_create_hot_fixture(const atlas_office_intent_io *io,unsigned limit)
+{return create(io,limit,hot_fixture_rom);}
 int atlas_office_intent_client_query(atlas_office_intent_client *c,uint32_t expected,atlas_office_intent_notice *out)
 {
     if(!out)return ATLAS_INTENT_ERROR;
@@ -84,7 +93,7 @@ int atlas_office_intent_client_query(atlas_office_intent_client *c,uint32_t expe
     atlas_office_intent_context before,after;
     atlas_office_intent_notice n={0};
     uint32_t cap,status,echo,a[7]={0},b[7]={0};
-    if(c->nonce==UINT32_MAX||!context(&c->io,&before)||before.boot!=c->boot||before.generation!=c->generation||
+    if(c->nonce==UINT32_MAX||!context(&c->io,c->pin,&before)||before.boot!=c->boot||before.generation!=c->generation||
        !before.host_drained||!before.cpu_drained||
        !rd(c,CAP,&cap)||cap!=AOI1||!rd(c,STATUS,&status)||status!=(READY|LIVE))goto fail;
     // One serial staging and one nonce GO. Never retry ambiguous bus IO.
@@ -100,7 +109,7 @@ int atlas_office_intent_client_query(atlas_office_intent_client *c,uint32_t expe
         if(!decode(a,&before,expected,&n)||n.serial<c->last_serial||
            (n.serial==c->last_serial&&!same_notice(&n,&c->last)))goto fail;
     }else for(unsigned i=0;i<7;i++)if(a[i])goto fail;
-    if(!wr(c,ACK,nonce)||!wait_status(c,false,&status)||!context(&c->io,&after)||
+    if(!wr(c,ACK,nonce)||!wait_status(c,false,&status)||!context(&c->io,c->pin,&after)||
        !same_context(&before,&after)||!after.host_drained||!after.cpu_drained||
        after.host_fresh||after.cpu_fresh)goto fail;
     if(observed){c->last_serial=n.serial;c->last=n;*out=n;}

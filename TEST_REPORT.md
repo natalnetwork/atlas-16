@@ -9702,3 +9702,23 @@ GREEN: separate ROM-word references and 409,920-byte original pixel
 snapshot; exact original framebuffer restored in all successful cases
 on existing ROM 887d70af...; eight renderer cases pass, 5,526 actual
 events / 4,174 joint scope checks. Firmware unchanged.
+
+### ADPH1 ordinary GUI key admission
+Exact ROM 8630e6b6...; 6 native functional scheduler vectors, 48 compact
+context/text/selector checks, printable cycles invariant. Joined real
+intent/hot scope replay 158 events/116 checks, 107 unit checks. Actual
+C AOI1 + C ADP1 + independent CPU/clock domains/actual overlay and GUI
+parser: ten cases 1,073,771 RTL checks, three ratios, with stage scrub
+after ambiguous/faulted transactions, unrelated RAM invariant. Actual
+functional GUI result traces: 2,511 events/1,485 checks, exact cleanup
+and display restoration. Host/ARM-QEMU parity 4,250 or 187 callbacks;
+old C APIs regression 70 + 59 checks. Test profile only, no board.
+ADPH1 selected-row binding: 65 guarded C checks including three actual
+native hot GUI/RTL result vectors (B.ASH OPEN plan, B.ADB SAVE EXISTS,
+empty cancel ABORTED), exact reissued page SHA and no filesystem change.
+Repeated resolution denied. No file dispatch.
+Final host/ARM with explicit fault-stage scrub assertions: full 4,250
+callbacks and 108,261 checks each, lost ACK 187 callbacks and 106,492
+checks each; exact host/ARM transcript SHA256
+403d0392c1f9e76eaa4000c78d35f5cfbdfba6a0f48f992a4f24345e4cd1fe86 /
+1ff29e7c937df1317d815d2a2f91f099a51fea1020c3eba92f1f7472a0b3ab01.

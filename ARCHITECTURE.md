@@ -2581,3 +2581,10 @@ coherent 12-word relative HPS interface. Exact captured code/data and
 owner/version/session/epoch are checked by the C provider and typed
 file service. Native ACK alone can never commit an Office document.
 No physical MMIO location is assigned to AOW2 at this stage.
+
+ADPH1 source-only GUI key path: genuine retired F6/F7 intent → independent
+AOI1 notice → guarded catalog stage ADP1 → hot metadata/claim scope → ADPC
+capture and native GUI validator. Expected metadata is independent of
+page bytes. After capture, persistent ADM1 provenance binds decision
+until exact native scrub and result ACK. The separate file authority
+and dispatch are not implicit. See Spec/atlas_native_office_dialog_hot_v1.md.

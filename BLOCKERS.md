@@ -2368,3 +2368,9 @@ ADPC1 display restoration blocker CLOSED: false regression caused by the
 test's overwritten framebuffer snapshot (prior ROM tuple), not firmware.
 Unchanged ADPC1 exact ROM passes all eight renderer cases and combined
 admission traces. No physical GUI/RC qualification.
+
+ADPH1 source-only ordinary F6/F7 and independently captured expected
+metadata verified. Remaining: full production context and canonical
+MMIO/TimeQuest, coordinated repeat/rearm without replay, explicit
+user-visible timeout/refusal, guarded file dispatch and physical board
+tests. Common ROM has zero spare words in this candidate.

@@ -45,6 +45,8 @@ module tb_atlas_office_dialog_page_admission_trace #(
  initial begin
   if(!$value$plusargs("trace=%s",fname))$fatal;
   if($value$plusargs("serial=%d",expected_serial))begin end
+  if($value$plusargs("ticket=%d",expected_ticket))begin end
+  if($value$plusargs("keyseq=%d",keyseq))begin end
   if($value$plusargs("owner=%d",expected_owner))begin end
   if($value$plusargs("profile=%d",expected_profile))begin end
   if($value$plusargs("mode=%d",expected_mode))begin end
@@ -73,6 +75,7 @@ module tb_atlas_office_dialog_page_admission_trace #(
   ck((n==-1||$feof(f))&&decisions==expect_decisions,"complete trace");
   if(decisions!=0&&!expect_revoked)begin
    ck(pending&&cleaned&&!gate_owned&&!capture_verified,"result held after real scrub and gate release");
+   $display("PROPOSAL %0d %0d %0d %0d %0d %0d %0d %0d %0d",serial,ticket,owner,index,profile,mode,bank,save,canceled);
    result_ack=1;ack_serial=expected_serial;ack_ticket=expected_ticket;#0.1;ck(choice_ack_allowed,"only exact clean result ACK");tick;result_ack=0;#0.1;
    ck(!pending&&!page_verified&&!fault,"ack retires modal provenance");
   end else begin

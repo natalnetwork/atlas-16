@@ -23,6 +23,8 @@ enum { ATLAS_PAGE_PUBLISHED=0,ATLAS_PAGE_ERROR=-1,ATLAS_PAGE_INVALID=-2,ATLAS_PA
 atlas_office_page_tx *atlas_office_dialog_page_tx_create(const atlas_office_page_tx_io *,unsigned poll_limit);
 /* Explicit cold native capture test profile; never a physical mapping. */
 atlas_office_page_tx *atlas_office_dialog_page_tx_create_capture_fixture(const atlas_office_page_tx_io *,unsigned poll_limit);
+/* Explicit source-only normal key/metadata dialog fixture pin. */
+atlas_office_page_tx *atlas_office_dialog_page_tx_create_hot_fixture(const atlas_office_page_tx_io *,unsigned poll_limit);
 /* Exact 208-byte immutable page. Success only means the CPU-domain
  * transport has a verified published page, not a verified native RAM
  * capture, visible dialog or storage capability. A known invalid local

@@ -2333,3 +2333,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - OfficeLinkRTL/AOW2: exact full protected ROM overlay load/readback,
   native cold SAVE and precise timer IRQ, typed C coherent witness,
   relative dual-clock window and managed nonce lifetime tests.
+
+2027-01-02 ADPH1 (source-only): normal GUI F6/F7 → guarded catalog HPS →
+native CPU capture/GUI parser and functional selection/restore; verified
+real C/RTL and QEMU paths. No physical bitstream or file grant.

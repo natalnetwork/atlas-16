@@ -21,7 +21,7 @@ def parameters(labels,raw):
         assert rom[p[k]]>>13==7 and (rom[p[k]]&8 if k!='KEY_SAMPLE' else rom[p[k]]&0x1000)
     return p
 class Trace:
-    def __init__(self,m,notice,rows,raw,filepath,*,capture_profile=False):
+    def __init__(self,m,notice,rows,raw,filepath,*,capture_profile=False,ticket=0x12345678):
         self.m=m;self.n=notice;self.rows=rows
         p=parameters(m.labels,raw);self.p=p;self.markers=set(p.values())
         extra={}
@@ -29,7 +29,7 @@ class Trace:
             scrub=m.labels["ADP_GUI_CLEAR"][1];extra={"SCRUB_WRITE":scrub+2,"SCRUB_READ":scrub+3};self.markers.update(extra.values())
             words=struct.unpack("<90112H",raw);assert words[scrub:scrub+4]==(3731,0xfc20,0xea88,0xfc10),words[scrub:scrub+4]
         self.f=Path(filepath).open('w');self.count=0;self.last=None;self.closed=False
-        Path(str(filepath)+'.json').write_text(json.dumps({'parameters':p,**({'admission_parameters':extra} if capture_profile else {}),'serial':notice.serial,'owner':notice.owner,'profile':notice.profile,'mode':notice.mode,'bank':notice.bank,'save':notice.save,'first':0,'rows':rows,'ticket':0x12345678,'page_sha256':hashlib.sha256(struct.pack('<104H',*m.ram[3616:3720])).hexdigest()},sort_keys=True))
+        Path(str(filepath)+'.json').write_text(json.dumps({'parameters':p,**({'admission_parameters':extra} if capture_profile else {}),'serial':notice.serial,'owner':notice.owner,'profile':notice.profile,'mode':notice.mode,'bank':notice.bank,'save':notice.save,'first':0,'rows':rows,'ticket':ticket,'keyseq':notice.key_sequence,'page_sha256':hashlib.sha256(struct.pack('<104H',*m.ram[3616:3720])).hexdigest()},sort_keys=True))
         self.oldread=m.read;self.oldwrite=m.write;self.oldstep=m.step
         m.read=self.on_read;m.write=self.on_write;m.step=self.on_step
     def context(self):

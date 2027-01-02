@@ -3125,3 +3125,8 @@ GUI page admission, actual file grant/dispatch and production integration.
 ADPC1: native page capture and GUI parsing from real staged HPS data
 simulated on actual CPU. Next normal modal admission and proof lifetime,
 end-to-end choice, then separate file authority and dispatch.
+
+ADPH1: ordinary GUI F6/F7 source-only key-to-parser chain and functional
+selection tested. Next coordinated clean rearm (notice, stage, capture,
+modal provenance), exact proposal/guard and real file dispatch, then
+production map/integration and actual board evidence.

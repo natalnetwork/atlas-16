@@ -5516,3 +5516,12 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   corrected names, eight exact renderer cases and 4,174 joint trace checks
   PASS on the unchanged ADPC1 ROM. No actual framebuffer defect observed.
   Ordinary F6/F7 admission still pending.
+
+- ADPH1 ordinary key path candidate: actual native F6/F7 KEY_POLL through
+  independent AOI1 C notice, protected ADP1 C stage, metadata/readback
+  and claim witness to the actual GUI parser. Ten integrated RTL cases
+  and host/ARM parity passed. Native functional model displays and closes
+  selection correctly. Common ROM 24,576/24,576; no physical map/fit/boot
+  change. Repeated lifecycle, user-visible failure and file dispatch remain.
+The three ADPH1 native selection results also reach the guarded C proposal
+binder (OPEN plan / SAVE-existing refusal / cancel), no file mutation.

@@ -1,5 +1,5 @@
 """Actual guarded catalog + one-shot independently observed row proposal."""
-import ctypes as C,os,tempfile,argparse,hashlib
+import ctypes as C,os,tempfile,argparse,hashlib,json
 from pathlib import Path
 from test_atlas_file_store import build,load,HOOK
 from test_atlas_file_mount_store import GUARD
@@ -12,7 +12,7 @@ CHOICE=C.CFUNCTYPE(C.c_int,P,C.c_uint32,C.c_uint32,C.POINTER(Result))
 class ChoiceSource(C.Structure):_fields_=[('context',P),('observe',CHOICE)]
 BOOT=77;GEN=88;TICKET=0x12345678
 def main():
- p=argparse.ArgumentParser();p.add_argument('--trace-result',action='append',default=[]);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--trace-result',action='append',default=[]);p.add_argument('--hot-trace-result',action='append',default=[]);a=p.parse_args()
  with tempfile.TemporaryDirectory() as td:
     d=Path(td);src=ROOT/'Software/tools';so=d/'choice.so'
     source=src/'atlas_native_office_dialog_choice.c'
@@ -32,10 +32,10 @@ def main():
     l.atlas_office_dialog_choice_destroy.argtypes=[P]
     checks=0
     class Case:
-        def __init__(self,tag,profile=1,save=0,serial=7,owner=8,bank=1,empty=False,extra=False):
-            self.n=Notice(BOOT,GEN,serial,owner,9,profile,2,bank,save);self.r=Result(serial,TICKET,owner,1,profile,2,bank,save,0)
+        def __init__(self,tag,profile=1,save=0,serial=7,owner=8,bank=1,empty=False,extra=False,keyseq=9,ticket=TICKET,hot=False):
+            self.n=Notice(BOOT,GEN,serial,owner,keyseq,profile,2,bank,save);self.r=Result(serial,ticket,owner,1,profile,2,bank,save,0)
             self.ext='.ASH' if profile==1 else '.ADB'
-            self.files={} if empty else {name+self.ext:b'a'for name in (tuple(f'F{i}'for i in range(8)) if extra else ('A','B_2','C-3','Z'))}
+            self.files={} if empty else {name+self.ext:b'a'for name in (tuple(f'F{i}'for i in range(8)) if extra else ('A','B','C','D') if hot else ('A','B_2','C-3','Z'))}
             self.root=d/tag;self.fs=GenerationStore.initialize(self.root,build_image(self.files));self.old=self.fs.read()
             self.receipt=rcp(self.old.receipt);self.pending=True;self.choice_pending=True;self.fault=None;self.count=0
             self.w=P();self.s=P();assert l.atlas_mount_witness_open(os.fsencode(self.root),C.byref(self.w))==0
@@ -114,5 +114,17 @@ def main():
             c.r=Result(*vals);page=c.issue();assert hashlib.sha256(page).hexdigest()==lines[1],(path,hashlib.sha256(page).hexdigest(),lines[1]);c.resolve('ABORTED' if canceled else 'EXISTS' if save else 'OK',None if canceled or save else 'B_2'+c.ext)
             assert c.fs.read()==c.old
         finally:c.close()
-    print('PASS',checks,'independently observed row-to-catalog proposal checks,',len(a.trace_result),'actual native/RTL result vectors; no file mutation')
+    for i,path in enumerate(a.hot_trace_result):
+        lines=Path(path).read_text().splitlines();assert len(lines)==3
+        vals=list(map(int,lines[0].split()));assert len(vals)==9
+        serial,ticket,owner,index,profile,mode,bank,save,canceled=vals
+        meta=json.loads(lines[2]);assert meta['ticket']==ticket==1 and mode==2
+        c=Case(f'hot{i}',profile,save,serial,owner,bank,empty='empty' in path,keyseq=meta['keyseq'],ticket=ticket,hot=True)
+        try:
+            c.r=Result(*vals);page=c.issue(ticket=ticket)
+            assert hashlib.sha256(page).hexdigest()==lines[1],(path,hashlib.sha256(page).hexdigest(),lines[1])
+            c.resolve('ABORTED' if canceled else 'EXISTS' if save else 'OK',None if canceled or save else 'B'+c.ext,ticket=ticket)
+            c.resolve('STALE_GRANT',ticket=ticket);assert c.fs.read()==c.old
+        finally:c.close()
+    print('PASS',checks,'independently observed row-to-catalog proposal checks,',len(a.trace_result)+len(a.hot_trace_result),'actual native/RTL result vectors; no file mutation')
 if __name__=='__main__':main()

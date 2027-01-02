@@ -1712,3 +1712,8 @@ ADPC1 cold test fixture uses CPU word offsets 0x66e0..0x66e3 only inside
 the isolated co-sim. They are NOT allocated in the canonical top. Native
 page RAM 3616..3719; expected metadata 3720..3723 remains independent
 fixture input, scratch 3725..3728, existing parser scratch through 3731.
+
+ADPH1 candidate **fixture only** CPU word offsets 0x66e4..0x66e8:
+STATUS, SERIAL_LO, SERIAL_HI, FIRST, PROFILE (read-only metadata).
+Native RAM 3720..3723 holds independently delivered expected metadata;
+3728..3729 bounded wait counters. No canonical address allocation.
