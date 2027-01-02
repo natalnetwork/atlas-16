@@ -5463,3 +5463,8 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   observation, coherent dual-clock witness, managed same-ROM repeat and
   fail-closed/uncertain delivery tested. Physical registration and
   ordinary UI admission still open. See Spec/atlas_native_office_open_witness_v3.md.
+
+- OfficeIntent1: F6 OPEN/F7 SAVE typed request markers in a separate
+  experimental full ROM, independent retired-source scope, tested in
+  all three Office projections. Intent only, not file chooser or access;
+  prior AOW3 code pin deliberately unchanged. See Spec/atlas_native_office_intent_v1.md.

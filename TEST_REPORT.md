@@ -9623,3 +9623,11 @@ generation remains unchanged, as expected; no redundant sector write.
   lease/epoch observations; separate route six jobs/58 RTL frames.
 - Faults: bad CRC and witness loss fail closed; possible post-commit loss
   reports uncertain native delivery without disk mutation. No board test.
+
+### OfficeIntent1
+Three real full-overlay GUI scheduler tests, 106,797 checks each
+(320,391 total), 839,874 modeled clocks combined. Unit scope 38 negative
+and positive checks; native text and GUI model checks confirm unchanged
+ordinary cycles, ten context refusals per profile, no app data/mode
+change or external file access. New ROM identity deliberately distinct
+from AOW3; no board test.

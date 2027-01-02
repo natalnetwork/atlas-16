@@ -3095,3 +3095,7 @@ or ownership grant, no RC1 promotion.
 - AOW3 offline complete: native inverse Office OPEN retired witness and
   dual-clock client. Next: ordinary UI request/chooser/admission and
   source-only integrated authority, then physical HPS/FPGA acceptance.
+
+- OfficeIntent1 source-only native F6/F7 markers and independent
+  CPU-domain notice scope tested. Next independent coherent HPS
+  notice, file choice and exact protected authority integration.

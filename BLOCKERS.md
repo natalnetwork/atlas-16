@@ -2319,3 +2319,8 @@ AOW3 removes the offline native OPEN observation blocker. Exact physical
 MMIO allocation, protected ROM loading/identity on target, normal file
 chooser, user intent/authority, actual board CDC timing and USB/HPS
 qualification remain unproven. No physical grant follows from AOW3.
+
+OfficeIntent1 can observe ordinary user keyboard intent in an admitted
+application fixture but does not authorize storage. HPS notice transport,
+file chooser, trusted selection/admission, combined exact ROM identity,
+target fit and physical qualification remain pending.
