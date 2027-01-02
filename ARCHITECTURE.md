@@ -2633,3 +2633,9 @@ permit the fixed cold-entry retirement. Highwater, loss, timeout,
 delivery and withdrawal/drain gate checked reuse. New pinned ROM
 hook fits common region by compact exact range guards. Production C
 offer CDC and legacy-grant replacement remain separate.
+
+AON1 fixed native actor pin connects the actual ordinary scheduler
+branch and independent grant to the actual read-only receiver. Two
+exact retired actor reads and live grant gate flow; no old native
+grant words, no cold PC fixture. The selected C job offer remains
+CPU-domain synthetic; separately physical mapping and host offer CDC.

@@ -1,3 +1,4 @@
+#include "atlas_aon1_fixture_pin.h"
 #include "atlas_native_office_result_client.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -11,6 +12,7 @@ static const uint8_t pin[32]={
 };
 struct atlas_office_result_client{
     atlas_office_result_io io;
+    const uint8_t *fixture_pin;
     uint64_t boot,generation;
     uint32_t nonce,last_serial,last_ticket;
     atlas_office_dialog_result last;
@@ -18,10 +20,10 @@ struct atlas_office_result_client{
     unsigned limit;
     bool dead,busy,has_result;
 };
-static bool ctx(const atlas_office_result_io *io,atlas_office_result_context *x)
+static bool ctx(const atlas_office_result_io *io,const uint8_t *fixture_pin,atlas_office_result_context *x)
 {
     memset(x,0,sizeof *x);
-    return !io->observe(io->context,pin,x)&&x->boot&&x->generation&&x->serial&&x->ticket&&x->owner&&
+    return !io->observe(io->context,fixture_pin,x)&&x->boot&&x->generation&&x->serial&&x->ticket&&x->owner&&
       x->profile>=1&&x->profile<=3&&x->mode==2&&x->bank<=1&&x->save<=1&&x->live==1&&
       x->host_drained<=1&&x->cpu_drained<=1&&x->host_fresh<=1&&x->cpu_fresh<=1;
 }
@@ -61,16 +63,20 @@ static bool wait_status(atlas_office_result_client *c,bool reply,uint32_t *statu
     }
     return false;
 }
-atlas_office_result_client *atlas_office_result_client_create_hot_fixture(const atlas_office_result_io *io,unsigned limit)
+static atlas_office_result_client *create(const atlas_office_result_io *io,unsigned limit,const uint8_t *fixture_pin)
 {
     if(!io||!io->read32||!io->write32||!io->observe||!limit||limit>1000000)return NULL;
     atlas_office_result_context a,b;uint32_t cap,status;
-    if(!ctx(io,&a)||!a.host_drained||!a.cpu_drained||!a.host_fresh||!a.cpu_fresh||
+    if(!ctx(io,fixture_pin,&a)||!a.host_drained||!a.cpu_drained||!a.host_fresh||!a.cpu_fresh||
       io->read32(io->context,CAP,&cap)||cap!=AOR1||io->read32(io->context,STATUS,&status)||status!=(READY|LIVE)||
-      !ctx(io,&b)||!same_ctx(&a,&b)||!b.host_drained||!b.cpu_drained||!b.host_fresh||!b.cpu_fresh)return NULL;
+      !ctx(io,fixture_pin,&b)||!same_ctx(&a,&b)||!b.host_drained||!b.cpu_drained||!b.host_fresh||!b.cpu_fresh)return NULL;
     atlas_office_result_client *c=calloc(1,sizeof *c);if(!c)return NULL;
-    c->io=*io;c->boot=a.boot;c->generation=a.generation;c->limit=limit;return c;
+    c->io=*io;c->fixture_pin=fixture_pin;c->boot=a.boot;c->generation=a.generation;c->limit=limit;return c;
 }
+atlas_office_result_client *atlas_office_result_client_create_hot_fixture(const atlas_office_result_io *io,unsigned limit)
+{return create(io,limit,pin);}
+atlas_office_result_client *atlas_office_result_client_create_aon1_fixture(const atlas_office_result_io *io,unsigned limit)
+{return create(io,limit,atlas_aon1_fixture_pin);}
 int atlas_office_result_client_query(atlas_office_result_client *c,uint32_t serial,uint32_t ticket,atlas_office_dialog_result *out)
 {
     if(!out)return -1;
@@ -79,7 +85,7 @@ int atlas_office_result_client_query(atlas_office_result_client *c,uint32_t seri
     uint32_t cap,status,echo,a[8]={0},b[8]={0};
     bool repeated=serial==c->last_serial&&ticket==c->last_ticket;
     if(!serial||!ticket||(!repeated&&(serial<=c->last_serial||ticket<=c->last_ticket))||c->nonce==UINT32_MAX||
-      !ctx(&c->io,&before)||before.boot!=c->boot||before.generation!=c->generation||before.serial!=serial||before.ticket!=ticket||
+      !ctx(&c->io,c->fixture_pin,&before)||before.boot!=c->boot||before.generation!=c->generation||before.serial!=serial||before.ticket!=ticket||
       (repeated&&!same_ctx(&before,&c->bound))||!before.host_drained||!before.cpu_drained||!rd(c,CAP,&cap)||cap!=AOR1||!rd(c,STATUS,&status)||status!=(READY|LIVE))goto fail;
     // Spend the requested identity even if the CPU returns no result.
     // Same exact identity may be re-observed, but neither field can
@@ -94,7 +100,7 @@ int atlas_office_result_client_query(atlas_office_result_client *c,uint32_t seri
     if(observed){
         if(!decode(a,&before,&result)||(c->has_result&&!same_result(&result,&c->last)))goto fail;
     }else for(unsigned i=0;i<8;i++)if(a[i])goto fail;
-    if(!wr(c,ACK,nonce)||!wait_status(c,false,&status)||!ctx(&c->io,&after)||!same_ctx(&before,&after)||
+    if(!wr(c,ACK,nonce)||!wait_status(c,false,&status)||!ctx(&c->io,c->fixture_pin,&after)||!same_ctx(&before,&after)||
       !after.host_drained||!after.cpu_drained||after.host_fresh||after.cpu_fresh)goto fail;
     if(observed){c->has_result=true;c->last=result;*out=result;}
     c->busy=false;return observed?1:0;

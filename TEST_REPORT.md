@@ -9816,3 +9816,15 @@ three actual synchronous CPU runs: 90127/6 inactive, 90127/5 accepted,
 90128/6 refused (checks/retires). Exact 90112-word overlay readback
 each. Real scheduler branch only; no cold operation, no file write,
 no production grant/CDC or physical timing.
+
+### AON1 current result
+Calc 7:5 1666333/4164096, DB 3:11 1593524/3086046, DB2 11:3
+1595220/3081315 checks/retires. Total 4855077/10331457, 18 actual AFSB
+frames, 45 AOW3 queries, no forced cold PC or legacy grant writes,
+pixel-exact app redraw. 98 actor checks, 10 compiling mutants;
+12 context model checks. Fixed pin C tests AOI1 70, ADP1 59, AOR1
+261, AOW3 90, dispatcher 24 fault/replay, 18 frames; old variants
+pass, all five new ARM objects compile. Prior exact 3 AOL1 branch
+cases and 245 checks/23 mutations unchanged. Old ADPH1 split DB
+1620282 checks/1599815 retires including existing SAVE refusal.
+Source-only synthetic host offer and functional bank/video model.

@@ -28,6 +28,7 @@ enum { ATLAS_INTENT_ERROR=-1,ATLAS_INTENT_NONE=0,ATLAS_INTENT_OBSERVED=1 };
 atlas_office_intent_client *atlas_office_intent_client_create(const atlas_office_intent_io *,unsigned poll_limit);
 /* Explicit source-only ordinary dialog fixture pin. */
 atlas_office_intent_client *atlas_office_intent_client_create_hot_fixture(const atlas_office_intent_io *,unsigned poll_limit);
+atlas_office_intent_client *atlas_office_intent_client_create_aon1_fixture(const atlas_office_intent_io *,unsigned poll_limit);
 /* expected serial zero => discovery. Positive result is historical
  * user interest only; later file choice and independent grant remain
  * mandatory, even if a second exact observation is requested. */

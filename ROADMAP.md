@@ -3176,3 +3176,8 @@ admission verified, common ROM fits (24575/24576). Next integrate
 actual selected C job and independent granted transport on the new
 exact receiver pin, replacing legacy grant RAM fixture; native denial
 and SAVE progress, physical profile and board qualification follow.
+
+AON1: three actual ordinary dialogue-to-OPEN imports verified. Next
+transport the actual selected-job proof through HPS/CPU CDC rather
+than the direct CPU-domain offer fixture, observe safe refusal and
+drain, then production owner/receipt and storage integration.

@@ -2420,3 +2420,8 @@ but the actual AOD2 end-to-end receiver still uses its explicit
 synthetic entry/grant fixture. New pin C callbacks, real trusted offer
 crossing and dedicated native read authority must be integrated and
 tested before any production native access or board use.
+
+AON1 closes the native regular scheduler-to-OPEN co-simulation, not
+production ingress. Host selected-job offer still direct trusted
+fixture; actual offer CDC, physical grant/receipt integration, real
+I/O, native SAVE and board acceptance open. No media changes.

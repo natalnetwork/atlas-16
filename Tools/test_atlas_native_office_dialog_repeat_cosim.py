@@ -32,10 +32,21 @@ def frame_words(path,data):
  assert len(data)==SPAN*2
  words(path,((data[i]<<8)|data[i+1] for i in range(0,len(data),2)))
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--result-cdc',action='store_true');p.add_argument('--open-dumps',nargs=3,type=Path);p.add_argument('--continuous-open',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args();assert not a.result_cdc or a.bind_choice;assert not a.open_dumps or a.result_cdc;assert not a.continuous_open or a.open_dumps
- _,n=build(a.font);raw=n[0];labels=n[2];assert hashlib.sha256(raw).hexdigest()==PIN
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--result-cdc',action='store_true');p.add_argument('--open-dumps',nargs=3,type=Path);p.add_argument('--continuous-open',action='store_true');p.add_argument('--aon1',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args();assert not a.result_cdc or a.bind_choice;assert not a.open_dumps or a.result_cdc;assert not a.continuous_open or a.open_dumps;assert not a.aon1 or a.continuous_open
+ pin_hex=PIN;factory_suffix='_create_hot_fixture'
+ if a.aon1:
+    from atlas_native_office_open_actor_link import build as actor_build,PIN as actor_pin
+    _,n=actor_build(a.font);pin_hex=actor_pin;factory_suffix='_create_aon1_fixture'
+    from test_atlas_protected_direct_launch import Native
+    old_read=Native.read;Native.read=lambda self,ad:0 if (ad&32767)==26345 else old_read(self,ad)
+ else:_,n=build(a.font)
+ raw=n[0];labels=n[2];assert hashlib.sha256(raw).hexdigest()==pin_hex
  iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools';top='tb_atlas_native_office_dialog_repeat_cosim'
- q=params(labels);q['HOT_STOP']=q.pop('STOP_PC');q.update({k:labels['ADPC_'+v][1]for k,v in (('ENTRY','ENTRY'),('ZERO_PC','ZERO'),('INDEX_PC','INDEX'),('DATA_PC','DATA'),('STORE_PC','STORE'),('READBACK_PC','READBACK'),('ACK_PC','ACK'),('EXIT_PC','EXIT'),('STOP_PC','STOP'))})
+ q=params(labels)
+ if a.aon1:
+    for key in ('KEY_READ_PC','KEY_STORE_PC','KEY_SEQ_PC'):q[key]+=4
+    q.update(AON1=1,SCHED_PC=labels['KEY_POLL'][1],AOL_READ_PC=labels['AOL_READ'][1],ACTOR_ENTRY_PC=labels['AON_ACTOR_ENTRY_READ'][1],ACTOR_RETURN_PC=labels['AON_ACTOR_RETURN_READ'][1])
+ q['HOT_STOP']=q.pop('STOP_PC');q.update({k:labels['ADPC_'+v][1]for k,v in (('ENTRY','ENTRY'),('ZERO_PC','ZERO'),('INDEX_PC','INDEX'),('DATA_PC','DATA'),('STORE_PC','STORE'),('READBACK_PC','READBACK'),('ACK_PC','ACK'),('EXIT_PC','EXIT'),('STOP_PC','STOP'))})
  q.update({k:labels['ADP_'+k][1]for k in ('GUI_ENTRY','GUI_DRAW','GUI_TRAP','GUI_DENIED','GUI_POLL')})
  q.update({k:v for k,v in gui_params(labels,raw).items()if k not in ('ENTRY','TRAP','DENIED')})
  q.update(GUI_SCRUB_WRITE=labels['ADP_GUI_CLEAR'][1]+2,GUI_SCRUB_READ=labels['ADP_GUI_CLEAR'][1]+3,TIMER_VECTOR=labels['TIMER_ISR'][1])
@@ -90,15 +101,15 @@ def main():
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_native_office_intent_client.c'),str(src/'atlas_office_dialog_page_tx.c'),str(src/'atlas_native_office_result_client.c'),'-lcrypto','-o',str(so)],check=True)
     l=C.CDLL(str(so))
     for base,kind in (('atlas_office_intent_client',NI),('atlas_office_dialog_page_tx',PI)):
-      fn=getattr(l,base+'_create_hot_fixture');fn.argtypes=[C.POINTER(kind),C.c_uint];fn.restype=P;getattr(l,base+'_destroy').argtypes=[P]
+      fn=getattr(l,base+factory_suffix);fn.argtypes=[C.POINTER(kind),C.c_uint];fn.restype=P;getattr(l,base+'_destroy').argtypes=[P]
     l.atlas_office_intent_client_query.argtypes=[P,C.c_uint32,C.POINTER(Notice)];l.atlas_office_intent_client_query.restype=C.c_int
     l.atlas_office_dialog_page_tx_send.argtypes=[P,P,C.c_size_t];l.atlas_office_dialog_page_tx_send.restype=C.c_int
-    l.atlas_office_result_client_create_hot_fixture.argtypes=[C.POINTER(RI),C.c_uint];l.atlas_office_result_client_create_hot_fixture.restype=P
+    result_factory=getattr(l,'atlas_office_result_client'+factory_suffix);result_factory.argtypes=[C.POINTER(RI),C.c_uint];result_factory.restype=P
     l.atlas_office_result_client_query.argtypes=[P,C.c_uint32,C.c_uint32,C.POINTER(Result)];l.atlas_office_result_client_query.restype=C.c_int
     l.atlas_office_result_client_destroy.argtypes=[P];l.atlas_office_result_client_destroy.restype=None
     for ratio in a.ratios.split(','):
       h,c=map(int,ratio.split(':'))
-      subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c,RESULT_CDC=int(a.result_cdc),BOOT_EPOCH=boot).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','atlas_native_office_result_cdc.sv','atlas_native_office_result_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_grant_echo.sv','atlas_native_office_open_scope.sv','atlas_native_office_open_witness_cdc.sv','atlas_native_office_open_witness_window.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
+      subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c,RESULT_CDC=int(a.result_cdc),BOOT_EPOCH=boot).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','atlas_native_office_result_cdc.sv','atlas_native_office_result_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_grant_echo.sv','atlas_native_office_open_scope.sv','atlas_office_open_scheduler.sv','atlas_native_office_open_witness_cdc.sv','atlas_native_office_open_witness_window.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
       w=Window([str(iv/'bin/vvp'),'-M',str(libs),str(exe),*[f'+{k}={d/k}'for k in ('rom','fixture','va','vb','banks','tile','app','open0','open1','save0','save1')],*([f'+open_expected={d/"imported"}',f'+open_pixels={d/"imported_pixels"}'] if a.continuous_open else [])])
       nwrites=[];pwrites=[];rwrites=[];nc=pc=guarded=result_client=None;choice_observations=[];notice=Notice();page=b'';session=0
       @NR
@@ -107,7 +118,7 @@ def main():
       def nw(_,i,v):nwrites.append((i,v));w.op(3,i,v);return 0
       @NO
       def no(_,pin,out):
-        if bytes(pin[:32]).hex()!=PIN:return -1
+        if bytes(pin[:32]).hex()!=pin_hex:return -1
         bits=w.op(8)[0];x=out.contents;x.boot=boot;x.generation=88;x.owner=m.ram[3610];x.profile=profile;x.mode=2;x.bank=m.ram[2806];x.live=1
         x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;return 0
       ni=NI(None,nr,nw,no)
@@ -117,7 +128,7 @@ def main():
       def pw(_,i,v):pwrites.append((i,v));w.op(1,i,v);return 0
       @PO
       def po(_,pin,out):
-        if bytes(pin[:32]).hex()!=PIN:return -1
+        if bytes(pin[:32]).hex()!=pin_hex:return -1
         bits=w.op(9)[0];x=out.contents;x.boot=notice.boot;x.generation=notice.generation;x.owner=notice.owner;x.serial=notice.serial;x.ticket=session;x.keyseq=notice.key_sequence;x.first=0;x.profile=notice.profile;x.mode=notice.mode;x.bank=notice.bank;x.save=notice.save;x.rows=rows;x.live=1
         x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;x.published=(bits>>7)&1;x.page_sha256[:]=hashlib.sha256(page).digest();return 0
       pi=PI(None,pr,pw,po)
@@ -130,7 +141,7 @@ def main():
       def rw(_,i,v):rwrites.append((i,v));w.op(30,i,v);return 0
       @RO
       def ro(_,pin,out):
-        if bytes(pin[:32]).hex()!=PIN:return -1
+        if bytes(pin[:32]).hex()!=pin_hex:return -1
         bits=w.op(31)[0];x=out.contents;x.boot=notice.boot;x.generation=notice.generation;x.serial=notice.serial;x.ticket=session
         x.owner=notice.owner;x.profile=notice.profile;x.mode=notice.mode;x.bank=notice.bank;x.save=notice.save;x.live=1
         x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;return 0
@@ -140,7 +151,7 @@ def main():
         nonlocal result_client
         if a.result_cdc:
             if result_client is None:
-                result_client=l.atlas_office_result_client_create_hot_fixture(C.byref(rio),256)
+                result_client=result_factory(C.byref(rio),256)
                 if not result_client:return -1
             rc=l.atlas_office_result_client_query(result_client,serial,ticket,out)
             if rc==1:choice_observations.append(tuple(getattr(out.contents,n)for n,_ in Result._fields_))
@@ -150,8 +161,8 @@ def main():
         if values[:2]!=[serial,ticket]:return -1
         out[0]=Result(*values);return 1
       try:
-        nc=l.atlas_office_intent_client_create_hot_fixture(C.byref(ni),256);assert nc
-        if a.open_dumps:guarded=GuardedOpenJob(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice,w,profile,img,job_state,m.ram[3610],iv,continuous=a.continuous_open)
+        nc=getattr(l,'atlas_office_intent_client'+factory_suffix)(C.byref(ni),256);assert nc
+        if a.open_dumps:guarded=GuardedOpenJob(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice,w,profile,img,job_state,m.ram[3610],iv,continuous=a.continuous_open,aon1=a.aon1)
         elif a.bind_choice:guarded=GuardedChoice(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice)
         for session,save in (((1,0),) if a.continuous_open else ((1,0),(2,1))):
             seq=w.op(10,save)[0];notice=Notice();assert l.atlas_office_intent_client_query(nc,session,C.byref(notice))==1
@@ -159,7 +170,7 @@ def main():
             page=guarded.issue(notice,session) if guarded else make_page_fixture(notice,files)
             packed=notice.owner+(profile<<16)+(2<<24)+(notice.bank<<32)+(save<<33)+(rows<<34);w.op(14,notice.serial,session,packed,notice.key_sequence)
             for i,v in enumerate(struct.unpack('<104H',page)):w.op(25,i,v)
-            if pc is None:pc=l.atlas_office_dialog_page_tx_create_hot_fixture(C.byref(pi),256);assert pc
+            if pc is None:pc=getattr(l,'atlas_office_dialog_page_tx'+factory_suffix)(C.byref(pi),256);assert pc
             buf=C.create_string_buffer(page,len(page));result=l.atlas_office_dialog_page_tx_send(pc,buf,len(page))
             assert result==0,(session,result,len(pwrites))
             w.op(17);assert w.op(18)[0]==104
@@ -192,5 +203,5 @@ def main():
         if pc:l.atlas_office_dialog_page_tx_destroy(pc)
         if nc:l.atlas_office_intent_client_destroy(nc)
         w.close()
-    print('PASS same CPU native dialog to actual read-only OPEN, explicit cold entry and grant fixture, ROM' if a.continuous_open else 'PASS no-reset repeated actual CPU + C dialogs, independent video and exact clean rearm ROM',PIN)
+    print(('PASS ordinary typed scheduler, native dialog and same CPU OPEN, explicit trusted host offer, ROM' if a.aon1 else 'PASS same CPU native dialog to actual read-only OPEN, explicit cold entry and grant fixture, ROM') if a.continuous_open else 'PASS no-reset repeated actual CPU + C dialogs, independent video and exact clean rearm ROM',pin_hex)
 if __name__=='__main__':main()

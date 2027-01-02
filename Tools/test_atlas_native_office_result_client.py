@@ -12,12 +12,14 @@ class Context(C.Structure):
 OBS=C.CFUNCTYPE(C.c_int,P,C.POINTER(C.c_uint8),C.POINTER(Context))
 class Io(C.Structure):_fields_=[('context',P),('read32',READ),('write32',WRITE),('observe',OBS)]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5,3:11,11:3');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5,3:11,11:3');p.add_argument("--aon1-fixture",action="store_true");a=p.parse_args()
+ from atlas_native_office_open_actor_link import PIN as AON_PIN
+ expected_pin=AON_PIN if a.aon1_fixture else ROM
  iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools'
  with tempfile.TemporaryDirectory() as td:
     d=Path(td);so=d/'client.so';exe=d/'rtl';top='tb_atlas_native_office_result_window_cosim'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_native_office_result_client.c'),'-o',str(so)],check=True)
-    l=C.CDLL(str(so));l.atlas_office_result_client_create_hot_fixture.argtypes=[C.POINTER(Io),C.c_uint];l.atlas_office_result_client_create_hot_fixture.restype=P
+    l=C.CDLL(str(so));factory=getattr(l,"atlas_office_result_client_create_aon1_fixture" if a.aon1_fixture else "atlas_office_result_client_create_hot_fixture");factory.argtypes=[C.POINTER(Io),C.c_uint];factory.restype=P;other=getattr(l,"atlas_office_result_client_create_hot_fixture" if a.aon1_fixture else "atlas_office_result_client_create_aon1_fixture");other.argtypes=factory.argtypes;other.restype=P
     l.atlas_office_result_client_query.argtypes=[P,C.c_uint32,C.c_uint32,C.POINTER(Result)];l.atlas_office_result_client_query.restype=C.c_int
     l.atlas_office_result_client_destroy.argtypes=[P];l.atlas_office_result_client_destroy.restype=None
     fields={'index':(0,9,300),'canceled':(9,1,1),'ticket':(10,32,0),'serial':(42,32,0),'save':(74,1,1),'bank':(75,1,0),'mode':(76,8,1),'profile':(84,8,0),'owner':(92,16,0),'generation':(108,64,0),'boot':(172,64,0),'reserved':(255,1,1)}
@@ -51,7 +53,8 @@ def main():
                 return -1 if (self.fault,i) in (('lost-go',2),('lost-ack',12)) else 0
             @OBS
             def observe(_,pin,out):
-                assert bytes(pin[:32]).hex()==ROM;self.proofs+=1
+                if bytes(pin[:32]).hex()!=expected_pin:return -1
+                self.proofs+=1
                 if self.fault=='pre-proof' or self.fault=='post-proof' and self.proofs>3:return -1
                 flags=self.w.op(9)[0];x=out.contents
                 x.boot=BOOT;x.generation=GEN;x.serial=self.serial;x.ticket=self.ticket;x.owner=0x7788;x.profile=self.profile;x.mode=2;x.bank=1;x.save=self.save;x.live=1
@@ -59,7 +62,7 @@ def main():
                 if self.fault=='post-generation' and self.proofs>3:x.generation+=1
                 if self.fault=='post-drain' and self.proofs>3:x.cpu_drained=0
                 return 0
-            self.io=Io(None,read,write,observe);self.c=l.atlas_office_result_client_create_hot_fixture(C.byref(self.io),256);assert self.c
+            self.io=Io(None,read,write,observe);before=(len(self.reads),len(self.writes));assert not other(C.byref(self.io),256) and before==(len(self.reads),len(self.writes));self.c=factory(C.byref(self.io),256);assert self.c
         def context(self,p,s,t,save):
             self.profile=p;self.serial=s;self.ticket=t;self.save=save
             self.context_words=(BOOT,GEN,0x7788+(p<<16)+(2<<24)+(1<<32)+(save<<33),(s<<32)|t)
@@ -80,7 +83,7 @@ def main():
           x.query(1);x.query(1);x.flags(123,17);x.query(0);x.flags(127,17);x.query(1)
           x.context(profile,8,10,1);x.flags(127,511,1);x.query(1)
           assert [v for i,v in x.writes if i==2]==[v for i,v in x.writes if i==12]==list(range(1,6))
-          assert not l.atlas_office_result_client_create_hot_fixture(C.byref(x.io),256)
+          assert not factory(C.byref(x.io),256)
           x.flags(63,511,1);assert x.w.op(9)[0]&0x13==0x13
           assert all(x.w.op(0,i)[0]==0 for i in range(13))
           x.flags(127,511,1)

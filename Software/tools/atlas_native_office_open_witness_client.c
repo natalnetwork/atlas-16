@@ -1,3 +1,4 @@
+#include "atlas_aon1_fixture_pin.h"
 #include "atlas_native_office_open_witness_client.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -187,6 +188,9 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create(const 
 atlas_office_open_witness_client *atlas_office_open_witness_client_create_hot_fixture(const atlas_office_open_witness_io *io,
     const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
 {return create_pin(io,t,g,r,epoch,profile,limit,hot_fixture_rom);}
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_aon1_fixture(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_pin(io,t,g,r,epoch,profile,limit,atlas_aon1_fixture_pin);}
 static atlas_office_open_witness_client *create_managed_pin(const atlas_office_open_witness_io *io,
     const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,
     const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit,const uint8_t *pin)

@@ -5596,3 +5596,12 @@ fixed cold gate directly from ordinary KEY_POLL, no forced cold PC.
 No offer or refusal resumes keyboard read. New candidate common
 24575/24576 words, old pins preserved. Actual C/CDC admission and
 dedicated native read grant remain open; no physical/file operation.
+
+## 2027-01-02 — AON1 actual ordinary native OPEN (source-only)
+Same CPU exact ROM selects and imports real guarded Office file with
+no forced cold PC or synthetic legacy grant RAM writes. Three
+profiles, 4855077 checks/10331457 retirements, 6192 actual AFSB words,
+45 independent AOW3 queries, pixel-exact redraw; separate actor proof
+98 checks/10 mutants, fixed new C pin. Host selected-job offer is
+still a CPU-domain fixture; actual offer CDC and production physical
+grant/receipt adapter, SAVE and board testing remain open.

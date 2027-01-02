@@ -26,6 +26,7 @@ typedef struct {
 typedef struct atlas_office_open_dispatch atlas_office_open_dispatch;
 /* Borrow existing choice binder and OPEN route; caller owns lifetimes. */
 atlas_office_open_dispatch *atlas_office_open_dispatch_create(atlas_office_dialog_choice *,atlas_office_open_route *,const atlas_office_open_dispatch_io *);
+atlas_office_open_dispatch *atlas_office_open_dispatch_create_aon1_fixture(atlas_office_dialog_choice *,atlas_office_open_route *,const atlas_office_open_dispatch_io *);
 /* Consumes binder result internally; no externally supplied name/plan. */
 uint16_t atlas_office_open_dispatch_resolve(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket);
 /* After independent proof only, spend retained plan and select actual

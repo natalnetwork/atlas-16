@@ -13,12 +13,14 @@ class Notice(C.Structure):
 OBS=C.CFUNCTYPE(C.c_int,P,C.POINTER(C.c_uint8),C.POINTER(Context))
 class Io(C.Structure):_fields_=[('context',P),('read32',READ),('write32',WRITE),('observe',OBS)]
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument("--aon1-fixture",action="store_true");a=p.parse_args()
+    from atlas_native_office_open_actor_link import PIN as AON_PIN
+    expected_pin=AON_PIN if a.aon1_fixture else ROM
     iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools'
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);so=d/'client.so';exe=d/'rtl';top='tb_atlas_native_office_intent_window_cosim'
         subprocess.run(['cc','-O2','-Wall','-Wextra','-Werror','-pedantic','-std=c11','-shared','-fPIC',str(src/'atlas_native_office_intent_client.c'),'-o',str(so)],check=True)
-        l=C.CDLL(str(so));l.atlas_office_intent_client_create.argtypes=[C.POINTER(Io),C.c_uint];l.atlas_office_intent_client_create.restype=P
+        l=C.CDLL(str(so));factory=getattr(l,"atlas_office_intent_client_create_aon1_fixture" if a.aon1_fixture else "atlas_office_intent_client_create");factory.argtypes=[C.POINTER(Io),C.c_uint];factory.restype=P;other=getattr(l,"atlas_office_intent_client_create" if a.aon1_fixture else "atlas_office_intent_client_create_aon1_fixture");other.argtypes=factory.argtypes;other.restype=P
         l.atlas_office_intent_client_query.argtypes=[P,C.c_uint32,C.POINTER(Notice)];l.atlas_office_intent_client_query.restype=C.c_int
         l.atlas_office_intent_client_destroy.argtypes=[P]
         subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/x) for x in ('atlas_ne2000_cdc_mailbox.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv',top+'.sv')]],check=True)
@@ -51,7 +53,8 @@ def main():
                     return -1 if (self.fault,index) in (('lost-stage',3),('lost-go',2),('lost-ack',12)) else 0
                 @OBS
                 def observe(_,rom,out):
-                    assert bytes(rom[:32]).hex()==ROM;self.proofs+=1
+                    if bytes(rom[:32]).hex()!=expected_pin:return -1
+                    self.proofs+=1
                     if self.fault=='pre-code' or self.fault=='post-code' and self.proofs>3:return -1
                     flags=self.w.op(9)[0]
                     x=out.contents;x.boot=BOOT;x.generation=GEN;x.owner=self.owner;x.profile=self.profile;x.mode=self.mode;x.bank=self.bank;x.live=1
@@ -59,7 +62,7 @@ def main():
                     if self.fault=='post-generation' and self.proofs>3:x.generation+=1
                     if self.fault=='post-drain' and self.proofs>3:x.cpu_drained=0
                     return 0
-                self.io=Io(None,read,write,observe);self.c=l.atlas_office_intent_client_create(C.byref(self.io),256)
+                self.io=Io(None,read,write,observe);before=(len(self.reads),len(self.writes));assert not other(C.byref(self.io),256) and before==(len(self.reads),len(self.writes));self.c=factory(C.byref(self.io),256)
                 assert self.c,(self.reads,self.proofs)
             def set_context(self,p,m,b,o):
                 self.profile=p;self.mode=m;self.bank=b;self.owner=o;self.ctx=o+(p<<16)+(m<<24)+(b<<32)
@@ -80,7 +83,7 @@ def main():
                 c.query(1);c.query(1,7);c.query(0,8);c.notice(7,0xffff,1,0);c.query(0)
                 c.notice(8,0,0);c.query(1,8);c.set_context(profile,1,0,0x2233);c.notice(9,1,1);c.query(1)
                 assert [v for i,v in c.writes if i==2]==[v for i,v in c.writes if i==12]==list(range(1,7))
-                assert not l.atlas_office_intent_client_create(C.byref(c.io),256),"cannot re-mint nonce client"
+                assert not factory(C.byref(c.io),256),"cannot re-mint nonce client"
                 c.notice(8,0,0);c.query(-1);r=len(c.reads);w=len(c.writes);c.query(-1);assert (r,w)==(len(c.reads),len(c.writes))
             finally:c.close()
         faults=tuple(fields)+('read-loss','capability','nonce','torn','drop-cpu','drop-host','new-notice','lost-stage','lost-go','lost-ack','pre-code','post-code','post-generation','post-drain')

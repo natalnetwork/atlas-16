@@ -1,3 +1,4 @@
+#include "atlas_aon1_fixture_pin.h"
 #include "atlas_native_office_intent_client.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -84,6 +85,8 @@ atlas_office_intent_client *atlas_office_intent_client_create(const atlas_office
 {return create(io,limit,exact_rom);}
 atlas_office_intent_client *atlas_office_intent_client_create_hot_fixture(const atlas_office_intent_io *io,unsigned limit)
 {return create(io,limit,hot_fixture_rom);}
+atlas_office_intent_client *atlas_office_intent_client_create_aon1_fixture(const atlas_office_intent_io *io,unsigned limit)
+{return create(io,limit,atlas_aon1_fixture_pin);}
 int atlas_office_intent_client_query(atlas_office_intent_client *c,uint32_t expected,atlas_office_intent_notice *out)
 {
     if(!out)return ATLAS_INTENT_ERROR;

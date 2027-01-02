@@ -19,6 +19,7 @@ typedef struct {
 typedef struct atlas_office_result_client atlas_office_result_client;
 /* Only exact ADPH1 isolated source fixture; no deployed address. */
 atlas_office_result_client *atlas_office_result_client_create_hot_fixture(const atlas_office_result_io *,unsigned poll_limit);
+atlas_office_result_client *atlas_office_result_client_create_aon1_fixture(const atlas_office_result_io *,unsigned poll_limit);
 /* Exact serial and ticket mandatory; 1 observed, 0 no qualified result,
  * -1 poisoned/ambiguous. Transport ACK only, never native result ACK. */
 int atlas_office_result_client_query(atlas_office_result_client *,uint32_t serial,uint32_t ticket,atlas_office_dialog_result *);

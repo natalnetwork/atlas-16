@@ -1738,3 +1738,7 @@ AOL1 isolated fixture-only CPU word 26345 (0x66e9): read-only typed
 OPEN scheduler status, 1 only on the independently admitted exact
 retirement. No guest write or canonical physical allocation. Existing
 overlay, AFSB and AOW3 fixture addresses remain unchanged.
+
+AON1 fixture-only next CPU word 26346 (0x66ea): typed actor status
+read only on exact protected page-2 entry and return PCs; never
+a canonical allocation or guest-grant write.

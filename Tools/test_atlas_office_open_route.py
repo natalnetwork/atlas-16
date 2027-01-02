@@ -36,13 +36,16 @@ def bind(l):
         fn=getattr(l,'atlas_office_open_'+name);fn.argtypes=types;fn.restype=ret
     return l
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);ap.add_argument('--dispatch',action='store_true');a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);ap.add_argument('--dispatch',action='store_true');ap.add_argument('--aon1-fixture',action='store_true');a=ap.parse_args();assert not a.aon1_fixture or a.dispatch
+    from atlas_native_office_open_actor_link import PIN as AON_PIN
+    dispatch_pin=bytes.fromhex(AON_PIN) if a.aon1_fixture else HOT_PIN
+    dispatch_create='atlas_office_open_dispatch_create'+('_aon1_fixture' if a.aon1_fixture else '')
     models=list(samples((a.sheet,a.db,a.db2)))
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);l=bind(library(d,('atlas_office_open_wire.c','atlas_office_open_route.c')+(('atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',os.environ.get('ATLAS_OFFICE_OPEN_DISPATCH_SOURCE','atlas_office_open_dispatch.c')) if a.dispatch else ())))
         iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';h=ROOT/'Hardware';exe=d/'rtl'
         subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_file_transport_cosim','-o',str(exe),str(h/'atlas_file_transport.sv'),str(h/'tb_atlas_file_transport_cosim.sv')],check=True)
-        cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(HOT_PIN if a.dispatch else PIN);checks=0
+        cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(dispatch_pin if a.dispatch else PIN);checks=0
         class Case:
             def __init__(self,label,p,contents=None,guarded=True,route_pin=None):
                 self.profile=p;self.name,self.image,self.state,self.payload,self.kind=models[p-1]
@@ -114,7 +117,7 @@ def main():
                 ('atlas_office_dialog_choice_create',[P,C.POINTER(ChoiceSource)],P),
                 ('atlas_office_dialog_choice_issue',[P,C.c_uint32,C.c_uint32,C.c_uint16,P,C.c_size_t],C.c_uint16),
                 ('atlas_office_dialog_choice_destroy',[P],None),
-                ('atlas_office_open_dispatch_create',[P,P,C.POINTER(DispatchIo)],P),
+                (dispatch_create,[P,P,C.POINTER(DispatchIo)],P),
                 ('atlas_office_open_dispatch_resolve',[P,C.c_uint32,C.c_uint32],C.c_uint16),
                 ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
                 ('atlas_office_open_dispatch_destroy',[P],None),
@@ -138,7 +141,7 @@ def main():
                     @DISPATCH_OBS
                     def observe(_,rom,out):
                         self.calls+=1
-                        if bytes(rom[:32])!=HOT_PIN:return -1
+                        if bytes(rom[:32])!=dispatch_pin:return -1
                         if self.fault=='ambiguous':return -1
                         if not self.ready:return 0
                         out[0]=self.o
@@ -151,7 +154,7 @@ def main():
                     view=View();assert l.atlas_office_selection_begin(self.b,C.byref(c.r),C.byref(view))==0
                     self.d=l.atlas_office_dialog_choice_create(self.b,C.byref(self.cs));assert self.d
                     page=C.create_string_buffer(208);assert l.atlas_office_dialog_choice_issue(self.d,7,11,0,page,208)==0
-                    self.x=l.atlas_office_open_dispatch_create(self.d,c.route,C.byref(self.io));assert self.x
+                    self.x=getattr(l,dispatch_create)(self.d,c.route,C.byref(self.io));assert self.x
                 def resolve(self,want='OK'):
                     assert l.atlas_office_open_dispatch_resolve(self.x,7,11)==CODE[want]
                 def launch(self,want,serial=7,ticket=11):

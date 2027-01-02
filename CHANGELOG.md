@@ -2359,3 +2359,8 @@ cold-entry/grant test fixture. Production handoff and SAVE remain open.
 2027-01-02 AOL1 source-only: protected one-shot ordinary scheduler
 entry, tested real exact ROM branch from KEY_POLL. Separate production
 offer crossing and native grant integration pending.
+
+2027-01-02 AON1 source-only: exact native scheduler OPEN, dedicated
+typed actor proof and fixed C pin, same CPU actual C/AFSB/AOW3 import
+with pixel-exact output. No legacy grant RAM or cold PC fixture.
+Trusted host offer transport and production board binding pending.

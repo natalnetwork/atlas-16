@@ -13,13 +13,15 @@ class Context(C.Structure):
 OBS=C.CFUNCTYPE(C.c_int,P,C.POINTER(C.c_uint8),C.POINTER(Context))
 class Io(C.Structure):_fields_=[('context',P),('read32',READ),('write32',WRITE),('observe',OBS)]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument("--aon1-fixture",action="store_true");a=p.parse_args()
+ from atlas_native_office_open_actor_link import PIN as AON_PIN
+ expected_pin=AON_PIN if a.aon1_fixture else PIN
  iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools'
  with tempfile.TemporaryDirectory() as td:
     d=Path(td);so=d/'tx.so';exe=d/'rtl';top='tb_atlas_office_dialog_page_window_cosim'
     assert (src/'atlas_office_dialog_page_tx.c').is_file(),'protected HPS page producer missing'
     subprocess.run(['cc','-O2','-std=c11','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_office_dialog_page_tx.c'),'-lcrypto','-o',str(so)],check=True)
-    l=C.CDLL(str(so));l.atlas_office_dialog_page_tx_create.argtypes=[C.POINTER(Io),C.c_uint];l.atlas_office_dialog_page_tx_create.restype=P
+    l=C.CDLL(str(so));factory=getattr(l,"atlas_office_dialog_page_tx_create_aon1_fixture" if a.aon1_fixture else "atlas_office_dialog_page_tx_create");factory.argtypes=[C.POINTER(Io),C.c_uint];factory.restype=P;other=getattr(l,"atlas_office_dialog_page_tx_create" if a.aon1_fixture else "atlas_office_dialog_page_tx_create_aon1_fixture");other.argtypes=factory.argtypes;other.restype=P
     l.atlas_office_dialog_page_tx_send.argtypes=[P,P,C.c_size_t];l.atlas_office_dialog_page_tx_send.restype=C.c_int
     l.atlas_office_dialog_page_tx_destroy.argtypes=[P]
     subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/f)for f in ('atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv',top+'.sv')]],check=True)
@@ -52,7 +54,8 @@ def main():
                 return -1 if (self.fault,i) in (('lost-stage',2),('lost-go',3),('lost-ack',6)) else 0
             @OBS
             def observe(_,rom,out):
-                assert bytes(rom[:32]).hex()==PIN;self.proofs+=1
+                if bytes(rom[:32]).hex()!=expected_pin:return -1
+                self.proofs+=1
                 if self.fault=='code':return -1
                 bits=self.w.op(9)[0];x=out.contents
                 x.boot=77;x.generation=88;x.serial=self.serial;x.ticket=self.ticket;x.owner=8;x.keyseq=9;x.profile=self.profile;x.mode=2;x.bank=1;x.save=0;x.first=self.first;x.rows=self.rows;x.live=1
@@ -62,7 +65,7 @@ def main():
                 if self.fault=='post-proof' and x.published:x.published=0
                 if self.fault=='generation-drift' and x.published:x.generation+=1
                 return 0
-            self.io=Io(None,read,write,observe);self.c=l.atlas_office_dialog_page_tx_create(C.byref(self.io),256);assert self.c
+            self.io=Io(None,read,write,observe);before=(len(self.reads),len(self.writes));assert not other(C.byref(self.io),256) and before==(len(self.reads),len(self.writes));self.c=factory(C.byref(self.io),256);assert self.c
         def set_page(self,profile,serial,ticket,empty=False,first=0,actual=False):
             self.profile=profile;self.serial=serial;self.ticket=ticket;self.first=first;self.rows=0 if empty else 4
             ext='.ASH' if profile==1 else '.ADB';files={} if empty else {f'F{i:03}'+ext:b'a' for i in range(first+4)}

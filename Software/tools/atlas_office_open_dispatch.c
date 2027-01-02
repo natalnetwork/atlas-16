@@ -1,3 +1,4 @@
+#include "atlas_aon1_fixture_pin.h"
 #include "atlas_office_open_dispatch.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -9,6 +10,7 @@ struct atlas_office_open_dispatch {
     atlas_office_dialog_choice *choice;
     atlas_office_open_route *route;
     atlas_office_open_dispatch_io io;
+    const uint8_t *fixture_pin;
     atlas_office_selection_plan plan;
     uint32_t serial_high,ticket_high;
     bool pending,dead,busy;
@@ -44,12 +46,16 @@ static uint16_t fence(atlas_office_open_dispatch *d,uint16_t code)
 {
     clear(d);d->dead=true;d->io.revoke(d->io.context);d->busy=false;return code;
 }
-atlas_office_open_dispatch *atlas_office_open_dispatch_create(atlas_office_dialog_choice *choice,atlas_office_open_route *route,const atlas_office_open_dispatch_io *io)
+static atlas_office_open_dispatch *create(atlas_office_dialog_choice *choice,atlas_office_open_route *route,const atlas_office_open_dispatch_io *io,const uint8_t *fixture_pin)
 {
     if(!choice||!route||!io||!io->observe||!io->revoke)return NULL;
     atlas_office_open_dispatch *d=calloc(1,sizeof *d);if(!d)return NULL;
-    d->choice=choice;d->route=route;d->io=*io;return d;
+    d->choice=choice;d->route=route;d->io=*io;d->fixture_pin=fixture_pin;return d;
 }
+atlas_office_open_dispatch *atlas_office_open_dispatch_create(atlas_office_dialog_choice *choice,atlas_office_open_route *route,const atlas_office_open_dispatch_io *io)
+{return create(choice,route,io,pin);}
+atlas_office_open_dispatch *atlas_office_open_dispatch_create_aon1_fixture(atlas_office_dialog_choice *choice,atlas_office_open_route *route,const atlas_office_open_dispatch_io *io)
+{return create(choice,route,io,atlas_aon1_fixture_pin);}
 uint16_t atlas_office_open_dispatch_resolve(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket)
 {
     if(!d||d->dead||d->busy||!serial||!ticket||serial<=d->serial_high||ticket<=d->ticket_high)return FWR_STALE_GRANT;
@@ -70,10 +76,10 @@ uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *d,uint32_
     *job_id=0;
     if(!d||d->dead||d->busy||!d->pending||serial!=d->serial_high||ticket!=d->ticket_high)return FWR_STALE_GRANT;
     d->busy=true;atlas_office_open_dispatch_context a={0},b={0};
-    int rc=d->io.observe(d->io.context,pin,&a);
+    int rc=d->io.observe(d->io.context,d->fixture_pin,&a);
     if(rc==0){d->busy=false;return FWR_INCOMPLETE;}
-    if(rc!=1||!matches(d,&a)||d->io.observe(d->io.context,pin,&b)!=1||!matches(d,&b)||!same(&a,&b)||
-      !atlas_office_open_route_matches(d->route,d->plan.notice.profile,pin,&a.ingress,&a.receipt,a.epoch))return fence(d,FWR_STALE_GRANT);
+    if(rc!=1||!matches(d,&a)||d->io.observe(d->io.context,d->fixture_pin,&b)!=1||!matches(d,&b)||!same(&a,&b)||
+      !atlas_office_open_route_matches(d->route,d->plan.notice.profile,d->fixture_pin,&a.ingress,&a.receipt,a.epoch))return fence(d,FWR_STALE_GRANT);
     uint64_t id=((uint64_t)serial<<32)|ticket;
     // Consume before the one job-selection call. If it fails, never
     // replay it, and revoke via the independent owner.

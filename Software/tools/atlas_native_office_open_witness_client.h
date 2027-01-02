@@ -31,6 +31,8 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create_manage
  * arbitrary hash override or proof of ordinary dialog dispatch. */
 atlas_office_open_witness_client *atlas_office_open_witness_client_create_hot_fixture(const atlas_office_open_witness_io *,
     const atlas_sup_transport *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_aon1_fixture(const atlas_office_open_witness_io *,
+    const atlas_sup_transport *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
 atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed_hot_fixture(const atlas_office_open_witness_io *,
     const atlas_sup_transport *,const atlas_office_open_witness_lifetime_io *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
 /* Rebind only while both grants are withdrawn and independently drained;

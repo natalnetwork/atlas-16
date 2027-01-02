@@ -1,3 +1,4 @@
+#include "atlas_aon1_fixture_pin.h"
 #include "atlas_office_dialog_page_tx.h"
 #include "atlas_native_office_selection.h"
 #include <stdbool.h>
@@ -103,6 +104,8 @@ atlas_office_page_tx *atlas_office_dialog_page_tx_create_capture_fixture(const a
 {return create(io,limit,capture_fixture_rom);}
 atlas_office_page_tx *atlas_office_dialog_page_tx_create_hot_fixture(const atlas_office_page_tx_io *io,unsigned limit)
 {return create(io,limit,hot_fixture_rom);}
+atlas_office_page_tx *atlas_office_dialog_page_tx_create_aon1_fixture(const atlas_office_page_tx_io *io,unsigned limit)
+{return create(io,limit,atlas_aon1_fixture_pin);}
 int atlas_office_dialog_page_tx_send(atlas_office_page_tx *c,const void *bytes,size_t size)
 {
     if(!c||c->dead||c->busy)return ATLAS_PAGE_ERROR;

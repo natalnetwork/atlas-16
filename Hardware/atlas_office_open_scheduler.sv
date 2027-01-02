@@ -4,7 +4,8 @@
 // or authorize a storage request. Gate the native receiver with its exact
 // accepted entry and active lifetime in a future linked top.
 module atlas_office_open_scheduler #(
- parameter integer READ_PC=-1,ENTRY_PC=-1,BASE=-1,WAIT_LIMIT=268435456
+ parameter integer READ_PC=-1,ENTRY_PC=-1,BASE=-1,WAIT_LIMIT=268435456,
+ ACTOR_BASE=-1,ACTOR_ENTRY_PC=-1,ACTOR_RETURN_PC=-1
 )(
  input logic clk,reset,core_live,post_rearmed,gate_free,result_closed,grant_live,dispatch_selected,
  input logic [225:0] live_context, // boot64, generation64, owner16, profile8, mode8, bank, save, serial32, ticket32
@@ -22,13 +23,19 @@ module atlas_office_open_scheduler #(
  output wire entry_permit,
  output logic entry_accepted,
  output wire operation_active,
+ output wire [15:0] actor_rdata,
+ output wire actor_read,receiver_live,
  input logic delivered,
  input logic [225:0] delivery_context,
  input logic [127:0] delivery_grant,
  input logic withdrawn,drained,
  output wire fault,revoke_request
 );
- localparam bit CONFIGURED=READ_PC>=0&&READ_PC+2<24576&&ENTRY_PC>=0&&ENTRY_PC<24576&&
+ localparam bit ACTOR_ENABLED=ACTOR_BASE>=16384&&ACTOR_BASE<32768&&ACTOR_BASE!=BASE&&
+   ACTOR_ENTRY_PC>=24576&&ACTOR_ENTRY_PC<32768&&ACTOR_RETURN_PC>ACTOR_ENTRY_PC&&ACTOR_RETURN_PC<32768;
+ localparam bit ACTOR_CONFIG=ACTOR_ENABLED||(ACTOR_BASE==-1&&ACTOR_ENTRY_PC==-1&&ACTOR_RETURN_PC==-1);
+ logic actor_entry_seen,actor_return_seen;
+ localparam bit CONFIGURED=ACTOR_CONFIG&&READ_PC>=0&&READ_PC+2<24576&&ENTRY_PC>=0&&ENTRY_PC<24576&&
    (ENTRY_PC<READ_PC||ENTRY_PC>READ_PC+2)&&BASE>=16384&&BASE<32768&&WAIT_LIMIT>=4;
  typedef enum logic [2:0] {IDLE,OFFER,BRANCH_A,BRANCH_J,ENTRY,ACTIVE,COMPLETE,FENCED} phase_t;
  phase_t state;
@@ -59,12 +66,19 @@ module atlas_office_open_scheduler #(
  assign cpu_rdata=(state==OFFER&&held_live&&exact_read&&!timeout)?16'd1:16'd0;
  assign entry_permit=state==ENTRY&&held_live&&!timeout&&pure_retire&&cpu_pc==15'(ENTRY_PC);
  assign operation_active=state==ACTIVE||state==COMPLETE;
+ // Scope input for the separately checked native receiver. Combinational
+ // loss masking does not wait for the registered fence.
+ assign receiver_live=entry_permit||((state==ACTIVE||state==COMPLETE)&&active_live);
+ wire actor_attempt=ACTOR_ENABLED&&cpu_retire&&cpu_addr==16'(ACTOR_BASE)&&(cpu_ri||cpu_wi);
+ assign actor_read=state==ACTIVE&&active_live&&actor_attempt&&cpu_ri&&!cpu_wi&&!irq_context&&cpu_page==2&&
+    ((!actor_entry_seen&&cpu_pc==15'(ACTOR_ENTRY_PC))||(actor_entry_seen&&!actor_return_seen&&cpu_pc==15'(ACTOR_RETURN_PC)));
+ assign actor_rdata=actor_read?16'd1:16'd0;
  assign fault=state==FENCED;
  assign revoke_request=fault;
  always_ff @(posedge clk)begin
   if(reset)begin
    state<=IDLE;held_ctx<=0;held_grant<=0;domain_high<=0;serial_high<=0;ticket_high<=0;
-   lease_high<=0;epoch_high<=0;version_high<=0;wait_count<=0;offer_accepted<=0;entry_accepted<=0;
+   lease_high<=0;epoch_high<=0;version_high<=0;wait_count<=0;offer_accepted<=0;entry_accepted<=0;actor_entry_seen<=0;actor_return_seen<=0;
   end else begin
    offer_accepted<=0;entry_accepted<=0;
    if(!base_live&&state!=IDLE)state<=FENCED;
@@ -77,7 +91,7 @@ module atlas_office_open_scheduler #(
        held_ctx<=offer_context;held_grant<=offer_grant;domain_high<=offer_domain;
        serial_high<=offer_context[63:32];ticket_high<=offer_context[31:0];
        lease_high<=offer_grant[127:64];epoch_high<=offer_grant[63:32];version_high<=offer_grant[31:0];
-       offer_accepted<=1;state<=OFFER;
+       offer_accepted<=1;state<=OFFER;actor_entry_seen<=0;actor_return_seen<=0;
       end else state<=FENCED;
      end
     end
@@ -101,8 +115,12 @@ module atlas_office_open_scheduler #(
      // Independent receiver owns the operation deadline and per-frame
      // validation. Bank may toggle only in the separately checked import.
      if(!active_live)state<=FENCED;
-     else if(delivered)begin
-      if(gate_free&&live_context[65]!=held_ctx[65]&&delivery_context==held_ctx&&delivery_grant==held_grant)state<=COMPLETE;
+     else if(actor_attempt&&!actor_read)state<=FENCED;
+     else if(actor_read)begin
+      if(!actor_entry_seen)actor_entry_seen<=1;
+      else actor_return_seen<=1;
+     end else if(delivered)begin
+      if((!ACTOR_ENABLED||(actor_entry_seen&&actor_return_seen))&&gate_free&&live_context[65]!=held_ctx[65]&&delivery_context==held_ctx&&delivery_grant==held_grant)state<=COMPLETE;
       else state<=FENCED;
      end
     end
