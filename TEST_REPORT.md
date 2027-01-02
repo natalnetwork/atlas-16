@@ -9602,5 +9602,11 @@ generation remains unchanged, as expected; no redundant sector write.
   10,424,731 modeled clocks; 5,206,265 retired instructions; 37,222
   checks. The earlier DB02 pair with the same receive checks before
   adding the explicit owner latch: 8,414,978 clocks and 37,222 checks.
-  Final DB01 fault-suite and DB02 owner-latch reruns were still running
-  when this snapshot was recorded.
+  Final DB01 fault-suite and DB02 owner-latch reruns then passed.
+  DB01: eight cases, 36 frames, 24,248,572 modeled clocks, 96,352 checks.
+  DB02: two cases, 12 frames, 8,414,978 modeled clocks, 37,222 checks.
+  Including owner/profile drift, 14 isolated native cases and 62 frames,
+  44,128,587 modeled clocks, 188,814 checks. Faults covered bad reply
+  CRC, offset/count/commit CRC, corrupt staged data with valid reply CRC,
+  and a post-publication scrub verification fault correctly classified
+  uncertain. Outer withdrawal proves idle-or-fenced, unarmed and empty.
