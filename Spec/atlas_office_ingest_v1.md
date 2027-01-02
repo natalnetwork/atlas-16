@@ -48,3 +48,28 @@ canonical typed outputs matching x86 and Python. The actual RTL streams
 were also passed into the C durable file fixture; x86/ARM wire output
 was byte-identical for 33 frames. Six compiling weakenings of ingress
 checks were rejected. The test fixture exercises regular-file images only.
+
+## OfficeSliceN1 isolated ROM size experiment
+A compile-time fixed profile and fixture-authorized logical word offset
+select at most 256 words from the actual native loader's split image
+and a supplied frozen projection. The first 70 logical state words
+are generated as zero, even when the supplied staging contains poison;
+the final short chunk clears all unused words. No arbitrary address
+input. Busy staging is untouched and withdrawn loader-valid prevents
+reading. The test CPU observes sequential bounded source reads and
+rejects unrelated reads/writes.
+
+| Profile | Slice cases | Bounded reads | Isolated routine words |
+| --- | ---: | ---: | ---: |
+| Sheet01 | 21 | 3114 | 128 |
+| DB01 | 21 | 3179 | 128 |
+| DB02 | 20 | 3134 | 128 |
+
+Actual synchronous CPU RTL performs the real split loader before the
+slice tests. State staging uses actual frozen projection fixture bytes
+from OfficeStateN1, with discarded/scratch words poisoned. Busy and
+loader-revoked cases are additional per-profile tests. This is a
+copy-primitive size experiment, **not** equivalent to the exact identity
+proof by itself; safe integration still requires the full freeze,
+ACK/session gate and whole witness HPS validation. The primitive is
+not linked into the production ROM.

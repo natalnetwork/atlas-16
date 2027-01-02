@@ -9409,3 +9409,9 @@ identical; streamed native fixtures through the existing real C durable
 regular-file store yield matching 33 wire frames and image SHA256
 e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
 No production sender, device, media, MMIO or board claim.
+
+OfficeSliceN1: synchronous CPU RTL, actual split loader, 62 fixed
+slice cases including boundaries and signed/out-of-range requests,
+9,427 sequential bounded reads. Poisoned discard/tail, short chunk
+zeroing, six additional busy/withdrawn-loader cases. Each isolated
+copy routine 128 words. Fixture supplies frozen state; no full sender.

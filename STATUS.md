@@ -5354,3 +5354,9 @@ chunks and sticky revocation. Real RTL fixtures -> C receiver -> typed
 durable file fixtures verified on x86 and ARM emulation. It avoids an
 oversized native literal ROM identity proof; trusted native sender and
 production SAVE/OPEN are still open.
+
+OfficeSliceN1: isolated 128-word native fixed-copy primitive for the
+private witness stream. Real split loader + frozen projected state,
+62 slices across three profiles, 9,427 bounded reads. This reduces
+native copying code, not identity or authority requirements. No
+production link, sender freeze/ACK or physical testing.
