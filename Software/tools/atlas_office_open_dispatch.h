@@ -32,5 +32,10 @@ uint16_t atlas_office_open_dispatch_resolve(atlas_office_open_dispatch *,uint32_
 /* After independent proof only, spend retained plan and select actual
  * existing OPEN job. ID derived from exact serial:ticket. */
 uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket,uint64_t *job_id);
+/* Fixed AON1 fixture only: atomic selection plus the actual twice-
+ * observed typed offer. Both outputs are zero on failure. Not a
+ * storage grant or a native guest API. */
+uint16_t atlas_office_open_dispatch_launch_offer_aon1_fixture(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket,
+    uint64_t *job_id,atlas_office_open_dispatch_context *offer);
 void atlas_office_open_dispatch_destroy(atlas_office_open_dispatch *);
 #endif

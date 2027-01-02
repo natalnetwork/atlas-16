@@ -3181,3 +3181,9 @@ AON1: three actual ordinary dialogue-to-OPEN imports verified. Next
 transport the actual selected-job proof through HPS/CPU CDC rather
 than the direct CPU-domain offer fixture, observe safe refusal and
 drain, then production owner/receipt and storage integration.
+
+AOF1: actual selected offer crossed and accepted, three complete
+native OPEN imports and wrong-owner fail-closed native path verified.
+Next qualify relative HPS offer staging/producer with exact code
+proof and joint drain, then same-CPU repeated jobs with fresh
+managed grant and unchanged receipt; native SAVE follows.

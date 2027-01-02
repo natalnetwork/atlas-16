@@ -5605,3 +5605,12 @@ profiles, 4855077 checks/10331457 retirements, 6192 actual AFSB words,
 98 checks/10 mutants, fixed new C pin. Host selected-job offer is
 still a CPU-domain fixture; actual offer CDC and production physical
 grant/receipt adapter, SAVE and board testing remain open.
+
+## 2027-01-02 — AOF1 exact selected job CDC (source-only)
+Actual C atomic selected offer across HPS to CPU handshake: three
+full ordinary native OPEN imports, 4855092 checks/10331457 retires,
+6192 actual AFSB words and 45 AOW3 queries. Incorrect crossed owner
+refused before actor or AFSB and exact old app retained (1191481
+checks). Unit 1395 checks/9 mutants; earlier C route still passes.
+Physical host register window and production owner/receipt/grant
+adapter, same CPU repeated jobs, SAVE and board acceptance remain.

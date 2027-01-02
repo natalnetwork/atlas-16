@@ -70,16 +70,22 @@ uint16_t atlas_office_open_dispatch_resolve(atlas_office_open_dispatch *d,uint32
     }
     OPENSSL_cleanse(&p,sizeof p);d->busy=false;return rc;
 }
-uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,uint64_t *job_id)
+static uint16_t launch(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,uint64_t *job_id,
+    atlas_office_open_dispatch_context *offer,bool export_offer)
 {
+    if(offer)memset(offer,0,sizeof *offer);
     if(!job_id)return FWR_INPUT;
     *job_id=0;
+    if(export_offer&&(!offer||!d||d->fixture_pin!=atlas_aon1_fixture_pin))return FWR_INPUT;
     if(!d||d->dead||d->busy||!d->pending||serial!=d->serial_high||ticket!=d->ticket_high)return FWR_STALE_GRANT;
     d->busy=true;atlas_office_open_dispatch_context a={0},b={0};
     int rc=d->io.observe(d->io.context,d->fixture_pin,&a);
     if(rc==0){d->busy=false;return FWR_INCOMPLETE;}
     if(rc!=1||!matches(d,&a)||d->io.observe(d->io.context,d->fixture_pin,&b)!=1||!matches(d,&b)||!same(&a,&b)||
       !atlas_office_open_route_matches(d->route,d->plan.notice.profile,d->fixture_pin,&a.ingress,&a.receipt,a.epoch))return fence(d,FWR_STALE_GRANT);
+    // AON1 native version, session and freeze are the same bounded
+    // native generation. No other value can enter a selected offer.
+    if(export_offer&&(a.version>32767||a.version!=a.session||a.version!=a.freeze))return fence(d,FWR_STALE_GRANT);
     uint64_t id=((uint64_t)serial<<32)|ticket;
     // Consume before the one job-selection call. If it fails, never
     // replay it, and revoke via the independent owner.
@@ -87,6 +93,15 @@ uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *d,uint32_
     uint16_t result=atlas_office_open_job_select(d->route,id,&a.ingress,&a.receipt,a.epoch,a.version,a.session,a.freeze,name);
     OPENSSL_cleanse(name,sizeof name);
     if(result!=FWR_OK)return fence(d,result);
+    // Export only the exact twice-observed, successfully selected job
+    // proof, in the same operation. No later caller can reassemble or
+    // offer a different job identity through this interface.
+    if(export_offer)*offer=a;
     *job_id=id;d->busy=false;return FWR_OK;
 }
+uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,uint64_t *job_id)
+{return launch(d,serial,ticket,job_id,NULL,false);}
+uint16_t atlas_office_open_dispatch_launch_offer_aon1_fixture(atlas_office_open_dispatch *d,uint32_t serial,uint32_t ticket,
+    uint64_t *job_id,atlas_office_open_dispatch_context *offer)
+{return launch(d,serial,ticket,job_id,offer,true);}
 void atlas_office_open_dispatch_destroy(atlas_office_open_dispatch *d){if(d){clear(d);free(d);}}

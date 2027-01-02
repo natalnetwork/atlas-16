@@ -6,7 +6,7 @@
 // actual AFSB/AOW3 with explicit synthetic cold entry/authorization.
 // No physical mapping or media access.
 module tb_atlas_native_office_dialog_repeat_cosim #(
- parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,
+ parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,OFFER_CDC=0,
  parameter integer SCHED_PC=-1,AOL_READ_PC=-1,ACTOR_ENTRY_PC=-1,ACTOR_RETURN_PC=-1,
  parameter integer O_ENTRY=-1,O_DONE=-1,O_STOP=-1,O_GATE_STOP=-1,O_INNER_ENTRY=-1,O_INNER_DONE=-1,
  O_TX_START=-1,O_TX_END=-1,O_FAIL=-1,O_ECHO_START=-1,O_ECHO_END=-1,O_STAGE_READY=-1,O_STAGE_WRITE=-1,
@@ -136,12 +136,37 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  wire [127:0] aon_live_grant={req_lease,EPOCH,32'(open_version)};
  wire [225:0] aon_delivery_ctx={req_boot,64'd88,req_owner,witness_profile,witness_mode,old_bank,1'b0,supervisor.serial_high,supervisor.ticket_high};
  wire [127:0] aon_delivery_grant={req_lease,EPOCH,version};
- wire aon_grant=armed&&!fenced&&echo_active&&req_boot==BOOT_EPOCH&&req_owner==ram[3610]&&ram[3610]==ram[3611];
+ wire aon_grant=(!OFFER_CDC||!offer_c_revoke)&&armed&&!fenced&&echo_active&&req_boot==BOOT_EPOCH&&req_owner==ram[3610]&&ram[3610]==ram[3611];
+ // Source-only HPS offer transport. Its HPS input is the exact typed
+ // proof returned by successful C selection, not native guest data.
+ logic offer_h_live=0,offer_h_valid=0,offer_h_take=0;
+ // These are HPS-side typed fields from the actual C exported proof;
+ // never substituted from the CPU-side independent observed grant.
+ logic offer_meta_valid=0;logic [63:0] offer_boot,offer_generation,offer_lease;logic [31:0] offer_epoch;
+ logic [31:0] offer_h_nonce=0;
+ wire offer_h_ready,offer_h_denied,offer_h_rsp,offer_h_ok,offer_h_drained,offer_c_drained,offer_joint,offer_h_fault,offer_c_fault,offer_c_revoke;
+ wire [31:0] offer_h_echo;
+ wire offer_c_valid;
+ wire [225:0] offer_c_context;
+ wire [127:0] offer_c_grant;
+ logic offer_selected_latched=0;
+ atlas_office_open_offer_cdc offer_bridge(
+   .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_live(OFFER_CDC&&offer_h_live),
+   .h_context(aon_offer_ctx),.h_grant(aon_offer_grant),.h_req_valid(offer_h_valid),.h_req_ready(offer_h_ready),.h_req_denied(offer_h_denied),
+   .h_nonce(offer_h_nonce),.h_rsp_valid(offer_h_rsp),.h_rsp_ok(offer_h_ok),.h_rsp_ready(offer_h_take),.h_rsp_nonce(offer_h_echo),
+   .h_drained(offer_h_drained),.c_drained(offer_c_drained),.h_joint_drained(offer_joint),.h_fenced(offer_h_fault),.c_fenced(offer_c_fault),.c_revoke(offer_c_revoke),
+   .c_live(aon_rearmed&&gate_free&&aon_grant),.c_context(aon_live_ctx),.c_grant(aon_live_grant),
+   .c_scheduler_ready(aon_ready),.c_scheduler_accepted(aon_accepted),
+   .c_offer_valid(offer_c_valid),.c_offer_context(offer_c_context),.c_offer_grant(offer_c_grant));
+ always_ff @(posedge clk)begin
+   if(capreset||!OFFER_CDC||offer_c_revoke||!aon_grant)offer_selected_latched<=0;
+   else if(offer_c_valid)offer_selected_latched<=1;
+ end
  atlas_office_open_scheduler #(.READ_PC(AOL_READ_PC),.ENTRY_PC(O_ENTRY),.BASE(26345),.ACTOR_BASE(AON1?26346:-1),.ACTOR_ENTRY_PC(ACTOR_ENTRY_PC),.ACTOR_RETURN_PC(ACTOR_RETURN_PC)) aon(
    .clk(clk),.reset(capreset),.core_live(AON1&&image_ready&&!store_fault&&!selector_fault&&app_live),
    .post_rearmed(aon_rearmed),.gate_free(gate_free),.result_closed(aon_closed),
-   .grant_live(aon_grant),.dispatch_selected(aon_dispatch_selected),.live_context(aon_live_ctx),.live_grant(aon_live_grant),
-   .offer_valid(aon_offer),.offer_context(aon_offer_ctx),.offer_grant(aon_offer_grant),.offer_ready(aon_ready),.offer_accepted(aon_accepted),
+   .grant_live(aon_grant),.dispatch_selected(OFFER_CDC?(offer_c_valid||offer_selected_latched):aon_dispatch_selected),.live_context(aon_live_ctx),.live_grant(aon_live_grant),
+   .offer_valid(OFFER_CDC?offer_c_valid:aon_offer),.offer_context(OFFER_CDC?offer_c_context:aon_offer_ctx),.offer_grant(OFFER_CDC?offer_c_grant:aon_offer_grant),.offer_ready(aon_ready),.offer_accepted(aon_accepted),
    .cpu_retire(retire),.cpu_ri(ri),.cpu_wi(wi),.irq_context(irq_context),.cpu_pc(pc),.cpu_page(sel),.cpu_addr(addr),.cpu_rdata(aon_data),
    .entry_permit(aon_permit),.entry_accepted(aon_entry),.operation_active(aon_active),.actor_rdata(aon_actor_data),.actor_read(aon_actor_read),.receiver_live(aon_receiver_live),
    .delivered(scope==3&&gate_free),.delivery_context(aon_delivery_ctx),.delivery_grant(aon_delivery_grant),
@@ -400,10 +425,34 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
         // The independent controller sees real retired rearm and bound
         // transport/echo, and the CPU stays in normal KEY_POLL.
         ck(ram[3341]==0&&d==open_version&&aon_ready,"no legacy mount or grant, exact next version");
-        aon_offer_ctx={64'(BOOT_EPOCH),64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0]};
-        aon_offer_grant={req_lease,EPOCH,d[31:0]};
-        aon_dispatch_selected=1;tick;aon_offer=1;tick;aon_offer=0;
-        ck(aon_accepted&&!aon_fault&&!aon_active&&pc==POLL_PC,"qualified offer without forcing PC");
+        if(OFFER_CDC)begin
+          ck(offer_meta_valid,"C-exported full-width HPS identity supplied once");offer_meta_valid=0;
+          aon_offer_ctx={offer_boot,offer_generation,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0]};
+          aon_offer_grant={offer_lease,offer_epoch,d[31:0]};
+        end else begin
+          aon_offer_ctx={64'(BOOT_EPOCH),64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0]};
+          aon_offer_grant={req_lease,EPOCH,d[31:0]};
+        end
+        if(OFFER_CDC)begin
+          // Same exact C-selected identity goes from the HPS clock
+          // through real bundled-data CDC; CPU stays held at KEY_POLL.
+          offer_h_live=1;offer_h_nonce=1;
+          if($test$plusargs("wrong_offer"))aon_offer_ctx[82]=~aon_offer_ctx[82];
+          k=0;while(!offer_h_ready&&k<1000)begin @(negedge h_clk);#0.1;k++;end
+          ck(k<1000&&offer_h_ready&&offer_joint,"fresh selected offer CDC");
+          offer_h_valid=1;@(negedge h_clk);#0.1;offer_h_valid=0;
+          k=0;while(!offer_h_rsp&&k<1000)begin @(negedge h_clk);#0.1;k++;end
+          ck(k<1000&&offer_h_rsp&&offer_h_echo==1,"bounded exact offer reply");
+          if($test$plusargs("wrong_offer"))begin
+            ck(!offer_h_ok&&offer_h_fault&&!aon_active&&!offer_selected_latched,"wrong offer cannot reach actor");
+          end else ck(offer_h_ok&&!offer_h_fault&&!aon_fault&&!aon_active&&pc==POLL_PC&&offer_selected_latched,"qualified crossed offer without forcing PC");
+          offer_h_take=1;@(negedge h_clk);#0.1;offer_h_take=0;
+          k=0;while(!offer_joint&&k<1000)begin @(negedge h_clk);#0.1;k++;end
+          ck(k<1000&&offer_joint,"actual selected offer CDC jointly drained");
+        end else begin
+          aon_dispatch_selected=1;tick;aon_offer=1;tick;aon_offer=0;
+          ck(aon_accepted&&!aon_fault&&!aon_active&&pc==POLL_PC,"qualified offer without forcing PC");
+        end
       end else begin
         // Earlier explicit legacy grant fixture, preserved unchanged.
         ram[3521]=2;ram[3527]=OWNER;ram[3529]=ram[2805];ram[3254]=1;ram[3341]=1;
@@ -411,7 +460,9 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
         ck(pc==O_ENTRY&&sel==0,"explicit one-shot cold PC fixture");
       end
       for(i=0;i<16384;i++)pre_open_ram[i]=ram[i];
-      open_running=1;val=open_version;
+      if(OFFER_CDC&&$test$plusargs("wrong_offer"))begin
+        ck(!offer_h_ok&&offer_h_fault&&!aon_active&&aon_entries==0,"C-selected job offer refused");val=0;
+      end else begin open_running=1;val=open_version;end
     end
     61:begin
       ck(open_delivered&&!armed&&!echo_active&&gate_free&&ram[155]==13&&ow_h_drained&&ow_c_drained,"withdrawn delivered OPEN before redraw");
@@ -420,13 +471,28 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
       if(AON1)begin
         ck(ram[3521]==0&&ram[3527]==0&&ram[3528]==0&&ram[3529]==0&&ram[3254]==0&&ram[3341]==0,"native actor never created legacy grant");
         ck(aon_entries==1&&aon_reads==2&&!aon_fault&&aon_ready&&!aon_active,"exact two actor reads and joint withdrawal after single scheduler entry");
-        aon_dispatch_selected=0;
+        aon_dispatch_selected=0;offer_h_live=0;
       end else begin ram[3521]=0;ram[3527]=0;ram[3529]=0;ram[3254]=0;ram[3341]=0;end
       open_running=0;run_cpu=1;k=0;tick;tick;while(!(sel==0&&pc==POLL_PC&&ram[155]==14)&&k<3000000)begin tick;k++;end
       ck(k<3000000&&video_mode&&video_front<2&&ram[155]==14&&gate_free,"actual ordinary restored GUI");
       run_cpu=0;tick;
       for(i=0;i<SPAN;i++)ck((video_front==0?gpu.surface_a[i]:gpu.surface_b[i])===open_pixels[i],"pixel exact imported app frame");
       for(i=0;i<28672;i++)ck(gpu.banks[i]===open_expected[i],"ordinary redraw retains exact imported banks");
+      val=1;
+    end
+    64:begin
+      ck(OFFER_CDC&&!run_cpu&&pc==POLL_PC&&!offer_meta_valid&&!open_running&&!aon_active&&d[63:32]==0,"typed host offer metadata fixture");
+      offer_boot=a;offer_generation=b;offer_lease=c;offer_epoch=d[31:0];offer_meta_valid=1;val=1;
+    end
+    63:begin
+      ck(OFFER_CDC&&$test$plusargs("wrong_offer")&&!armed&&!echo_active&&offer_c_revoke&&offer_joint&&!aon_active&&!open_running&&aon_entries==0&&aon_reads==0&&mailbox_state==0&&req_id==0&&gate_free&&ram[155]==14,"refused offer withdrawn without AFSB");
+      run_cpu=1;k=0;tick;tick;while(!(sel==0&&pc==POLL_PC)&&k<40000)begin tick;k++;end
+      ck(k<40000&&pc==POLL_PC&&aon_entries==0&&aon_reads==0&&req_id==0&&gate_free&&ram[155]==14,"ordinary app remains usable after denied offer");
+      run_cpu=0;tick;frame_check(0);assert_banks;
+      for(i=0;i<16384;i++)if(i!=21&&i!=22&&i!=23&&i!=24&&i!=25&&i!=26&&i!=156)begin
+        // Exact unmodified native app/grant/state outside normal key service.
+        if((i>=3521&&i<=3529)||(i>=3764&&i<=3766)||(i>=5500&&i<5649))ck(ram[i]===pre_open_ram[i],"denial never touched native grant/version/payload");
+      end
       val=1;
     end
     62:begin ck(CONTINUOUS_OPEN&&!run_cpu&&sel==0&&pc==POLL_PC&&ram[155]==14&&gate_free&&armed&&!fenced&&mailbox_state==0&&req_boot==BOOT_EPOCH&&req_lease==1&&req_owner==expected_owner,"actual next native version and bound grant");val=ram[3764]+1;end

@@ -2364,3 +2364,7 @@ offer crossing and native grant integration pending.
 typed actor proof and fixed C pin, same CPU actual C/AFSB/AOW3 import
 with pixel-exact output. No legacy grant RAM or cold PC fixture.
 Trusted host offer transport and production board binding pending.
+
+2027-01-02 AOF1 source-only: exact atomic C-selected job offer over
+real CDC to scheduler, three complete actual native reads plus
+wrong-owner denial without AFSB. Production HPS map pending.

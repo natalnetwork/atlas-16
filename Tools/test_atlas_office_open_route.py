@@ -36,9 +36,10 @@ def bind(l):
         fn=getattr(l,'atlas_office_open_'+name);fn.argtypes=types;fn.restype=ret
     return l
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);ap.add_argument('--dispatch',action='store_true');ap.add_argument('--aon1-fixture',action='store_true');a=ap.parse_args();assert not a.aon1_fixture or a.dispatch
+    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);ap.add_argument('--dispatch',action='store_true');ap.add_argument('--aon1-fixture',action='store_true');ap.add_argument('--export-offer',action='store_true');a=ap.parse_args();assert not a.aon1_fixture or a.dispatch;assert not a.export_offer or a.aon1_fixture
     from atlas_native_office_open_actor_link import PIN as AON_PIN
     dispatch_pin=bytes.fromhex(AON_PIN) if a.aon1_fixture else HOT_PIN
+    session,freeze=(7,7) if a.export_offer else (5,6)
     dispatch_create='atlas_office_open_dispatch_create'+('_aon1_fixture' if a.aon1_fixture else '')
     models=list(samples((a.sheet,a.db,a.db2)))
     with tempfile.TemporaryDirectory() as td:
@@ -71,7 +72,7 @@ def main():
                 self.g=self.c.g;self.r=rcp(self.c.old.receipt);self.ep=self.c.epoch
                 self.reset()
             def reset(self):
-                self.o=Observed(self.g,self.r,pin,self.ep,7,0,0,5,6,self.total,60,self.profile,1,2,1,1,1,1,0,0)
+                self.o=Observed(self.g,self.r,pin,self.ep,7,0,0,session,freeze,self.total,60,self.profile,1,2,1,1,1,1,0,0)
             def select(self,id=1,version=7,session=5,freeze=6,name=None):
                 return l.atlas_office_open_job_select(self.route,id,C.byref(self.g),C.byref(self.r),self.ep,version,session,freeze,(name or self.name).encode())
             def run(self,id=1):return l.atlas_office_open_job_run(self.route,id)
@@ -80,7 +81,7 @@ def main():
                 assert l.atlas_office_open_job_result(self.route,id,C.byref(z))==CODE[want]
                 if want!='OK':assert bytes(z)==old
                 return z
-            def packet(self,off,op=1,crc=0):return request(self.g,self.ep,self.profile,7,5,6,self.total,off,6,op,crc)
+            def packet(self,off,op=1,crc=0):return request(self.g,self.ep,self.profile,7,session,freeze,self.total,off,6,op,crc)
             def submit(self,q,want=OK):
                 nonlocal checks
                 self.c.a.reads.clear();self.c.a.writes.clear();assert self.rtl.fill(q)['req']
@@ -120,6 +121,8 @@ def main():
                 (dispatch_create,[P,P,C.POINTER(DispatchIo)],P),
                 ('atlas_office_open_dispatch_resolve',[P,C.c_uint32,C.c_uint32],C.c_uint16),
                 ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
+                ('atlas_office_open_dispatch_launch_offer_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64),C.POINTER(DispatchContext)],C.c_uint16),
+                ('atlas_office_open_dispatch_create',[P,P,C.POINTER(DispatchIo)],P),
                 ('atlas_office_open_dispatch_destroy',[P],None),
                 ('atlas_sup_withdraw',[P],C.c_int)):
                 f=getattr(l,name);f.argtypes=args;f.restype=ret
@@ -129,7 +132,7 @@ def main():
                     self.base=Case(label,p,contents,route_pin=other);c=self.base;self.revokes=0;self.calls=0;self.pending=True;self.ready=False;self.fault=None
                     self.n=Notice(c.g.boot,88,7,c.g.owner,9,p,2,1,save)
                     self.result=ChoiceResult(7,11,c.g.owner,511 if cancel else 0,p,2,1,save,cancel)
-                    self.o=DispatchContext(self.n,11,c.g,c.r,c.ep,7,5,6,1,1,1,0,1)
+                    self.o=DispatchContext(self.n,11,c.g,c.r,c.ep,7,session,freeze,1,1,1,0,1)
                     @OBS
                     def notice(_,serial,out):
                         if not self.pending or serial not in (0,self.n.serial):return 0
@@ -158,7 +161,12 @@ def main():
                 def resolve(self,want='OK'):
                     assert l.atlas_office_open_dispatch_resolve(self.x,7,11)==CODE[want]
                 def launch(self,want,serial=7,ticket=11):
-                    out=C.c_uint64(0xdeadbeef);rc=l.atlas_office_open_dispatch_launch(self.x,serial,ticket,C.byref(out))
+                    out=C.c_uint64(0xdeadbeef)
+                    if a.export_offer:
+                        offer=DispatchContext();C.memset(C.byref(offer),0xa5,C.sizeof(offer))
+                        rc=l.atlas_office_open_dispatch_launch_offer_aon1_fixture(self.x,serial,ticket,C.byref(out),C.byref(offer))
+                        assert bytes(offer)==(bytes(self.o) if want=='OK' else bytes(C.sizeof(offer))),(want,rc)
+                    else:rc=l.atlas_office_open_dispatch_launch(self.x,serial,ticket,C.byref(out))
                     assert rc==CODE[want],(want,rc)
                     assert out.value==((7<<32)|11 if want=='OK' else 0);return out.value
                 def terminal(self):
@@ -192,6 +200,19 @@ def main():
                     t.launch('BAD_LENGTH' if name=='bad-file' else 'STALE_GRANT');assert t.revokes==1
                     t.launch('STALE_GRANT');assert t.revokes==1 and t.base.c.store.read()==t.base.c.old
                 finally:t.close()
+            if a.export_offer:
+                for name,field,value in [('wrong-native-session','session',6),('wrong-native-freeze','freeze',5),('oversize-version','version',32768)]:
+                    t=DispatchCase(name,1)
+                    try:t.resolve();t.terminal();setattr(t.o,field,value);t.launch('STALE_GRANT');assert t.revokes==1
+                    finally:t.close()
+                t=DispatchCase('legacy-cannot-export-new-offer',1)
+                try:
+                    old=l.atlas_office_open_dispatch_create(t.d,t.base.route,C.byref(t.io));assert old
+                    offer=DispatchContext();C.memset(C.byref(offer),0xa5,C.sizeof(offer));out=C.c_uint64(123)
+                    assert l.atlas_office_open_dispatch_launch_offer_aon1_fixture(old,7,11,C.byref(out),C.byref(offer))==CODE['INPUT'] and not out.value and bytes(offer)==bytes(C.sizeof(offer))
+                    l.atlas_office_open_dispatch_destroy(old);assert not t.revokes
+                finally:t.close()
+                print('PASS actual selected typed C offer, 3 added native identity refusals and legacy factory rejection')
             print('PASS dispatch: 3 exact OPEN jobs, 2 terminal non-OPEN choices, 24 fault/replay cases,',checks,'actual AFSB frames')
             return
         for p in range(1,4):

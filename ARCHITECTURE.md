@@ -2639,3 +2639,10 @@ branch and independent grant to the actual read-only receiver. Two
 exact retired actor reads and live grant gate flow; no old native
 grant words, no cold PC fixture. The selected C job offer remains
 CPU-domain synthetic; separately physical mapping and host offer CDC.
+
+AOF1 trusted C export returns the selected exact offer atomically
+with native job selection. Separate HPS/CPU bundled-data offer CDC
+(386 request bits, 33 reply bits), exact independent context/grant,
+monotone nonce, actual scheduler acceptance, loss and drain masks.
+Historical response is not grant authority. Ordinary CPU remains
+normal scheduler through actual native import.

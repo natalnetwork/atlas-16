@@ -28,13 +28,13 @@ class SharedTransport(RTL):
  def close(self):pass # parent owns the same CPU process
 
 class GuardedOpenJob(GuardedChoice):
- def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False):
+ def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False,offer_cdc=False,wrong_offer=False):
     directory=Path(directory);build_dir=directory.with_name(directory.name+'-build');build_dir.mkdir()
     l=bind(library(build_dir,('atlas_office_open_wire.c','atlas_office_open_route.c',
         'atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',
         'atlas_office_open_dispatch.c','atlas_file_mount_witness.c','atlas_native_office_open_witness_client.c')))
     libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';exe=build_dir/'afsb'
-    self.continuous=continuous;self.aon1=aon1;assert not aon1 or continuous;
+    self.continuous=continuous;self.aon1=aon1;self.offer_cdc=offer_cdc;self.wrong_offer=wrong_offer;assert not aon1 or continuous;
     if aon1:
         from atlas_native_office_open_actor_link import PIN
         self.pin_bytes=bytes.fromhex(PIN)
@@ -79,6 +79,7 @@ class GuardedOpenJob(GuardedChoice):
         ('atlas_office_open_dispatch_create'+('_aon1_fixture' if aon1 else ''),[P,P,C.POINTER(DispatchIo)],P),
         ('atlas_office_open_dispatch_resolve',[P,C.c_uint32,C.c_uint32],C.c_uint16),
         ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
+        ('atlas_office_open_dispatch_launch_offer_aon1_fixture',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64),C.POINTER(DispatchContext)],C.c_uint16),
         ('atlas_office_open_dispatch_destroy',[P],None),
         ('atlas_sup_withdraw',[P],C.c_int)):
         fn=getattr(l,name);fn.argtypes=args;fn.restype=ret
@@ -116,7 +117,12 @@ class GuardedOpenJob(GuardedChoice):
     self.proof=DispatchContext(notice,ticket,self.g,self.receipt,ep.value,version,session,freeze,1,1,1,0,1)
     self.ready=True
     self.observation=Observed(self.g,self.receipt,self.pin,ep.value,7,0,0,5,6,self.total,60,self.profile,1,2,notice.bank,notice.bank,1,1,0,0)
-    out=C.c_uint64();assert l.atlas_office_open_dispatch_launch(self.dispatch,notice.serial,ticket,C.byref(out))==0
+    out=C.c_uint64()
+    if self.offer_cdc:
+        self.exported=DispatchContext()
+        assert l.atlas_office_open_dispatch_launch_offer_aon1_fixture(self.dispatch,notice.serial,ticket,C.byref(out),C.byref(self.exported))==0
+        assert bytes(self.exported)==bytes(self.proof)
+    else:assert l.atlas_office_open_dispatch_launch(self.dispatch,notice.serial,ticket,C.byref(out))==0
     self.job=out.value;assert self.job==(notice.serial<<32)|ticket
     if self.continuous:
         self.run_continuous(notice,ticket,ep.value,version)
@@ -150,8 +156,24 @@ class GuardedOpenJob(GuardedChoice):
  def run_continuous(self,notice,ticket,ep,version):
     l=self.l;c=self.sc;live=c.a.rtl;flags=2+4*notice.bank
     live.op(15,ep)
-    packed=notice.owner+(notice.profile<<16)+(notice.mode<<24)+(notice.bank<<32)+(notice.save<<33)
-    assert self.wcpu.op(60,notice.serial,ticket,packed,version)[0]==version
+    # Source-only CDC uses the exact struct returned in the same C
+    # selection call, not a rebuilt offer from arbitrary inputs.
+    n=self.exported.notice if self.offer_cdc else notice
+    t=self.exported.ticket if self.offer_cdc else ticket
+    v=self.exported.version if self.offer_cdc else version
+    packed=n.owner+(n.profile<<16)+(n.mode<<24)+(n.bank<<32)+(n.save<<33)
+    if self.offer_cdc:
+        assert self.exported.ingress.boot==n.boot and self.exported.ingress.owner==n.owner
+        assert self.wcpu.op(64,n.boot,n.generation,self.exported.ingress.lease,self.exported.epoch)[0]==1
+    accepted=self.wcpu.op(60,n.serial,t,packed,v)[0]
+    if self.wrong_offer:
+        assert accepted==0
+        assert l.atlas_sup_withdraw(c.s)!=OK
+        z=Job();assert l.atlas_office_open_job_result(self.route,self.job,C.byref(z))==0 and z.result.code==CODE['STALE_GRANT'] and z.result.outcome==OUT['NONE']
+        assert l.atlas_office_open_job_ack(self.route,self.job)==OK and c.j.snapshot()['phase']==0
+        assert self.wcpu.op(63)[0]==1 and self.fs.read()==self.old and not self.queries and not c.a.reads and not c.a.writes
+        return
+    assert accepted==version
     print('PASS selected read-only grant offered at actual scheduler' if self.aon1 else 'PASS actual post-dialog entry fixture and newly bound read grant',version,flush=True)
     for j in range(6):
         v=live.op(14);assert v['event']==1 and v['scope']==(2 if j==5 else 1),v

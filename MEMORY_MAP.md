@@ -1742,3 +1742,7 @@ overlay, AFSB and AOW3 fixture addresses remain unchanged.
 AON1 fixture-only next CPU word 26346 (0x66ea): typed actor status
 read only on exact protected page-2 entry and return PCs; never
 a canonical allocation or guest-grant write.
+
+AOF1 adds a source-only typed HPS/CPU bundled offer with no new
+guest address, physical host window or canonical allocation.
+AON1 scheduler and actor fixture-only offsets unchanged.

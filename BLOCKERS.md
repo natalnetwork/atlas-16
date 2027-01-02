@@ -2425,3 +2425,8 @@ AON1 closes the native regular scheduler-to-OPEN co-simulation, not
 production ingress. Host selected-job offer still direct trusted
 fixture; actual offer CDC, physical grant/receipt integration, real
 I/O, native SAVE and board acceptance open. No media changes.
+
+AOF1 closes direct offer clock crossing in source co-simulation,
+not the physical HPS map/production grant sources. Need actual HPS
+relative staged sender, independently qualified receipt/owner/grant
+adapter, repeated jobs, SAVE, real I/O and board timing.

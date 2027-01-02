@@ -9828,3 +9828,16 @@ pass, all five new ARM objects compile. Prior exact 3 AOL1 branch
 cases and 245 checks/23 mutations unchanged. Old ADPH1 split DB
 1620282 checks/1599815 retires including existing SAVE refusal.
 Source-only synthetic host offer and functional bank/video model.
+
+### AOF1 selected-job offer crossing
+Unit 412/267/716 checks across three ratios (1395 total), nine
+compiling mutants. Actual C atomic offer export 3 selected jobs,
+18 frames, 24 prior fault/replay cases, 2 terminal non-OPEN cases,
+3 added native identity refusals and legacy factory rejection. Old
+route passes and ARM object warning-as-error. Final full CPU chain
+4855092 checks/10331457 retires, 18 real AFSB frames, 45 AOW3 queries.
+Calc 7:5: 1666338/4164096.
+DB 3:11: 1593529/3086046.
+DB2 11:3: 1595225/3081315.
+Wrong owner negative 1191481/794288, no actor/file action, old
+app pixel/bank exact. Exact AON1 ROM remains unchanged.
