@@ -93,3 +93,23 @@ and image identity, top-level mode/hold/keyboard routing,
 provider resource requirements and full physical timing/IO.
 The isolated trusted fixture does not authorize the real HPS
 register or physical boot paths.
+
+## Original .hack package, file-only
+
+`Software/tools/atlas_classic_rom.py input.hack new-output-dir`
+accepts 1–32768 original 16-bit ASCII A/C instructions (LF or
+CRLF), rejects extension prefixes and malformed/oversize input,
+and zero-pads to exactly 32768 little-endian words. Produces
+`classic.bin` and `classic.json` with SHA-256, lengths, mode,
+page count and explicit no-physical-access marker. Independent
+verification checks the exact digest and all instruction prefixes.
+The manifest is integrity metadata, not authorization or a
+trusted boot pin. Never load it through the native OS file grant.
+
+The golden original source is assembled by hackasm, packed by the
+actual builder, checked against its digest, and used by the real
+CPU RTL fixture (98,356 checks / 13 retirements). Hack+ and six
+mutation fixtures also pass. Four builder test groups exhaust all
+65,536 possible instruction prefixes, bounds, exact payload,
+wrong digest and malformed input. This is an offline package;
+protected host transport and board acceptance remain open.

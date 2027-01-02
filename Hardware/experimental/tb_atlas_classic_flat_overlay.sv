@@ -18,6 +18,7 @@ module tb_atlas_classic_flat_overlay;
     wire mw,valid,retire,accept,returned,context_valid,forwarded;
     reg [15:0] fixture[0:WORDS-1],mem[0:16383],screen[0:8191];
     integer checks=0,retires=0,wraps=0;
+    reg [1023:0] fixture_path;
     wire [15:0] mi=ma<16'h4000 ? mem[ma[13:0]]:ma<16'h6000 ? screen[ma[12:0]]:ma==16'h6000 ? 16'h0041:0;
     atlas_instruction_overlay #(.MAX_PAGES(8),.ALLOW_CLASSIC_FLAT(1)) dut(
        .clk(clk),.rst(rst),.cpu_reset(cpu_reset),.hack_plus(hack_plus),.host_hold(host_hold),
@@ -67,6 +68,7 @@ module tb_atlas_classic_flat_overlay;
        fixture[24582]=16'h0010;fixture[24583]=16'he308; // @16; M=D
        fixture[24584]=16'h7fff;fixture[24585]=16'hea87; // @32767; 0;JMP
        fixture[32767]=16'h0141; // @321, next PC 0
+       if($value$plusargs("fixture=%s",fixture_path))$readmemh(fixture_path,fixture);
        repeat(3)@(negedge clk);rst=0;
        command(1,2,0,0);ck(load_fault&&!active&&!ready&&blocked,"classic rejects two pages");
        command(1,1,0,0);ck(active&&!ready&&blocked,"classic single page begins");
