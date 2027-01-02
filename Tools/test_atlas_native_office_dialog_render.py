@@ -39,16 +39,17 @@ def main():
         from atlas_native_office_dialog_capture_link import build
     old,new=build(a.font);rom,labels=new[0],new[2];font=import_font(a.font,size=14,codepoints=range(32,127));name=('sheet','db','db2')[a.profile-1]
     m,_=gui_cpu(expected_image(name),rom,labels,font,a.profile)
-    before=pixels(m);initial_front=m.front;initial_regs={i:m.ram[i] for i in (13722,13744,13746,13747,2804,2785,2805,2806)};banks={k:v[:] for k,v in m.banks.items()};requests=m.requests[:];writes=m.mode_requests[:];sel=m.sel
+    initial_pixels=pixels(m);initial_front=m.front;initial_regs={i:m.ram[i] for i in (13722,13744,13746,13747,2804,2785,2805,2806)};banks={k:v[:] for k,v in m.banks.items()};requests=m.requests[:];writes=m.mode_requests[:];sel=m.sel
     assert sel==0 and m.ram[155]==14
     # Existing common and pages1..7 bit-identical; page0 original initialized
     # prefix untouched except the unreachable trailing two-word guard.
     prior=old[0];original_page0=old[3]['page0_words']
     if a.capture_profile:
-        before=struct.unpack("<90112H",prior);after=struct.unpack("<90112H",rom);old_gates={v[1]:k for k,v in old[2].items() if k.startswith("OVERLAY_GATE_")}
-        assert all(before[i]==after[i] or (before[i] in old_gates and new[2][old_gates[before[i]]][1]==after[i]) for i in range(24576,32768))
+        prior_words=struct.unpack("<90112H",prior);candidate_words=struct.unpack("<90112H",rom);old_gates={v[1]:k for k,v in old[2].items() if k.startswith("OVERLAY_GATE_")}
+        assert all(prior_words[i]==candidate_words[i] or (prior_words[i] in old_gates and new[2][old_gates[prior_words[i]]][1]==candidate_words[i]) for i in range(24576,32768))
         assert new[3]["common_linked_words"]==old[3]["common_linked_words"]+16
     else:assert rom[:2*(24576+original_page0-2)]==prior[:2*(24576+original_page0-2)] and rom[65536:]==prior[65536:]
+    assert isinstance(initial_pixels, bytes) and len(initial_pixels)==854*480, "framebuffer oracle overwritten before modal entry"
     # Without active file authority. Explicit test-only modal ownership;
     # the actual page source/authorization is a separate integration gate.
     for k in (3521,3527,3528,3529,3254,3341):m.ram[k]=0
@@ -76,10 +77,10 @@ def main():
         return step_until(stops)
     m.pc=labels['ADP_GUI_ENTRY'][1];stop,opening=step_until(('ADP_GUI_POLL','ADP_GUI_DENIED','ADP_GUI_TRAP'))
     if a.case=='unowned':
-        assert stop=='ADP_GUI_TRAP' and pixels(m)==before and m.banks==banks and m.requests==requests
+        assert stop=='ADP_GUI_TRAP' and pixels(m)==initial_pixels and m.banks==banks and m.requests==requests
         finish_trace();print('PASS unowned modal entry denied before render');return
     if a.case=='bad':
-        assert stop=='ADP_GUI_DENIED' and pixels(m)==before
+        assert stop=='ADP_GUI_DENIED' and pixels(m)==initial_pixels
         stop,nsteps=step_until(('KEY_POLL',));assert not any(m.ram[BASE:END]) and m.ram[155]==14 and m.requests==requests and m.banks==banks
         finish_trace();print('PASS malformed page denied before native render',opening+nsteps);return
     assert stop=='ADP_GUI_POLL' and pixels(m)==expected(font,names,0,save),('wrong native pixels',stop,hashlib.sha256(pixels(m)).hexdigest(),hashlib.sha256(expected(font,names,0,save)).hexdigest())
@@ -120,6 +121,6 @@ def main():
         if m.ram[155]==14:break
         m.poll()
     assert m.ram[155]==14 and not any(m.ram[BASE:END]) and m.ram[3525]==m.ram[3526]==0
-    assert pixels(m)==before and m.banks==banks and m.requests==requests and m.mode_requests[:len(writes)]==writes and all(v==1 for v in m.mode_requests[len(writes):]) and m.sel==sel, (pixels(m)==before,m.banks==banks,m.requests==requests,m.mode_requests[:len(writes)]==writes,all(v==1 for v in m.mode_requests[len(writes):]),m.sel,sel,m.pc,initial_front,m.front,initial_regs,{i:m.ram[i] for i in initial_regs},sum(a!=b for a,b in zip(pixels(m),before)))
+    assert pixels(m)==initial_pixels and m.banks==banks and m.requests==requests and m.mode_requests[:len(writes)]==writes and all(v==1 for v in m.mode_requests[len(writes):]) and m.sel==sel, (pixels(m)==initial_pixels,m.banks==banks,m.requests==requests,m.mode_requests[:len(writes)]==writes,all(v==1 for v in m.mode_requests[len(writes):]),m.sel,sel,m.pc,initial_front,m.front,initial_regs,{i:m.ram[i] for i in initial_regs},sum(a!=b for a,b in zip(pixels(m),initial_pixels)))
     print('PASS actual native modal',name,a.case,'open/close retired',opening,closing,'ROM',hashlib.sha256(rom).hexdigest(),'visible RGB332 SHA',viewhash,'common/page0',new[3]['common_linked_words'],new[3]['page0_words'])
 if __name__=='__main__':main()

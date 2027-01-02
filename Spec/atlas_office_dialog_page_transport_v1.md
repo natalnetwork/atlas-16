@@ -117,13 +117,14 @@ before/after choice and unowned entry fence; malformed page is refused
 and cleaned. Coverage begins at the cold fixture's GUI entry; the
 actual ADPC1 transport is proven separately through parser admission.
 
-**New blocker:** extending the previous full-render regression to ADPC1
-shows the chooser itself and the retirement/selection/scrub scopes work,
-but the initial app framebuffer is not restored pixel-identically after
-closing (90,077 pixels differ; app banks, storage requests, mode requests,
-and selector still match). The prior immutable OfficeDialog1 profile
-passes the same full regression. Preserving all old common gate addresses
-and page0 bytes in a separate local experiment did not remove the
-difference. ADPC1 is not a complete GUI release. Reproduce with
-`test_atlas_native_office_dialog_render.py --capture-profile --case normal`.
-Normal F6/F7 admission and production integration remain open.
+**Resolved test-harness defect:** the initial ADPC1 full-render regression
+reported 90,077 differences. The test accidentally reassigned the pixel
+oracle to the tuple of 90,112 prior ROM words in its new capture-profile
+branch. A type/size assertion before opening the modal reproduced the
+defect; the corrected test separates prior/candidate ROM words and the
+409,920-byte initial framebuffer. Eight ADPC1 renderer cases now pass the
+same exact pixel oracle, including normal OPEN, SAVE selection and cancel,
+empty, malformed, owner drift before/after choice and unowned entry.
+All 5,526 actual scope events replayed with 4,174 checks. No ROM, RTL,
+or rendered output needed changing. Normal F6/F7 admission and production
+integration remain open.

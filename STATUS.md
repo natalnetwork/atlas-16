@@ -5510,3 +5510,9 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   New ADPC1 full-render regression caught non-identical restoration
   after closing (90,077 differing pixels), while prior OfficeDialog1
   passes; investigate before accepting the new profile. No physical test.
+
+- ADPC1 renderer regression resolved: test-harness variable shadowed the
+  framebuffer oracle with prior ROM words. Red type/length assertion,
+  corrected names, eight exact renderer cases and 4,174 joint trace checks
+  PASS on the unchanged ADPC1 ROM. No actual framebuffer defect observed.
+  Ordinary F6/F7 admission still pending.

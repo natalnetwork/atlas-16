@@ -2363,3 +2363,8 @@ verified GUI traces. ADPC1 full functional renderer close/restore
 regression fails only pixel equality; 90,077 differing pixels, banks
 and known mode/file side effects invariant. Requires root-cause analysis;
 no normal UI release or board test. Old GUI profile still passes.
+
+ADPC1 display restoration blocker CLOSED: false regression caused by the
+test's overwritten framebuffer snapshot (prior ROM tuple), not firmware.
+Unchanged ADPC1 exact ROM passes all eight renderer cases and combined
+admission traces. No physical GUI/RC qualification.

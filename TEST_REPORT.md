@@ -9695,3 +9695,10 @@ ADPC1 normal trace scope alone passes (1,018 events/676 checks), but
 the full renderer's close/restore pixel assertion fails (90,077 pixels
 differ). Old OfficeDialog1 profile passes unchanged; restoring original
 gate locations in an isolated experiment did not cure the new failure.
+
+### ADPC1 renderer oracle correction
+RED: before opening, assertion failed: framebuffer oracle overwritten.
+GREEN: separate ROM-word references and 409,920-byte original pixel
+snapshot; exact original framebuffer restored in all successful cases
+on existing ROM 887d70af...; eight renderer cases pass, 5,526 actual
+events / 4,174 joint scope checks. Firmware unchanged.
