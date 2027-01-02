@@ -61,3 +61,22 @@ address windows. Their decoded widths are independently checked
 from the generated interfaces. Four mutated maps are rejected.
 This establishes the static fitted address inventory, not the
 runtime absence of accesses or a drained bridge.
+
+## Isolated CPU1-reset boot candidate
+
+The linked SPL observes MPUMODRST twice before peripheral
+configuration (requires exact 2). U-Boot repeats the observation
+throughout the existing pinned file read and final SD shutdown
+sequence. It only reads CPU1-reset and reset-status registers;
+no CPU or debug reset effect. The actual paired Thumb compare
+and fail branch, final launch ordering and bridge-isolation code
+were checked in the linked binaries. Four mirrored SPL copies,
+SFP size 462,173 bytes, SHA-256
+b1f3d69079b5d67090b0d2101dd57e051769e72a56e2a8b65539d7dfa798d62f.
+The regular-file SD image is 70,254,592 bytes; FAT readback,
+fsck and six structural mutations passed. Image SHA-256
+b83739f75b3af519f911de2670961a9774d9cce4dbd0d1d5ae4218e48955d3a5.
+R11 UART reviewer retains all R10 checks and requires one ordered
+SPL CPU1 readback, three U-Boot CPU1 pairs and two kernel CPU1
+pairs. Eight corrupted synthetic log variants were rejected.
+No physical R11 test, ETR witness, bridge release or provider.

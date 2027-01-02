@@ -9124,3 +9124,9 @@ official MPU reset fields independently confirmed, R10 source
 unchanged. No secondary boot or hardware-breakpoint registration
 symbol and no observer-to-LW call. Exact R9 fitted map/assembly
 archive checks and four mutated maps PASS. No hardware operation.
+
+R11 actual SPL/U-Boot and regular-file SD candidate PASS;
+CPU1 paired checks, pinned kernel/DTB, SD shutdown unchanged,
+no boot shell/bridge release. 70,254,592 byte image, FAT fsck
+exit 0 and six mutations. Synthetic UART R11 parser eight
+corruptions refused; no physical-origin claim.

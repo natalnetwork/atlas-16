@@ -5167,3 +5167,9 @@ R11 file-only linked CPU1-reset observer kernel PASS, 7,371,736
 bytes, no LW effect caller. Exact fitted R9 Qsys/SOPCINFO map
 checked with twelve nonoverlapping leaf windows. Physical CPU1,
 ETR/DAP and cold-empty qualification remain open.
+
+R11 CPU1-reset isolated boot candidate regular file PASS.
+Actual SPL/U-Boot linked, CPU1 check before startup and
+through launch compiled; exact FAT image readback and six
+mutations pass. R11 UART synthetic replay eight mutations
+pass. No physical test; ETR/DAP and runtime scopes stay open.
