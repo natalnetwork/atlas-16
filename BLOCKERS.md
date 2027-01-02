@@ -2329,3 +2329,7 @@ AOI1 now supplies read-only coherent notice observation on the CPU/HPS
 boundary. File selection, independent trusted admission, combined
 OPEN/SAVE ROM identity, actual target MMIO binding and CDC/physical
 qualification are still gates. No automatic file operation follows.
+
+OfficeSelection1 produces no storage capability: normal native file
+dialog interaction, independently bound choice/grant, exact combined
+ROM proof and physical HPS/FPGA qualification remain pending.

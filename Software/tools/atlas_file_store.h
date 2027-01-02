@@ -29,6 +29,10 @@ void atlas_store_close(atlas_store *);
  * stale generation, or guest permission. No partial data on error. */
 uint16_t atlas_store_read_file(atlas_store *,const atlas_fwr_receipt *,
     const char *,void *,size_t,size_t *,atlas_fwr_result *);
+/* Trusted bounded catalog of the exact current generation. Separate
+ * read-only guarded API: zero output on error; no unguarded directory
+ * or guest path accepted. No storage mutation. */
+uint16_t atlas_store_catalog(atlas_store *,const atlas_fwr_receipt *,atlas_fwr_catalog *);
 /* Typed callbacks for the durable RPC. Do not expose directly to guest. */
 int atlas_store_backend(atlas_store *,atlas_durable_backend *);
 #endif

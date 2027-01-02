@@ -3103,3 +3103,7 @@ or ownership grant, no RC1 promotion.
 - AOI1 read-only HPS intent observation tested in full-ROM offline
   simulation. Next: normal file-choice UI, independent selection and
   existing grant admission, then actual native OPEN/SAVE dispatch.
+
+- OfficeSelection1 guarded catalog and one-shot choice proposal complete
+  in offline RTL/C chain. Next native dialog rendering with choice
+  authority, fresh proposal-to-grant binding and native dispatch.

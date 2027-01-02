@@ -5473,3 +5473,8 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   and an exact-ROM-pinned C client. Real complete-ROM input, independent
   retired witness, asynchronous relative window and C exercised offline;
   file selection/admission and physical qualification remain open.
+
+- OfficeSelection1: guarded immutable file catalog and one-shot trusted
+  choice proposal with explicit overwrite confirmation. Full-ROM keyboard
+  through AOI1/C and actual disposable image tested in three profiles.
+  No actual file operation, native dialog or target hardware test.

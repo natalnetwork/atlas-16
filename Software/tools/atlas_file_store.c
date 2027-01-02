@@ -329,6 +329,15 @@ static uint16_t admit(void *ctx,const atlas_fwr_receipt *prior,atlas_fwr_catalog
     }
     free_snapshot(&old);close(lock);return code;
 }
+uint16_t atlas_store_catalog(atlas_store *s,const atlas_fwr_receipt *prior,atlas_fwr_catalog *c){
+    if(!c)return FWR_INVALID_REQUEST;
+    memset(c,0,sizeof *c);
+    if(!s||!prior||!good_receipt(prior))return FWR_INVALID_REQUEST;
+    if(!s->guard)return FWR_ACCESS;
+    uint16_t code=admit(s,prior,c);
+    if(code!=FWR_OK)memset(c,0,sizeof *c);
+    return code;
+}
 static int inspect(void *ctx,atlas_fwr_result *r){
     atlas_store *s=ctx;result_blank(r);txn t={.s=s,.r=r,.phase=FWR_PHASE_LOCK};int lock=lock_store(&t,false);
     if(lock<0)return 0;

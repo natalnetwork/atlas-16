@@ -9641,3 +9641,12 @@ from AOW3; no board test.
   end-to-end real input/ROM/retired scope/window/C tests: 3 x 106,641
   checks. No file access; protected app RAM unchanged. Independent app
   identity and generation are fixtures; no hardware test.
+
+### OfficeSelection1
+43 guarded catalog/selection checks (empty/full 256 entries, stale mount
+and generation, blocked read, wrong name, overwrite, cancellation and
+replay). Existing native store 12 tests and parser 6 valid/102 rejected
+pass. Real complete ROM + keyboard + retired source + independent
+AOI1/window/C + guarded AtlasFS catalog + trusted choice: all three
+profiles 107,057 checks each, 321,171 total; immutable on-disk image.
+The human-choice/admission sources are explicitly test fixtures.
