@@ -5317,3 +5317,8 @@ kit, pure bounded CSV and ADB1 exchange model, filtered host
 join and actual C regular-file journal store tested. Not a
 general database or guest save API; GUI/RTL and board limitations
 documented separately.
+
+BASIC App 0.12: opt-in fast and compact decimal formatters.
+Fast paired native application fixtures reduce retired steps;
+compact saves 86 ATX3 instructions per Sheet/DB at increased
+runtime cost. Default and prior kits preserved; no hardware change.

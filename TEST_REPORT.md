@@ -9351,3 +9351,17 @@ TEXT/GUI mouse and join results. 1,000 model roundtrips and
 independent filtered joins; 3 file commits through real C
 journal fixture, prior retained, invalid foreign key refused.
 No guest save/open, general SQL, ODB, physical or DOM claim.
+
+BASIC App 0.12 formatter modes: 180 native compact-vs-default
+events, aggregate image 42,840 -> 32,520 bytes / 16,980,025 ->
+20,352,237 native instructions. 84 fast-vs-default events,
+19,992 -> 19,656 bytes / 5,719,995 -> 5,355,898 instructions.
+Actual application pairs retain frame/user state; Sheet
+10,696,907 -> 10,216,509 fast; DB 1,528,890 -> 1,472,304
+fast. Compact 3,744 bytes from 4,088, fast 4,064 bytes.
+All three formatters roll back insufficient STR$ destination.
+Six executing weakened variants rejected. Old kit/default
+byte preservation and 23 batch tests pass.
+Independent four-state CPU RTL: compact/default 12 images/36
+events/6,780,278 retires; fast/default 12 images/36 events/
+5,989,352 retires including loader/trampolines.

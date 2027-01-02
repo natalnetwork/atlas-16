@@ -46,9 +46,14 @@ def valid_name(token):
     return name
 
 class AppProgram(AtlasProgram):
-    def __init__(self,*,compact_bounds=False):
+    def __init__(self,*,compact_bounds=False,compact_formatter=False,fast_formatter=False):
         super().__init__()
         if type(compact_bounds) is not bool:raise BasicError("compact_bounds must be boolean")
+        if type(compact_formatter) is not bool:raise BasicError("compact_formatter must be boolean")
+        if type(fast_formatter) is not bool:raise BasicError("fast_formatter must be boolean")
+        if compact_formatter and fast_formatter:raise BasicError("formatter modes are mutually exclusive")
+        self.compact_formatter=compact_formatter
+        self.fast_formatter=fast_formatter
         self.compact_bounds=compact_bounds;self.range_faults=[]
         self.calls=[]
         self.div_calls=[]
@@ -295,19 +300,64 @@ class AppProgram(AtlasProgram):
         self.push(0);self.push(45);self.mstore();self.push(1);self.store(length)
         self.push(0);self.load(residue);self.sub();self.store(residue)
         self.patch(unsigned);self.patch(positive)
-        for power in (10000,1000,100,10,1):
-            self.push(0);self.store(digit)
+        if self.compact_formatter:
+            # Signed-mode local 59 is no longer needed after sign handling.
+            # Reuse it for the five exact decimal powers. No extra heap,
+            # locals, opcodes or native RAM access.
+            power=59
+            # Bias magnitude and powers once: signed comparison then
+            # orders unsigned residues directly. Subtraction is safe
+            # because the compare established residue >= actual power.
+            self.load(residue);self.push(0x8000);self.xor();self.store(residue)
+            self.push(10000^0x8000);self.store(power)
+            outer=self.position();self.push(0);self.store(digit)
             loop=self.position()
-            self.load(residue);self.push(0x8000);self.xor()
-            self.push(power^0x8000);self.compare(">=");done=self.jump_if_zero()
-            self.load(residue);self.push(power);self.sub();self.store(residue)
+            self.load(residue);self.load(power);self.compare(">=")
+            done=self.jump_if_zero()
+            self.load(residue);self.load(power);self.push(0x8000);self.xor();self.sub();self.store(residue)
             self.load(digit);self.push(1);self.add();self.store(digit);self.jump(loop)
-            self.patch(done);skip=None
-            if power!=1:
-                self.load(started);self.load(digit);self.bit_or();skip=self.jump_if_zero()
-            append_digit()
-            self.push(1);self.store(started)
-            if skip is not None:self.patch(skip)
+            self.patch(done)
+            # Units always append, including zero. Its short final
+            # path avoids doing the unit-power comparison twice per digit.
+            self.load(power);self.push(1^0x8000);self.compare("==")
+            more=self.jump_if_zero();append_digit();finished=self.jump();self.patch(more)
+            self.load(started);self.load(digit);self.bit_or();skip=self.jump_if_zero()
+            append_digit();self.push(1);self.store(started);self.patch(skip)
+            # Private local 59 contains exactly one of the five powers
+            # by induction: the initial constant and only these four
+            # transitions assign it. Split the remaining transitions
+            # in a balanced tree rather than a sequential walk.
+            self.load(power);self.push(1000^0x8000);self.compare(">=")
+            low=self.jump_if_zero()
+            self.load(power);self.push(10000^0x8000);self.compare("==")
+            high_second=self.jump_if_zero();self.push(1000^0x8000);high_join=self.jump()
+            self.patch(high_second);self.push(100^0x8000);both_join=self.jump()
+            self.patch(low)
+            self.load(power);self.push(100^0x8000);self.compare("==")
+            low_second=self.jump_if_zero();self.push(10^0x8000);low_join=self.jump()
+            self.patch(low_second);self.push(1^0x8000)
+            self.patch(high_join);self.patch(both_join);self.patch(low_join)
+            self.store(power);self.jump(outer);self.patch(finished)
+        else:
+            if self.fast_formatter:
+                # Bias once: exact monotonic unsigned order under signed
+                # comparison. A successful compare proves that subtracting
+                # the positive power leaves the biased magnitude in range.
+                self.load(residue);self.push(0x8000);self.xor();self.store(residue)
+            for power in (10000,1000,100,10,1):
+                self.push(0);self.store(digit)
+                loop=self.position()
+                self.load(residue)
+                if not self.fast_formatter:self.push(0x8000);self.xor()
+                self.push(power^0x8000);self.compare(">=");done=self.jump_if_zero()
+                self.load(residue);self.push(power);self.sub();self.store(residue)
+                self.load(digit);self.push(1);self.add();self.store(digit);self.jump(loop)
+                self.patch(done);skip=None
+                if power!=1:
+                    self.load(started);self.load(digit);self.bit_or();skip=self.jump_if_zero()
+                append_digit()
+                self.push(1);self.store(started)
+                if skip is not None:self.patch(skip)
         self.push(0);self.load(length)
         for _,ident,ret in self.calls:
             self.load(58);self.push(ident);self.compare("==");skip=self.jump_if_zero()
@@ -588,7 +638,7 @@ class Line(_Line):
             self.require("symbol","=");self.expression();self.end();self.p.store(self.variables[name])
         else:raise BasicError("DIM declaration required")
 
-def compile_app(source,*,budget=32767,compact_bounds=False):
+def compile_app(source,*,budget=32767,compact_bounds=False,compact_formatter=False,fast_formatter=False):
     if type(budget) is not int or not 1<=budget<=32767:raise BasicError("budget 1..32767 required")
     if not isinstance(source,str) or len(source)>16384 or any(not(c in "\t\r\n" or 32<=ord(c)<=126) for c in source):
         raise BasicError("source must be ASCII text, at most 16384 bytes")
@@ -604,7 +654,7 @@ def compile_app(source,*,budget=32767,compact_bounds=False):
     if not rows or len(rows[0][1])!=2 or rows[0][1][0]!=("name","APP") or rows[0][1][1][1] not in PROFILES:
         raise BasicError("first statement must be APP TEXT, GUI or BOTH")
     flags=PROFILES[rows[0][1][1][1]]
-    p=AppProgram(compact_bounds=compact_bounds);scalars={};arrays={};strings={};buffers={};sections={}
+    p=AppProgram(compact_bounds=compact_bounds,compact_formatter=compact_formatter,fast_formatter=fast_formatter);scalars={};arrays={};strings={};buffers={};sections={}
     has_step=any(("name","STEP") in tokens for _,tokens in rows)
     mem=10 if has_step else 6 # formatter (0..5), optional per-loop step (6..9)
     i=1

@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'Software/tools'),str(ROOT/'Software/sdk')]
 from atlasfs import parse_image,update_copy
-from atlas_basic_app import compile_app
+from atlas_basic_app_011 import compile_app
 from package_atlas_basic_compiler07 import KIT as BASE,sha,require
 BASE_SHA='b3318ed93a602ac3482524acf10f22dc584da7596dee2f9a3b5bcd8fdb8c6a89'
 KIT='Atlas-Sheet-0.1-Testkit/'
@@ -64,8 +64,8 @@ def package(base,out):
  files['Atlas16-Sheet-Test.html']=html.replace(base64.b64encode(old),base64.b64encode(disk),1)
  files['BASICCC.IMG']=disk;files['START-HIER.txt']=START.encode()
  files['examples/SHEET.BAS']=source;files['examples/SHEET.ATX']=raw
- for n in ('atlas_basic.py','atlas_basic_app.py'):
-  files['sdk/'+n]=(ROOT/'Software/sdk'/n).read_bytes()
+ for n,frozen in (('atlas_basic.py','atlas_basic_08.py'),('atlas_basic_app.py','atlas_basic_app_011.py')):
+  files['sdk/'+n]=(ROOT/'Software/sdk'/frozen).read_bytes()
  files['SHA256SUMS.txt']=''.join(f'{sha(b)}  {n}\n' for n,b in sorted(files.items())).encode()
  with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
   for n,b in sorted(files.items()):
