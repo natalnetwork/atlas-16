@@ -9388,3 +9388,15 @@ even malformed input, immutable captures and ticket/busy
 handling; codec/append/alloc/seal failure injection on host
 and ARM QEMU, four compiling admission/cleanup mutants
 rejected. Existing 16,450 capture checks/4 MiB and FWR pass.
+
+OfficeStateN1: 6,180 actual native loader/identity cases across
+three pinned profiles (all single low-bit word mutations,
+selected high bits, split/tail/wrong code/revoke). Two compiling
+identity reduction mutants caught. Exact projection RTL
+50 unmodified event retirements, 13 captures/6,656 checked words,
+seven compiling projection weakenings rejected; coherent owner/
+bank/version and code drift, busy and backend read fault.
+Actual RTL dump -> typed C capture -> durable file x86/ARM
+fixture, exact 33 response frames and original generation
+retained. No production gate or board timing claim; per-app
+proof too large for available overlay budget.

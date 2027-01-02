@@ -35,7 +35,7 @@ def samples():
         state=struct.pack('<'+'H'*len(words),*words)
         yield name,image,state,encode(decode(image,words)),kind
 
-def main():
+def main(sample_factory=samples,owner=1):
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);lib=d/'store.so';src=ROOT/'Software/tools'
         build(lib,flags=(str(src/'atlas_document_capture.c'),str(src/'atlas_app_state_codec.c'),os.environ.get('ATLAS_APP_STATE_CAPTURE_SOURCE',str(src/'atlas_app_state_capture.c'))))
@@ -51,7 +51,8 @@ def main():
             return l.atlas_app_state_capture_seal(h,C.byref(g),C.byref(r),image,len(image),state,len(state))
         with J(l,jr,NEW) as j,Store(l,d/'store') as store,Client(l,j,store) as client:
             receipt=prior.receipt
-            for lease,(name,img,state,payload,kind) in enumerate(samples(),1):
+            client.g.owner=owner
+            for lease,(name,img,state,payload,kind) in enumerate(sample_factory(),1):
                 assert client.bind(receipt,lease)=='OK';g=client.g;r=rcp(receipt);h=open_capture(g,r)
                 try:
                     wrong=img[:-1]+bytes([img[-1]^1])

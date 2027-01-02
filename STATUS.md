@@ -5339,3 +5339,11 @@ owner/generation-bound immutable capture and durable C file
 fixture. Actual native source model, exact three saved files,
 sticky authority and fault behavior tested, host/ARM fault
 fixtures. No new native RAM or device authorization.
+
+OfficeStateN1: exact native isolated split-code identity covers
+Sheet/DB1/DB2; read-only committed projection excludes locals/
+scratch and binds owner/bank/version. Actual 13 CPU/bridge RTL
+projections feed typed C capture and real durable file fixtures;
+x86/ARM exact 33 response frames. Per-app proof ROM too large
+for existing overlays; production save/open, authorized transport
+and actual board remain open.
