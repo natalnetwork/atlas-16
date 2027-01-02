@@ -5328,3 +5328,8 @@ same data model and exact 4,096-byte ATX3 limit. CPU RTL,
 banked RTL and exact offline package tested, graphical error
 visible. The 0.1 image and all 95 disk entries preserved.
 Guest persistence and physical testing still open.
+
+AppStateC1: portable C typed conversion of committed Sheet/DB
+snapshots to ASH1/ADB1, independently checked on x86 and ARM
+Cortex-A9 QEMU. Exact layout/hash/semantic admission; no RAM
+capture, media or guest file authority.

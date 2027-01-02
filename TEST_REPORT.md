@@ -9373,3 +9373,10 @@ query 46 events/5,513,502. Independent four-state 108 events/
 JS package 14,118,869 CPU steps, NO MATCH and joined values
 visible on actual committed front surface, disk unchanged.
 DB2 snapshot and DB1 regression CSV model verified.
+
+AppStateC1: host and ARMv7 Cortex-A9 QEMU actual C results
+identical to Python oracle in 2,391 native/synthetic state
+cases (921 valid canonical outputs, 1,470 refused; zero output
+on errors). Six compiling C weakening variants rejected:
+executable, literal pool, formula status/cache, missing
+parent and absent-child preservation. No actual HPS I/O.
