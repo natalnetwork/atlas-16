@@ -115,3 +115,9 @@ all twelve compiling mutations were rejected. The profile is
 R12-LW-CONTROL-FIXTURE-NOT-FOR-BOOT. The fixture challenge is
 not a physical operator receipt. No SD image, hardware boot,
 bridge transition or payload transaction was performed.
+
+The subsequent regular-file packaging check passed: 70,254,592-byte
+fixture, SHA-256 `c5332078a4154f0d42b8ea2463dcce04c79c201c1795f443c28c62626f406648`.
+Four identical SPL copies, exact kernel/DTB FAT readback, fsck
+exit 0, six image-structure and all metadata mutations refused.
+Filename requires NOT-FOR-BOOT; no media accessed.
