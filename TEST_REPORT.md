@@ -9461,3 +9461,17 @@ Actual ordinary START/KEY cycle counts unchanged; MODE +6
 retirements. Three compiling restore mutants rejected. Isolated
 172-word entry/profile + six-word MODE guard; no production
 allocation or user-facing OPEN operation.
+
+OfficeRoundTripN1: 27 actual native CPU/bridge/window import
+events; 6 same-mode restores followed by 6 complete native
+committed-bank streams / 54 chunks byte exact. Two directions
+of stage mutual exclusion tested, two compiling mutants refused.
+6 invalid restore requests and 3 actual inactive state write
+faults fail closed, ordinary START/KEY +4 and MODE +10
+retirements versus original. Actual final three streams feed
+durable x86/ARM C fixture, 33 exact replies, same image SHA
+e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
+One unpadded ROM SHA
+82a77352527d6a0c244c0c458668988bb2eb807c4caacc42bd39e7d50df54709.
+3,989 isolated linked words, office span 1,641. No production
+RAM/ROM allocation, actual UI command or physical I/O.

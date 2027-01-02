@@ -5391,3 +5391,11 @@ on real CPU/bridge RTL. Six successful imports, six rejected
 bad candidates, three actual inactive-write faults; ordinary
 START/KEY retires unchanged, MODE +6. No production OPEN UI,
 file receipt link or physical transport.
+
+OfficeRoundTripN1: one shared isolated native ROM for actual
+typed OPEN -> visible TEXT/GUI state/frame -> freeze/SAVE
+round-trip. Six successful restores and six complete streams,
+54 actual CPU chunks, 33 matching durable host/ARM responses.
+Both opposing staging ownership attempts rejected. Shared
+office span 1,641 words. Production command/UI, protected
+transport and staging allocation/physical board remain open.

@@ -233,3 +233,43 @@ receipt, freeze competing capture/staging, pin identity and
 privileged sender; the isolated local addresses overlap other
 integrated features. No production native command/UI/physical
 qualification or hardware changes.
+
+## OfficeRoundTripN1 unified isolated native SAVE/OPEN
+The shared loader-profile sender and a shared typed restore routine
+now coexist in one isolated linked ROM, byte-identical across
+all three pinned Office applications. Restore chooses lengths from
+the load-time shape (fixed literal branches), not a caller address.
+A staged import marker blocks freeze; a live freeze/pending sender
+blocks import before any staging write. The shared candidate stage
+has a fixed 149-word scrub extent. No simultaneous ownership is
+claimed outside the isolated fixture.
+
+Actual C-decoded file candidates are loaded using the real native
+inactive state/frame commit, with same-mode TEXT and GUI redraw.
+Each successful restore is then immediately frozen and serialized
+by the real shared native sender from the committed state bank.
+Both directions of overlap are deliberately attempted and denied.
+The 54 actual CPU-written chunks (two complete streams per profile)
+match the original executable and canonical decoded state exactly.
+The three final actual round-trip streams flow back through the C
+durable file fixture: 33 exact x86/ARM wire replies and matching
+final file image. All earlier invalid restore and actual delayed
+inactive-write fault cases still fail closed. Two compiling mutual
+exclusion mutants caught. Ordinary START/KEY overhead +4 retired
+instructions, ordinary MODE +10 versus original native fixture.
+
+One shared unpadded ROM SHA256
+82a77352527d6a0c244c0c458668988bb2eb807c4caacc42bd39e7d50df54709.
+Total isolated linked fixture 3,989 words, shared office routine
+span 1,641 words (including 256-word import). Exact earlier protected
+GUI page 5 arithmetic spare 1,991 words: 350 words margin before
+actual overlay gate/relocation (not a linked production placement).
+Loader classification and entry hooks are additional existing
+page changes. No physical ROM change or new bank allocated.
+
+**Release integration still open:** the fixture provides file state
+and committed owner/version. Production UI SAVE/OPEN, authenticated
+file receipt and private transport, integrated dispatcher/IRQ/other
+writers and an actual conflict-free staging lifetime/reservation
+must still be proven. The isolated addresses overlap other OS
+features. No actual media, MMIO or FPGA access.
