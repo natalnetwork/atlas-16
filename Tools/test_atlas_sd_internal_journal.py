@@ -11,7 +11,7 @@ def main():
   assert hashlib.sha256(path.read_bytes()).hexdigest()==digest,path
  env=dict(os.environ,PATH=str(c/'usr/bin')+':'+os.environ['PATH'],LD_LIBRARY_PATH=str(c/'usr/lib/x86_64-linux-gnu'))
  base=ROOT/'Software/tools';src=base/'atlas_sd_internal_journal.c'
- args=['-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),str(ROOT/'Tools/atlas_sd_internal_journal_fixture.c'),'-Wl,--wrap=ioctl','-Wl,--wrap=__ioctl_time64']
+ args=['-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),'-I'+str(ROOT/'Software/boot'),str(ROOT/'Software/boot/atlas_sd_boot_receipt.c'),str(ROOT/'Tools/atlas_sd_internal_journal_fixture.c'),'-Wl,--wrap=ioctl','-Wl,--wrap=__ioctl_time64']
  arm=['-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','--sysroot='+str(c)]
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);out=[]
@@ -29,7 +29,8 @@ def main():
    ('mount scope guard','atlas_internal_journal_scope_check(s->journal)!=AVI_INTENT_OK||','0||'),
    ('unknown status refusal','if(rc<AVI_INTENT_OK||rc>AVI_INTENT_NOT_FOUND)return failed(out,AVI_INTENT_CORRUPT);','if(0)return failed(out,AVI_INTENT_CORRUPT);'),
    ('invalid profile refusal','(result.profile!=AVI_PROFILE_CREATE&&result.profile!=AVI_PROFILE_REPLACE)||','0||'),
-   ('card CID guard','(s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid))','0')):
+   ('card CID guard','(s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid))','0'),
+   ('receipt capacity pin','(s->required_bytes&&a!=s->required_bytes)||','0||')):
    assert original.count(old)==(2 if label=='card CID guard' else 1),label
    mutant=d/'mutant.c';mutant.write_text(original.replace(old,new));exe=d/'mutant'
    subprocess.run(['gcc',*args,str(mutant),'-o',str(exe)],check=True,env=env)

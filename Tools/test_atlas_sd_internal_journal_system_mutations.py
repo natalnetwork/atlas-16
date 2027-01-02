@@ -12,6 +12,7 @@ def main(argv):
  ]
  if '--card' in argv:
   variants.append(('ignore CID scope','(s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid))','0','mmcblk0','OPEN_SCOPE(b,db,sb,id,&scope)!=AVI_INTENT_OK'))
+  variants.append(('ignore receipt capacity','(s->required_bytes&&a!=s->required_bytes)||','0||','mmcblk0','atlas_sd_internal_journal_open_receipt(a,da,sa,receipt,sizeof receipt,nonce,kernel,dtb,id,&scope)!=AVI_INTENT_OK'))
  with tempfile.TemporaryDirectory() as td:
   for i,(name,old,new,marker,failed) in enumerate(variants):
    assert original.count(old)==(2 if name=='ignore CID scope' else 1),name

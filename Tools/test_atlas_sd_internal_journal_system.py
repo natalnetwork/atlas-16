@@ -44,10 +44,10 @@ def main():
     arm_lib=cross/'usr/arm-linux-gnueabihf/lib';ssl_lib=ss/'usr/lib/arm-linux-gnueabihf'
     env=dict(os.environ,PATH=str(cross/'usr/bin')+':'+os.environ['PATH'],LD_LIBRARY_PATH=str(cross/'usr/lib/x86_64-linux-gnu'))
     base=ROOT/'Software/tools'
-    sources=[ROOT/'Tools/atlas_sd_internal_journal_system_fixture.c',a.scope_source.resolve(),*[base/n for n in ('atlas_sd_boot_card.c','atlas_sd_layout_live.c','atlas_sd_layout.c','atlas_vfat_device_scope.c','atlas_internal_journal_scope.c','atlas_vfat_retained_status.c','atlas_vfat_intent.c','atlas_file_mount_witness.c','atlas_vfat_mount.c','atlas_vfat_exchange.c','atlas_vfat_release.c')]]
+    sources=[ROOT/'Tools/atlas_sd_internal_journal_system_fixture.c',ROOT/'Software/boot/atlas_sd_boot_receipt.c',a.scope_source.resolve(),*[base/n for n in ('atlas_sd_boot_card.c','atlas_sd_layout_live.c','atlas_sd_layout.c','atlas_vfat_device_scope.c','atlas_internal_journal_scope.c','atlas_vfat_retained_status.c','atlas_vfat_intent.c','atlas_file_mount_witness.c','atlas_vfat_mount.c','atlas_vfat_exchange.c','atlas_vfat_release.c')]]
     with tempfile.TemporaryDirectory(prefix='atlas-sd-internal-vm-') as td:
         d=Path(td);init=d/'init';ramfs=d/'initramfs.cpio';vol=d/'p3.img'
-        subprocess.run([str(cross/'usr/bin/arm-linux-gnueabihf-gcc-14'),'-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),'-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','-DATLAS_CARD_FIXTURE='+str(int(a.card)),'--sysroot='+str(cross),'-I'+str(ss/'usr/include'),'-I'+str(ss/'usr/include/arm-linux-gnueabihf'),'-L'+str(ssl_lib),'-Wl,-rpath-link,'+str(ssl_lib),*map(str,sources),'-lcrypto','-o',str(init)],env=env,check=True)
+        subprocess.run([str(cross/'usr/bin/arm-linux-gnueabihf-gcc-14'),'-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),'-I'+str(ROOT/'Software/boot'),'-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','-DATLAS_CARD_FIXTURE='+str(int(a.card)),'--sysroot='+str(cross),'-I'+str(ss/'usr/include'),'-I'+str(ss/'usr/include/arm-linux-gnueabihf'),'-L'+str(ssl_lib),'-Wl,-rpath-link,'+str(ssl_lib),*map(str,sources),'-lcrypto','-o',str(init)],env=env,check=True)
         cpio=bytearray();ino=0
         def add(name,mode,data=b'',major=0,minor=0):
             nonlocal ino

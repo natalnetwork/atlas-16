@@ -117,3 +117,32 @@ digest above. Both exact boot prefixes restored, no p4 contents.
 Three compiling mutations fail in the actual card VM (ongoing
 layout, internal scope, CID scope). No physical target card
 or bootloader receipt was accessed or authorized.
+
+## Receipt-bound read-only composition
+
+A separate opt-in `atlas_sd_internal_journal_open_receipt` validates
+the portable ASBR wire from `atlas_sd_boot_receipt_v1.md` against
+an independently supplied current challenge and exact kernel/DTB
+pins. It binds the resulting observed CID and sector count to
+the read-only descriptor and separately supplied parent identity,
+disk sequence and mount ID. Receipt capacity in bytes must match
+the actual double-observed capacity at admission and every
+subsequent joint scope/status observation. An invalid receipt or
+wrong capacity is refused before opening the journal scope.
+No authority is inferred from the receipt itself: actual trusted
+boot provenance must be established separately by a qualified
+target boot path before use. Generic and CID-only fixtures remain
+available independently.
+
+In addition to the prior state, source and CID fault tests, the
+host oracle verifies valid synthetic receipt, invalid challenge,
+changed receipt CID, capacity mismatch before scope opening and
+sticky capacity loss. Ten compiling host weakenings rejected,
+including removal of the receipt capacity pin. The actual generic
+MMCI card VM binds a synthetic receipt (not a U-Boot-produced
+receipt) and verifies the wrong challenge and observed capacity
+are refused. The existing full mounted ext4 status, MBR mutation,
+permission loss and independent readback succeed. Four actual
+card-VM mutations fail, including ignoring receipt capacity.
+The original generic virtual disk regression passes. No target
+boot origin, media permission or physical test.

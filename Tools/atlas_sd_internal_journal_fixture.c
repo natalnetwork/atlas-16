@@ -1,6 +1,7 @@
 /* Host fault oracle with synthetic independent observations; no block device. */
 #define _GNU_SOURCE
 #include "atlas_sd_internal_journal.h"
+#include "atlas_sd_boot_receipt.h"
 #include "atlas_sd_layout_live.h"
 #include "atlas_internal_journal_scope.h"
 #include "atlas_vfat_intent.h"
@@ -112,6 +113,15 @@ int main(void){
     unsigned before=cid_checks;assert(atlas_sd_internal_journal_status(s,&r)==AVI_INTENT_OK&&r.profile==AVI_PROFILE_CREATE&&cid_checks>=before+8);
     fail_cid=cid_checks+2;lost_status(s);before=statuses;fail_cid=0;lost_status(s);assert(statuses==before);
     atlas_sd_internal_journal_close(s);assert(opens==closes);
+    reset();uint8_t receipt[ASBR_WIRE_BYTES],nonce[16]={1},kernel[32]={2},dtb[32]={3};
+    struct asbr_observation obs={0,1,512,1,capacity/512,{0x01020304,0x05060708,0x090a0b0c,0x0d0e0f10}};
+    struct asbr_state wirestate={0};for(unsigned i=0;i<4;i++)assert(asbr_observe(&wirestate,i,&obs));
+    assert(asbr_make(&wirestate,receipt,sizeof receipt,nonce,kernel,dtb,ASBR_REQUIRED));
+    assert(atlas_sd_internal_journal_open_receipt(fd,disk,7,receipt,sizeof receipt,nonce,kernel,dtb,23,&s)==AVI_INTENT_OK&&s);
+    capacity+=512;lost_status(s);atlas_sd_internal_journal_close(s);assert(opens==closes);
+    reset();nonce[0]^=1;assert(atlas_sd_internal_journal_open_receipt(fd,disk,7,receipt,sizeof receipt,nonce,kernel,dtb,23,&s)!=AVI_INTENT_OK&&!s&&!opens);nonce[0]^=1;
+    capacity+=512;assert(atlas_sd_internal_journal_open_receipt(fd,disk,7,receipt,sizeof receipt,nonce,kernel,dtb,23,&s)!=AVI_INTENT_OK&&!s&&!opens);
+    reset();receipt[32]^=1;assert(atlas_sd_internal_journal_open_receipt(fd,disk,7,receipt,sizeof receipt,nonce,kernel,dtb,23,&s)!=AVI_INTENT_OK&&!s&&!opens);
     reset();s=fresh(fd);assert(!close(fd));assert(atlas_sd_internal_journal_check(s)==AVI_INTENT_OK);
     atlas_sd_internal_journal_close(s);assert(opens==closes);assert(!close(f));
     puts("PASS composite SD journal host oracle: capacity, parent, partitions, pre/post/status loss and owned duplicate; no access grant");

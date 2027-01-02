@@ -5278,3 +5278,10 @@ challenge/image pins and one-shot wire. Portable ARM/x86 tests
 and freestanding object pass. Actual U-Boot descriptor binding,
 same-boot provenance and separate target qualification remain
 open; frozen R12 unchanged.
+
+DOS2aj3n: optional future boot receipt joined with actual
+SD/card layout/internal journal scope, independently pinned
+challenge and payload hashes plus observed capacity checked.
+Host oracle and real generic ARM SDHC p3 VM support synthetic
+receipt; wrong challenge/capacity rejected. No real receipt
+provenance or physical activation.

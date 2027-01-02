@@ -2,6 +2,7 @@
  * virtual disks are attached by the test runner. No target or host media. */
 #define _GNU_SOURCE
 #include "atlas_sd_internal_journal.h"
+#include "atlas_sd_boot_receipt.h"
 #include "atlas_vfat_intent.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -94,6 +95,17 @@ int main(void){
     NEED(atlas_sd_internal_journal_open_card(a,da,sa,wrongcid,id,&scope)!=AVI_INTENT_OK&&!scope);
 #endif
     NEED(OPEN_SCOPE(a,da,sa,id,&scope)==AVI_INTENT_OK&&scope);
+#if ATLAS_CARD_FIXTURE
+    atlas_sd_internal_journal_close(scope);scope=NULL;
+    uint8_t receipt[ASBR_WIRE_BYTES],nonce[16]={1},kernel[32]={2},dtb[32]={3};
+    struct asbr_observation ob={0,1,512,1,16*UINT64_C(1024)*1024*1024/512,{0xaa585951,0x454d5521,0x01deadbe,0xef006218}};
+    struct asbr_state bs={0};for(unsigned i=0;i<4;i++)NEED(asbr_observe(&bs,i,&ob));
+    NEED(asbr_make(&bs,receipt,sizeof receipt,nonce,kernel,dtb,ASBR_REQUIRED));
+    nonce[0]^=1;NEED(atlas_sd_internal_journal_open_receipt(a,da,sa,receipt,sizeof receipt,nonce,kernel,dtb,id,&scope)!=AVI_INTENT_OK&&!scope);nonce[0]^=1;
+    receipt[54]^=1;NEED(atlas_sd_internal_journal_open_receipt(a,da,sa,receipt,sizeof receipt,nonce,kernel,dtb,id,&scope)!=AVI_INTENT_OK&&!scope);receipt[54]^=1;
+    NEED(atlas_sd_internal_journal_open_receipt(a,da,sa,receipt,sizeof receipt,nonce,kernel,dtb,id,&scope)==AVI_INTENT_OK&&scope);
+    puts("PASS actual SD scope bound to synthetic receipt; wrong challenge and capacity refused");
+#endif
     NEED(!close(a));status(scope,AVI_INTENT_NOT_FOUND,0);
 #if ATLAS_CARD_FIXTURE
     puts("PASS actual SD CID enforced with intended p3 and wrong CID/non-MMC mount refused");

@@ -12,6 +12,11 @@ int atlas_sd_internal_journal_open(int,struct atlas_sd_device,uint64_t,uint64_t,
  * obtained by trusted boot provisioner; never inferred here. CID
  * consistency is not boot authority or authentication. */
 int atlas_sd_internal_journal_open_card(int,struct atlas_sd_device,uint64_t,const uint8_t[16],uint64_t,atlas_sd_internal_journal **);
+/* Source-only receipt composition requires an independently proven boot
+ * provenance in addition to these consistency checks. Receipt is not
+ * authentication, a mount grant or physical approval. */
+int atlas_sd_internal_journal_open_receipt(int,struct atlas_sd_device,uint64_t,
+    const uint8_t *,size_t,const uint8_t[16],const uint8_t[32],const uint8_t[32],uint64_t,atlas_sd_internal_journal **);
 int atlas_sd_internal_journal_check(atlas_sd_internal_journal *);
 int atlas_sd_internal_journal_status(atlas_sd_internal_journal *,struct atlas_vfat_retained_status *);
 void atlas_sd_internal_journal_close(atlas_sd_internal_journal *);

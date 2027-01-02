@@ -9292,3 +9292,11 @@ x86/A9 SHA af3f7f451db8296c6945d7005b1a7cf700b343b91d5d502c59fb5449ea47eea9,
 eight compiling mutants refused, freestanding Cortex-A9 object
 with no unresolved symbols. No actual firmware integration or
 permission.
+
+DOS2aj3n receipt composition: prior exact x86/A9 host oracle with
+receipt mismatch/size/drift cases, 10 compiling mutants refused.
+Actual generic ARM SDHC synthetic receipt + ext4 p3 status, wrong
+challenge and capacity denied; both virtual boot prefixes restored
+and p3 ext4 clean, exactly one retained record. Four actual VM
+weakening mutants rejected; generic 128GB-class regression passes.
+No actual bootloader receipt, hardware or media authority.
