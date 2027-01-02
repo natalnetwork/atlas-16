@@ -20,7 +20,7 @@ def cases():
         ('EXIT 65535 + 2 - 3',65534,b''),
         ('',0,b''),
         ('PRINT "'+'A'*255+'"\nEXIT 42',42,b'A'*255+b'\n'),
-    ]+multiplication_cases()+division_cases()
+    ]+multiplication_cases()+division_cases()+for_cases()
 
 def multiplication_cases():
     return [
@@ -48,6 +48,28 @@ def division_cases():
 def division_fault_cases():
     return [((ROOT/'Software/sdk'/name).read_text()) for name in ('DIVZERO.BAS','MODERR.BAS')]+[
         'A=0\nPRINT "Withheld"\nEXIT 5+3 MOD A','EXIT (1+2)*(4/(5-5))']
+
+def for_cases():
+    return [
+        ('FOR A=1 TO 3\nPRINT A\nNEXT A\nEXIT A',3,b'1\n2\n3\n'),
+        ('FOR A=4 TO 2\nPRINT A\nNEXT A\nEXIT A',4,b''),
+        ('FOR A=2 TO 4 STEP -1\nPRINT A\nNEXT A\nEXIT A',2,b''),
+        ('FOR A=32766 TO 32767 STEP 2\nPRINT A\nNEXT A\nEXIT A',32766,b'32766\n'),
+        ('FOR A=-32767 TO -32768 STEP -2\nPRINT A\nNEXT A\nEXIT A',32769,b'-32767\n'),
+        ('FOR A=32767 TO 32767\nPRINT A\nNEXT A\nEXIT A',32767,b'32767\n'),
+        ('FOR A=0 TO -32768 STEP -32768\nPRINT A\nNEXT A\nEXIT A',32768,b'0\n-32768\n'),
+        ('FOR A=-32768 TO 32767 STEP 32767\nPRINT A\nNEXT A\nEXIT A',32766,b'-32768\n-1\n32766\n'),
+        ('T=4\nS=2\nFOR A=0 TO T STEP S\nPRINT A\nT=0\nS=1\nNEXT A\nEXIT A',4,b'0\n2\n4\n'),
+        ('FOR A=2 TO A+2 STEP A\nPRINT A\nNEXT A\nEXIT A',4,b'2\n4\n'),
+        ('B=0\nFOR A=1 TO 2\nFOR B=2 TO 0 STEP -2\nPRINT A*10+B\nNEXT B\nNEXT A\nEXIT A',2,b'12\n10\n22\n20\n'),
+        ('I=0\nA=0\nWHILE I<2\nFOR A=I TO I+1\nPRINT A\nNEXT A\nI=I+1\nWEND\nEXIT A',2,b'0\n1\n1\n2\n'),
+        ('FOR A=1 TO 5\nA=7\nNEXT A\nEXIT A',7,b''),
+        ('FOR A=1 TO 5\nPRINT A\nEXIT 7\nNEXT A',7,b'1\n'),
+        ((ROOT/'Software/sdk/FORDEMO.BAS').read_text(),5,b'Atlas BASIC\n1\n3\n5\nDONE\n'),
+    ]
+
+def for_fault_cases():
+    return [(ROOT/'Software/sdk/FORZERO.BAS').read_text(),'S=0\nFOR A=1 TO 2 STEP S\nNEXT A']
 
 class BasicTests(unittest.TestCase):
     def test_examples(self):
@@ -208,6 +230,46 @@ class BasicTests(unittest.TestCase):
                                  ((ROOT/'Software/sdk/MOD.BAS').read_text(),42,b'1\n-1\n1\n4\n6\n')]:
             r=run(compile_source(source),api=True)
             self.assertEqual((r.value,r.output),(value,out),source)
+    def test_for_loop_frozen_step_and_signed_limits(self):
+        cases=for_cases()
+        for source,value,out in cases:
+            r=run(compile_source(source),api=True)
+            self.assertEqual((r.value,r.output),(value,out),source)
+    def test_for_loop_reference_and_nested_capacity(self):
+        import random
+        rng=random.Random(1606)
+        for _ in range(128):
+            a,b=rng.randrange(-8,9),rng.randrange(-8,9)
+            step=rng.choice((-4,-3,-2,-1,1,2,3,4))
+            values=list(range(a,b+(1 if step>0 else -1),step))
+            wanted=values[-1] if values else a
+            source=f'N=0\nFOR A={a} TO {b} STEP {step}\nN=N+1\nNEXT A\nPRINT N\nEXIT A'
+            r=run(compile_source(source),api=True)
+            self.assertEqual((r.value,r.output),(wanted&65535,f'{len(values)}\n'.encode()),source)
+        headers='\n'.join(f'FOR C{i}=1 TO 1' for i in range(4))
+        ends='\n'.join(f'NEXT C{i}' for i in reversed(range(4)))
+        locals_='\n'.join(f'C{i}=0' for i in range(4))
+        self.assertEqual(run(compile_source(locals_+'\n'+headers+'\n'+ends+'\nEXIT C3'),api=True).value,1)
+        with self.assertRaisesRegex(BasicError,'FOR nesting limit'):
+            compile_source(locals_+'\nC4=0\n'+headers+'\nFOR C4=1 TO 1\nNEXT C4\n'+ends)
+        prefix='\n'.join(f'V{i}={i}' for i in range(44))
+        source=prefix+'\nFOR A=1 TO 2 STEP 1\nPRINT A*42/2\nNEXT A\nEXIT V43'
+        r=run(compile_source(source),api=True)
+        self.assertEqual((r.value,r.output),(43,b'21\n42\n'))
+        with self.assertRaisesRegex(BasicError,'local variable capacity'):
+            compile_source(prefix+'\nV44=1\nFOR A=1 TO 2\nNEXT A')
+    def test_for_loop_invalid_and_runtime_zero_are_safe(self):
+        for source in ('FOR A=1 TO 3\nNEXT B','FOR A=1 TO 3\nNEXT','FOR A=1 TO 3\nNEXT A X',
+                       'FOR A=1 TO 3','FOR A=1 TO 3\nWEND','NEXT A',
+                       'FOR A=1TO 3\nNEXT A','FOR A=1 TO3\nNEXT A',
+                       'FOR A=1 TO 3 STEP0\nNEXT A'):
+            with self.assertRaises(BasicError):compile_source(source)
+        with self.assertRaises(ProgramError) as cm:
+            run(compile_source((ROOT/'Software/sdk/FORZERO.BAS').read_text()),api=True)
+        self.assertEqual(cm.exception.code,'ATX_STACK')
+        with self.assertRaises(ProgramError) as cm:
+            run(compile_source('S=0\nFOR A=1 TO 2 STEP S\nNEXT A'),api=True)
+        self.assertEqual(cm.exception.code,'ATX_STACK')
     def test_comments_after_exit_are_inert(self):
         self.assertEqual(run(compile_source('EXIT 7\nREM harmless\n\' another'),api=True).value,7)
     def test_variable_case_and_expression_associativity(self):

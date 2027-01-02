@@ -9180,3 +9180,10 @@ retirements, 19-case division profile 1,676,831 retirements.
 APP MOD parity (97 valid/4 invalid, 198 native events), APP compiler,
 SDK, control flow, numeric print, graphics, Jack passed;
 0.4 paired multiplication ledger byte-identical.
+
+BASIC batch 0.6 PASS: 21 host groups, 128 signed small-range
+reference cases; nested capacity, overflow boundaries, exact
+frozen values, arithmetic/print slot separation and zero-step
+atomic faults. Actual guest/CPU RTL 261 cases, 4,377,375
+retirements; independent 25-case FOR profile 1,062,958 retirements.
+0.5 division profile byte-identical.

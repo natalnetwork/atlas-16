@@ -9,7 +9,7 @@ from test_atlas_program import image
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--basic-cycle-report",type=Path);parser.add_argument("--basic-mul-pair-report",type=Path);parser.add_argument("--basic-div-cycle-report",type=Path);parser.add_argument("--control-flow-only",action="store_true");parser.add_argument("--c-m11-only",action="store_true");parser.add_argument("--c-m11b-only",action="store_true");parser.add_argument("--c-m11c-only",action="store_true");parser.add_argument("--c-m11d-only",action="store_true");parser.add_argument("--c-m11e-only",action="store_true");parser.add_argument("--c-m11f-only",action="store_true");parser.add_argument("--c-m11g-only",action="store_true");parser.add_argument("--c-m11h-only",action="store_true");parser.add_argument("--cycle-report",type=Path);args=parser.parse_args();args.api=args.api or bool(args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report) or args.control_flow_only or args.c_m11_only or args.c_m11b_only or args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only or args.c_m11h_only
+    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--basic-cycle-report",type=Path);parser.add_argument("--basic-mul-pair-report",type=Path);parser.add_argument("--basic-div-cycle-report",type=Path);parser.add_argument("--basic-for-cycle-report",type=Path);parser.add_argument("--control-flow-only",action="store_true");parser.add_argument("--c-m11-only",action="store_true");parser.add_argument("--c-m11b-only",action="store_true");parser.add_argument("--c-m11c-only",action="store_true");parser.add_argument("--c-m11d-only",action="store_true");parser.add_argument("--c-m11e-only",action="store_true");parser.add_argument("--c-m11f-only",action="store_true");parser.add_argument("--c-m11g-only",action="store_true");parser.add_argument("--c-m11h-only",action="store_true");parser.add_argument("--cycle-report",type=Path);args=parser.parse_args();args.api=args.api or bool(args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report or args.basic_for_cycle_report) or args.control_flow_only or args.c_m11_only or args.c_m11b_only or args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only or args.c_m11h_only
     if args.cycle_report and not (args.c_m11f_only or args.c_m11g_only or args.c_m11h_only):parser.error("--cycle-report requires --c-m11f-only, --c-m11g-only or --c-m11h-only")
     profiles=[]
     iverilog=ROOT.parent/"toolchain/iverilog/usr"
@@ -28,12 +28,12 @@ def main():
         (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
         valid=image([(1,7),(0,0)])
         raw_cases=program_cases()
-        if args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report:
-            from test_atlas_basic import multiplication_cases,division_cases,compile_source
+        if args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report or args.basic_for_cycle_report:
+            from test_atlas_basic import multiplication_cases,division_cases,for_cases,compile_source
             raw_cases=[]
-            rows=division_cases() if args.basic_div_cycle_report else multiplication_cases()
+            rows=for_cases() if args.basic_for_cycle_report else division_cases() if args.basic_div_cycle_report else multiplication_cases()
             for source,value,output in rows:
-                for optimized in (False,True) if args.basic_mul_pair_report else (bool(args.basic_div_cycle_report),):
+                for optimized in (False,True) if args.basic_mul_pair_report else (bool(args.basic_div_cycle_report or args.basic_for_cycle_report),):
                     raw=compile_source(source,optimize_mul=optimized);result=run(raw,api=True)
                     assert (result.value,result.output)==(value,output)
                     entry=dict(case=len(raw_cases),source=source,value=value,output=output.decode(),atx_instructions=(len(raw)-16)//4,atx_sha256=hashlib.sha256(raw).hexdigest())
@@ -108,13 +108,13 @@ def main():
         elif args.api:
             from test_atlas_os_api import cases as api_cases,faults
             raw_cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
-            from test_atlas_basic import cases as basic_cases, division_fault_cases, compile_source
+            from test_atlas_basic import cases as basic_cases, division_fault_cases, for_fault_cases, compile_source
             for source,value,output in basic_cases():
                 raw=compile_source(source)
                 result=run(raw,api=True)
                 assert (result.value,result.output)==(value,output)
                 raw_cases.append(raw)
-            raw_cases += [compile_source(source) for source in division_fault_cases()]
+            raw_cases += [compile_source(source) for source in division_fault_cases()+for_fault_cases()]
         cases=[(raw,len(raw),12) for raw in raw_cases]
         cases += [(b"",n,12) for n in (0,15,4097,32768,65535)]
         cases += [(valid,len(valid),s) for s in (0,9,11,13)]
@@ -134,7 +134,7 @@ def main():
                 out.write(" ".join(f"{byte:04x}" for byte in output)+"\n")
         subprocess.run(cc+["-g2005-sv","-s","tb_atx_guest","-o",str(p/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx_guest.sv")],check=True)
         cmd=vm+[str(p/"tb"),f"+rom={p/'rtl-rom.hex'}",f"+fixture={p/'atx.vec'}",f"+return_pc={labels['KEY_POLL']}"]
-        profile_enabled=bool(args.cycle_report or args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report or args.c_m11g_only or args.c_m11h_only)
+        profile_enabled=bool(args.cycle_report or args.basic_cycle_report or args.basic_mul_pair_report or args.basic_div_cycle_report or args.basic_for_cycle_report or args.c_m11g_only or args.c_m11h_only)
         if profile_enabled:cmd.append("+profile")
         r=subprocess.run(cmd,check=True,timeout=300 if args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only or args.c_m11h_only else 120,capture_output=profile_enabled,text=True)
         if profile_enabled:
@@ -159,6 +159,7 @@ def main():
             if args.cycle_report:args.cycle_report.write_text(json.dumps(ledger,indent=2)+"\n")
             if args.basic_cycle_report:args.basic_cycle_report.write_text(json.dumps(ledger,indent=2)+"\n")
             if args.basic_div_cycle_report:args.basic_div_cycle_report.write_text(json.dumps(ledger,indent=2)+"\n")
+            if args.basic_for_cycle_report:args.basic_for_cycle_report.write_text(json.dumps(ledger,indent=2)+"\n")
             if args.basic_mul_pair_report:
                 for i in range(0,len(profiles),2):
                     slow,fast=profiles[i:i+2]

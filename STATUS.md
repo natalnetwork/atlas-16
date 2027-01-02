@@ -5207,3 +5207,8 @@ BASIC batch crosscompiler 0.5 candidate: signed division/MOD
 and conditional EXIT; shared 16-round divider, exact return
 dispatch and transactional zero-divisor fault. DIVDEMO.BAS
 and MOD.BAS now compile unchanged. PC compiler only.
+
+BASIC batch crosscompiler 0.6 candidate: bounded FOR/NEXT with
+signed inclusive ranges, frozen bounds and step, four nested
+loops, preserved last control value. FORDEMO.BAS compiles unchanged.
+No hardware, ROM or on-device compiler change.

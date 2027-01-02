@@ -1,0 +1,170 @@
+{
+  "domain": "actual hack_cpu RTL with asynchronous RAM/ROM, no bus holds; entry trampoline to KEY_POLL; not synchronous whole-system or physical timing",
+  "rows": [
+    {
+      "case": 0,
+      "source": "FOR A=1 TO 3\nPRINT A\nNEXT A\nEXIT A",
+      "value": 3,
+      "output": "1\n2\n3\n",
+      "atx_instructions": 173,
+      "atx_sha256": "5a0dd061ac9c89e7d0d7534b3be72d70dd3c53c89218704c0e7899b2aabe5a41",
+      "fixture_cpu_clocks": 61673,
+      "retired_instructions": 61673,
+      "atx_steps": 373
+    },
+    {
+      "case": 1,
+      "source": "FOR A=4 TO 2\nPRINT A\nNEXT A\nEXIT A",
+      "value": 4,
+      "output": "",
+      "atx_instructions": 173,
+      "atx_sha256": "eca720709eda3948f0281c066fae7200508c57b0a08797a0ad6a78fe71dfbc90",
+      "fixture_cpu_clocks": 12017,
+      "retired_instructions": 12017,
+      "atx_steps": 12
+    },
+    {
+      "case": 2,
+      "source": "FOR A=2 TO 4 STEP -1\nPRINT A\nNEXT A\nEXIT A",
+      "value": 2,
+      "output": "",
+      "atx_instructions": 223,
+      "atx_sha256": "d3bb0330eb6ff2afe11fb72365e4c8da4c8993fd53f73908f511e5d1e1808151",
+      "fixture_cpu_clocks": 16374,
+      "retired_instructions": 16374,
+      "atx_steps": 23
+    },
+    {
+      "case": 3,
+      "source": "FOR A=32766 TO 32767 STEP 2\nPRINT A\nNEXT A\nEXIT A",
+      "value": 32766,
+      "output": "32766\n",
+      "atx_instructions": 221,
+      "atx_sha256": "6aeec313f5540f4e41ed2d62bfa3d634686bfadc82d5c306e1c8f998d9a2ad7c",
+      "fixture_cpu_clocks": 83458,
+      "retired_instructions": 83458,
+      "atx_steps": 523
+    },
+    {
+      "case": 4,
+      "source": "FOR A=-32767 TO -32768 STEP -2\nPRINT A\nNEXT A\nEXIT A",
+      "value": 32769,
+      "output": "-32767\n",
+      "atx_instructions": 227,
+      "atx_sha256": "203f05665d6d0127845963396984c7e307ca0ef83fcca110e1f5bf565a7537dc",
+      "fixture_cpu_clocks": 87257,
+      "retired_instructions": 87257,
+      "atx_steps": 551
+    },
+    {
+      "case": 5,
+      "source": "FOR A=32767 TO 32767\nPRINT A\nNEXT A\nEXIT A",
+      "value": 32767,
+      "output": "32767\n",
+      "atx_instructions": 173,
+      "atx_sha256": "52161ced7788dfde21ff7e3edc916d4a114c948f47f70f3eca8fdeb5b9a5f9e1",
+      "fixture_cpu_clocks": 79539,
+      "retired_instructions": 79539,
+      "atx_steps": 517
+    },
+    {
+      "case": 6,
+      "source": "FOR A=0 TO -32768 STEP -32768\nPRINT A\nNEXT A\nEXIT A",
+      "value": 32768,
+      "output": "0\n-32768\n",
+      "atx_instructions": 225,
+      "atx_sha256": "a78c1c53a7fd6d323006e393283d0ad415cab68c4f399e5a6306e5f364447c8f",
+      "fixture_cpu_clocks": 104453,
+      "retired_instructions": 104453,
+      "atx_steps": 674
+    },
+    {
+      "case": 7,
+      "source": "FOR A=-32768 TO 32767 STEP 32767\nPRINT A\nNEXT A\nEXIT A",
+      "value": 32766,
+      "output": "-32768\n-1\n32766\n",
+      "atx_instructions": 223,
+      "atx_sha256": "ab346847c03bae02a1042a46659725d81f928f2f28e2013f2ef5dd6585961b7d",
+      "fixture_cpu_clocks": 178051,
+      "retired_instructions": 178051,
+      "atx_steps": 1219
+    },
+    {
+      "case": 8,
+      "source": "T=4\nS=2\nFOR A=0 TO T STEP S\nPRINT A\nT=0\nS=1\nNEXT A\nEXIT A",
+      "value": 4,
+      "output": "0\n2\n4\n",
+      "atx_instructions": 229,
+      "atx_sha256": "ced45858ad2eb3b214ce932952651526db6c8892ccd65a0b8d6ea55452c85a10",
+      "fixture_cpu_clocks": 76026,
+      "retired_instructions": 76026,
+      "atx_steps": 448
+    },
+    {
+      "case": 9,
+      "source": "FOR A=2 TO A+2 STEP A\nPRINT A\nNEXT A\nEXIT A",
+      "value": 4,
+      "output": "2\n4\n",
+      "atx_instructions": 223,
+      "atx_sha256": "a059d37867d0c7875a0890a334d106c89fd0c10e302fc2b884b040c4391b5882",
+      "fixture_cpu_clocks": 57877,
+      "retired_instructions": 57877,
+      "atx_steps": 321
+    },
+    {
+      "case": 10,
+      "source": "B=0\nFOR A=1 TO 2\nFOR B=2 TO 0 STEP -2\nPRINT A*10+B\nNEXT B\nNEXT A\nEXIT A",
+      "value": 2,
+      "output": "12\n10\n22\n20\n",
+      "atx_instructions": 256,
+      "atx_sha256": "e3fe7fd3b731c6030936a72100e5adf86e4748a209f1571ffc29a368f34535fa",
+      "fixture_cpu_clocks": 113599,
+      "retired_instructions": 113599,
+      "atx_steps": 713
+    },
+    {
+      "case": 11,
+      "source": "I=0\nA=0\nWHILE I<2\nFOR A=I TO I+1\nPRINT A\nNEXT A\nI=I+1\nWEND\nEXIT A",
+      "value": 2,
+      "output": "0\n1\n1\n2\n",
+      "atx_instructions": 188,
+      "atx_sha256": "051368f1aee7ec4fa0111256dde0f7b6bb710f4553500b6fc57f00746ef74abe",
+      "fixture_cpu_clocks": 75176,
+      "retired_instructions": 75176,
+      "atx_steps": 462
+    },
+    {
+      "case": 12,
+      "source": "FOR A=1 TO 5\nA=7\nNEXT A\nEXIT A",
+      "value": 7,
+      "output": "",
+      "atx_instructions": 23,
+      "atx_sha256": "ca9a40a893601df150f89c6eb6aa0ebf2af0c2de48dc309688f50e254dda4ccb",
+      "fixture_cpu_clocks": 4701,
+      "retired_instructions": 4701,
+      "atx_steps": 18
+    },
+    {
+      "case": 13,
+      "source": "FOR A=1 TO 5\nPRINT A\nEXIT 7\nNEXT A",
+      "value": 7,
+      "output": "1\n",
+      "atx_instructions": 176,
+      "atx_sha256": "da87d382875acf26085391690fc0dd5426f4609f44917a1e08c29f999754e302",
+      "fixture_cpu_clocks": 24912,
+      "retired_instructions": 24912,
+      "atx_steps": 106
+    },
+    {
+      "case": 14,
+      "source": "PRINT \"Atlas BASIC\"\nFOR A=1 TO 5 STEP 2\n  PRINT A\nNEXT A\nPRINT \"DONE\"\nEXIT A\n",
+      "value": 5,
+      "output": "Atlas BASIC\n1\n3\n5\nDONE\n",
+      "atx_instructions": 255,
+      "atx_sha256": "7ea91a0889484f7040d635fb69bb8ed0a2778326216229e2a593f45b918f3a6c",
+      "fixture_cpu_clocks": 86336,
+      "retired_instructions": 86336,
+      "atx_steps": 514
+    }
+  ]
+}

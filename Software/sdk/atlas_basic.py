@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.5: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.6: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -17,7 +17,7 @@ TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
                    r'(?P<symbol><=|>=|<>|[<>=()+,*/-])', re.ASCII)
 GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
-RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU'))
+RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU','FOR','NEXT'))
 
 def tokenize(line):
     tokens=[];at=0
@@ -28,9 +28,9 @@ def tokenize(line):
         if not match:
             raise BasicError(f'invalid token at column {at+1}')
         kind=match.lastgroup;value=match.group()
-        if kind=='name' and value.upper()=='MOD' and at>0 and line[at-1] in ' \t' and match.end()<len(line) and line[match.end()] in ' \t':
-            kind='modword'
-        tokens.append((kind,value.upper() if kind in ('name','modword') else value))
+        if kind=='name' and value.upper() in ('MOD','TO','STEP') and at>0 and line[at-1] in ' \t' and match.end()<len(line) and line[match.end()] in ' \t':
+            kind=value.lower()+'word'
+        tokens.append((kind,value.upper() if kind in ('name','modword','toword','stepword') else value))
         if len(tokens)>4096:raise BasicError('source complexity limit')
         at=match.end()
     return tokens
@@ -150,7 +150,7 @@ class _Line:
     def take(self):
         token=self.peek()
         if token[0]=='end':raise BasicError('unexpected end of line')
-        self.at+=1;return ('name',token[1]) if token[0]=='modword' else token
+        self.at+=1;return ('name',token[1]) if token[0] in ('modword','toword','stepword') else token
     def accept(self,kind,value):
         if self.peek()==(kind,value):
             self.at+=1;return True
@@ -250,14 +250,15 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
         except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
     variable_limit=(54 if any(('symbol','/') in tokens for _,tokens in lines) else
                     57 if any(('symbol','*') in tokens for _,tokens in lines) else 64)
-    def block(pos,depth=0,stops=()):
+    if any(tokens[0]==('name','FOR') for _,tokens in lines):variable_limit=min(variable_limit,45)
+    def block(pos,depth=0,stops=(),for_depth=0):
         nonlocal ended
         if depth>32:raise BasicError('control nesting limit')
         while pos<len(lines):
             number,tokens=lines[pos]
             marker=tokens[0][1] if tokens[0][0]=='name' else ''
-            if marker in ('ELSE','ENDIF','WEND'):
-                if marker not in stops or len(tokens)!=1:raise BasicError(f'line {number}: unexpected {marker}')
+            if marker in ('ELSE','ENDIF','WEND','NEXT'):
+                if marker not in stops or (marker!='NEXT' and len(tokens)!=1):raise BasicError(f'line {number}: unexpected {marker}')
                 return pos,marker
             try:
                 if ended:raise BasicError('no statements after EXIT')
@@ -265,10 +266,10 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
                 if parser.accept('name','IF'):
                     parser.condition();parser.require('name','THEN');parser.end()
                     skip=program.jump_if_zero()
-                    pos,marker=block(pos+1,depth+1,('ELSE','ENDIF'))
+                    pos,marker=block(pos+1,depth+1,('ELSE','ENDIF'),for_depth)
                     if marker=='ELSE':
                         done=program.jump();program.patch(skip)
-                        pos,marker=block(pos+1,depth+1,('ENDIF',))
+                        pos,marker=block(pos+1,depth+1,('ENDIF',),for_depth)
                         if marker!='ENDIF':raise BasicError('missing ENDIF')
                         program.patch(done)
                     elif marker=='ENDIF':program.patch(skip)
@@ -276,9 +277,54 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
                 elif parser.accept('name','WHILE'):
                     start=program.position();parser.condition();parser.end()
                     done=program.jump_if_zero()
-                    pos,marker=block(pos+1,depth+1,('WEND',))
+                    pos,marker=block(pos+1,depth+1,('WEND',),for_depth)
                     if marker!='WEND':raise BasicError('missing WEND')
                     program.jump(start);program.patch(done)
+                elif parser.accept('name','FOR'):
+                    if for_depth>=4:raise BasicError('FOR nesting limit 4')
+                    kind,name=parser.take()
+                    if kind!='name' or name in RESERVED or (graphics and name in GRAPHICS_RESERVED) or len(name)>32:
+                        raise BasicError('invalid FOR variable')
+                    parser.require('symbol','=');parser.expression()
+                    if name not in variables:
+                        if depth:raise BasicError('initialize nested FOR variables before control blocks')
+                        if len(variables)>=variable_limit:raise BasicError('local variable capacity')
+                        variables[name]=len(variables)
+                    v=variables[name];bound=46+2*for_depth;step=bound+1;candidate=45
+                    program.store(v)
+                    parser.require('toword','TO');parser.expression();program.store(bound)
+                    explicit=parser.accept('stepword','STEP')
+                    if explicit:
+                        parser.expression();program.store(step)
+                        program.load(step);zero=program.jump_if_zero();valid=program.jump()
+                        program.patch(zero);trap=program.position();program.drop();program.jump(trap);program.patch(valid)
+                    parser.end()
+                    start=program.position()
+                    if explicit:
+                        program.load(step);program.push(0);program.compare('<');positive=program.jump_if_zero()
+                        program.load(v);program.load(bound);program.compare('>=');test=program.jump()
+                        program.patch(positive);program.load(v);program.load(bound);program.compare('<=');program.patch(test)
+                    else:program.load(v);program.load(bound);program.compare('<=')
+                    done=program.jump_if_zero()
+                    pos,marker=block(pos+1,depth+1,('NEXT',),for_depth+1)
+                    if marker!='NEXT':raise BasicError('missing NEXT')
+                    if lines[pos][1]!=[('name','NEXT'),('name',name)]:raise BasicError('NEXT variable mismatch')
+                    if explicit:
+                        program.load(v);program.load(step);program.add();program.store(candidate)
+                        program.load(step);program.push(0);program.compare('<');positive=program.jump_if_zero()
+                        exits=[]
+                        for left,right,relation in ((v,bound,'>'),(candidate,v,'<'),(candidate,bound,'>=')):
+                            program.load(left);program.load(right);program.compare(relation);exits.append(program.jump_if_zero())
+                        advance=program.jump();program.patch(positive)
+                        for left,right,relation in ((v,bound,'<'),(candidate,v,'>'),(candidate,bound,'<=')):
+                            program.load(left);program.load(right);program.compare(relation);exits.append(program.jump_if_zero())
+                        program.patch(advance);program.load(candidate);program.store(v);program.jump(start)
+                        for fix in exits:program.patch(fix)
+                    else:
+                        program.load(v);program.load(bound);program.compare('<');last=program.jump_if_zero()
+                        program.load(v);program.push(1);program.add();program.store(v);program.jump(start)
+                        program.patch(last)
+                    program.patch(done)
                 else:ended=parser.statement()
             except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
             pos+=1
