@@ -3068,3 +3068,9 @@ or ownership grant, no RC1 promotion.
   non-MMC alternate compare; same CID but changed MBR denied.
   Target boot receipt and privilege integration still required,
   CID not authentication or authority. See Spec/atlas_sd_boot_card_v1.md.
+
+- DOS2aj3l: optional SD-only end-to-end diagnostic scope uses the
+  independently supplied CID, full canonical SD layout and exact
+  internal ext4 journal mount. Actual generic ARM MMC card VM
+  and alternative disk verified, target trusted boot receipt
+  and actual provisioning/mount remain outstanding.

@@ -9276,3 +9276,12 @@ runs (canonical/changed MBR), equal virtio raw layout refused
 as non-MMC; actual CID and p3/p4 identities, 16 wrong CID bytes
 and sequence/device refusals, input regular files unchanged.
 Three actual VM weakening mutants rejected. No real board.
+
+DOS2aj3l optional CID-scoped journal: x86/A9 paired SHA
+bc7dab9e016ca3a19c7581deb4463665c1151633f4ef3a4a58da4873700bf9bd;
+nine compiling host mutants rejected. Actual generic Linux MMCI
+SDHC 16 GiB and identical virtio disks, real ext4 p3 scope, wrong
+CID and non-MMC mount refusal, MBR and permission loss sticky,
+both p3 filesystems clean, one retained record at prior exact
+SHA. Three actual card-VM guard mutants rejected; earlier
+128-GB-class virtual generic regression passes. No target.

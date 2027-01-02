@@ -30,7 +30,7 @@ def sparse_copy(src,dst,start,length,dst_offset):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('boot',type=Path)
     for n in ('system','cross','openssl','ext4'):p.add_argument('--'+n,type=Path,required=True)
-    p.add_argument('--scope-source',type=Path,default=ROOT/'Software/tools/atlas_sd_internal_journal.c');a=p.parse_args()
+    p.add_argument('--scope-source',type=Path,default=ROOT/'Software/tools/atlas_sd_internal_journal.c');p.add_argument('--card',action='store_true');a=p.parse_args()
     q=a.system.resolve();cross=a.cross.resolve();ss=a.openssl.resolve();ext=a.ext4.resolve()
     kernel=q/'boot'/('vmlinuz-'+REL);dtb=q/'usr/lib'/('linux-image-'+REL)/'vexpress-v2p-ca9.dtb'
     assert sha(kernel)=='1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d'
@@ -39,15 +39,15 @@ def main():
     assert sha(cross/'usr/bin/arm-linux-gnueabihf-gcc-14')=='c502a6d1d3e6105b02d1737dca36d4194984934fef5a19d298e1e06aee5da5a8'
     for n,h in EXT4_PINS.items():assert sha(ext/n)==h,n
     assert a.boot.is_file() and not a.boot.is_symlink()
-    boot=a.boot.read_bytes();m,layout=plan(boot,243597312,512);part=layout['partitions'][2]
-    start=part['start_lba']*512;length=part['size_bytes'];total=243597312*512
+    boot=a.boot.read_bytes();sectors=16*1024**3//512 if a.card else 243597312;m,layout=plan(boot,sectors,512);part=layout['partitions'][2]
+    start=part['start_lba']*512;length=part['size_bytes'];total=sectors*512
     arm_lib=cross/'usr/arm-linux-gnueabihf/lib';ssl_lib=ss/'usr/lib/arm-linux-gnueabihf'
     env=dict(os.environ,PATH=str(cross/'usr/bin')+':'+os.environ['PATH'],LD_LIBRARY_PATH=str(cross/'usr/lib/x86_64-linux-gnu'))
     base=ROOT/'Software/tools'
-    sources=[ROOT/'Tools/atlas_sd_internal_journal_system_fixture.c',a.scope_source.resolve(),*[base/n for n in ('atlas_sd_layout_live.c','atlas_sd_layout.c','atlas_vfat_device_scope.c','atlas_internal_journal_scope.c','atlas_vfat_retained_status.c','atlas_vfat_intent.c','atlas_file_mount_witness.c','atlas_vfat_mount.c','atlas_vfat_exchange.c','atlas_vfat_release.c')]]
+    sources=[ROOT/'Tools/atlas_sd_internal_journal_system_fixture.c',a.scope_source.resolve(),*[base/n for n in ('atlas_sd_boot_card.c','atlas_sd_layout_live.c','atlas_sd_layout.c','atlas_vfat_device_scope.c','atlas_internal_journal_scope.c','atlas_vfat_retained_status.c','atlas_vfat_intent.c','atlas_file_mount_witness.c','atlas_vfat_mount.c','atlas_vfat_exchange.c','atlas_vfat_release.c')]]
     with tempfile.TemporaryDirectory(prefix='atlas-sd-internal-vm-') as td:
         d=Path(td);init=d/'init';ramfs=d/'initramfs.cpio';vol=d/'p3.img'
-        subprocess.run([str(cross/'usr/bin/arm-linux-gnueabihf-gcc-14'),'-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),'-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','--sysroot='+str(cross),'-I'+str(ss/'usr/include'),'-I'+str(ss/'usr/include/arm-linux-gnueabihf'),'-L'+str(ssl_lib),'-Wl,-rpath-link,'+str(ssl_lib),*map(str,sources),'-lcrypto','-o',str(init)],env=env,check=True)
+        subprocess.run([str(cross/'usr/bin/arm-linux-gnueabihf-gcc-14'),'-std=c11','-O2','-Wall','-Wextra','-Werror','-I'+str(base),'-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','-DATLAS_CARD_FIXTURE='+str(int(a.card)),'--sysroot='+str(cross),'-I'+str(ss/'usr/include'),'-I'+str(ss/'usr/include/arm-linux-gnueabihf'),'-L'+str(ssl_lib),'-Wl,-rpath-link,'+str(ssl_lib),*map(str,sources),'-lcrypto','-o',str(init)],env=env,check=True)
         cpio=bytearray();ino=0
         def add(name,mode,data=b'',major=0,minor=0):
             nonlocal ino
@@ -56,8 +56,9 @@ def main():
         for n in ('dev','proc','sys','run','lib','modules'):add(n,stat.S_IFDIR|0o755)
         add('dev/console',stat.S_IFCHR|0o600,major=5,minor=1);add('init',stat.S_IFREG|0o755,init.read_bytes())
         mods=q/'usr/lib/modules'/REL
-        for n in ('virtio_mmio','virtio_blk','crc16','crc32c_generic','mbcache','jbd2','ext4'):
-            paths=list(mods.rglob(n+'.ko.xz'));assert len(paths)==1 and sha(paths[0])==MODULE_PINS[n];add('modules/'+n+'.ko',stat.S_IFREG|0o644,lzma.decompress(paths[0].read_bytes()))
+        pins=dict(MODULE_PINS,armmmci='abe4a4f892116c97bdcb94b678cfdcce89076197781143f29f271cd86d27de36')
+        for n in ('virtio_mmio','virtio_blk','crc16','crc32c_generic','mbcache','jbd2','ext4')+(('armmmci',) if a.card else ()):
+            paths=list(mods.rglob(n+'.ko.xz'));assert len(paths)==1 and sha(paths[0])==pins[n];add('modules/'+n+'.ko',stat.S_IFREG|0o644,lzma.decompress(paths[0].read_bytes()))
         for n,folder in [('ld-linux-armhf.so.3',arm_lib),('libc.so.6',arm_lib),('libgcc_s.so.1',arm_lib),('libcrypto.so.3',ssl_lib),('libz.so.1',ssl_lib),('libzstd.so.1',ssl_lib)]:
             assert sha(folder/n)==LIB_PINS[n],n;add('lib/'+n,stat.S_IFREG|0o755,(folder/n).read_bytes())
         add('TRAILER!!!',0);ramfs.write_bytes(cpio)
@@ -77,7 +78,10 @@ def main():
             sparse_copy(vol,f,0,length,start);assert f.stat().st_blocks*512<384*1024**2;disks.append(f)
         vm_env=dict(os.environ,LD_LIBRARY_PATH=str(q/'usr/lib/x86_64-linux-gnu'))
         cmd=[str(q/'usr/bin/qemu-system-arm'),'-L',str(q/'usr/share/qemu'),'-machine','vexpress-a9,accel=tcg,audiodev=audio0','-audiodev','none,id=audio0','-cpu','cortex-a9','-m','256','-smp','1','-nodefaults','-net','none','-display','none','-monitor','none','-serial','stdio','-no-reboot','-kernel',str(kernel),'-dtb',str(dtb),'-initrd',str(ramfs),'-append','console=ttyAMA0 rdinit=/init panic=-1']
-        for i,f in enumerate(disks):cmd+=['-drive',f'if=none,id=vd{i},file={f},format=raw,cache=writeback','-device',f'virtio-blk-device,drive=vd{i}']
+        if a.card:
+            cmd+=['-drive',f'if=sd,file={disks[0]},format=raw,cache=writeback','-drive',f'if=none,id=vd0,file={disks[1]},format=raw,cache=writeback','-device','virtio-blk-device,drive=vd0']
+        else:
+            for i,f in enumerate(disks):cmd+=['-drive',f'if=none,id=vd{i},file={f},format=raw,cache=writeback','-device',f'virtio-blk-device,drive=vd{i}']
         r=subprocess.run(cmd,env=vm_env,capture_output=True,text=True,timeout=150)
         assert r.returncode==0 and 'ATLAS SD INTERNAL VM PASS' in r.stdout and 'ATLAS SD INTERNAL VM FAIL' not in r.stdout,(r.returncode,r.stdout[-6000:],r.stderr[-2000:])
         for line in r.stdout.splitlines():

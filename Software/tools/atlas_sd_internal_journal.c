@@ -1,15 +1,18 @@
 #define _GNU_SOURCE
 #include "atlas_sd_internal_journal.h"
 #include "atlas_sd_layout_live.h"
+#include "atlas_sd_boot_card.h"
 #include "atlas_internal_journal_scope.h"
 #include "atlas_vfat_intent.h"
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 struct atlas_sd_internal_journal {
-    int diskfd,lost;
+    int diskfd,lost,card_bound;
+    uint8_t cid[16];
     struct atlas_sd_device disk;
     uint64_t diskseq,bytes;
     struct atlas_sd_layout_result pinned;
@@ -22,12 +25,14 @@ static int observe(atlas_sd_internal_journal *s,struct atlas_sd_layout_result *o
     uint64_t a=0,b=0;
     int flags=fcntl(s->diskfd,F_GETFL);
     if(flags<0||(flags&O_ACCMODE)!=O_RDONLY||
+       (s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid))||
        ioctl(s->diskfd,BLKGETSIZE64,&a)||!a||a%512||
        !atlas_sd_layout_capture(s->diskfd,s->disk,s->diskseq,out)||
        ioctl(s->diskfd,BLKGETSIZE64,&b)||a!=b||
        out->diskseq!=s->diskseq||!out->internal.major||!out->exchange.major||
        same_device(out->internal,out->exchange)||same_device(out->internal,s->disk)||
-       same_device(out->exchange,s->disk))return 0;
+       same_device(out->exchange,s->disk)||
+       (s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid)))return 0;
     *bytes=a;
     return 1;
 }
@@ -50,19 +55,28 @@ void atlas_sd_internal_journal_close(atlas_sd_internal_journal *s){
     if(s->diskfd>=0)close(s->diskfd);
     free(s);
 }
-int atlas_sd_internal_journal_open(int diskfd,struct atlas_sd_device disk,uint64_t seq,uint64_t mountid,atlas_sd_internal_journal **out){
+static int open_scope(int diskfd,struct atlas_sd_device disk,uint64_t seq,const uint8_t *cid,uint64_t mountid,atlas_sd_internal_journal **out){
     if(!out)return AVI_INTENT_INVALID;
     *out=NULL;
     if(diskfd<0||!disk.major||!seq||!mountid)return AVI_INTENT_INVALID;
     atlas_sd_internal_journal *s=calloc(1,sizeof *s);
     if(!s)return AVI_INTENT_IO;
     s->diskfd=fcntl(diskfd,F_DUPFD_CLOEXEC,3);s->disk=disk;s->diskseq=seq;
+    if(cid){s->card_bound=1;memcpy(s->cid,cid,16);}
     if(s->diskfd<0||!observe(s,&s->pinned,&s->bytes)||
        atlas_internal_journal_scope_open(mountid,s->pinned.internal.major,s->pinned.internal.minor,&s->journal)!=AVI_INTENT_OK||
        atlas_sd_internal_journal_check(s)!=AVI_INTENT_OK){
         atlas_sd_internal_journal_close(s);return AVI_INTENT_LOST;
     }
     *out=s;return AVI_INTENT_OK;
+}
+int atlas_sd_internal_journal_open(int diskfd,struct atlas_sd_device disk,uint64_t seq,uint64_t mountid,atlas_sd_internal_journal **out){
+    return open_scope(diskfd,disk,seq,NULL,mountid,out);
+}
+int atlas_sd_internal_journal_open_card(int diskfd,struct atlas_sd_device disk,uint64_t seq,const uint8_t cid[16],uint64_t mountid,atlas_sd_internal_journal **out){
+    if(!out)return AVI_INTENT_INVALID;
+    *out=NULL;if(!cid)return AVI_INTENT_INVALID;
+    return open_scope(diskfd,disk,seq,cid,mountid,out);
 }
 static int failed(struct atlas_vfat_retained_status *out,int code){
     *out=(struct atlas_vfat_retained_status){AVRS_VERSION,(uint32_t)code,0,AVRS_OUTCOME_UNKNOWN|AVRS_DO_NOT_RETRY};

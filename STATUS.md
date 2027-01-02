@@ -5265,3 +5265,9 @@ combined with canonical layout. Actual generic ARM PL181/MMCI
 SDHC and identical virtio layout verified; wrong CID, wrong
 sequence or changed MBR refused independently. No target boot
 origin or media access grant.
+
+DOS2aj3l: opt-in independent SD CID guard composed with canonical
+layout and actual internal journal mount scope. Real generic
+MMCI SDHC VM ext4 p3 and identical alternate disk, exact retained
+record; wrong CID/non-MMC mount and subsequent scope loss refused.
+No actual boot receipt, target storage activation or physical write.

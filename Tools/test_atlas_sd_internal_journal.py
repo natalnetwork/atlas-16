@@ -28,8 +28,9 @@ def main():
    ('sticky loss','if(s->lost)return AVI_INTENT_LOST;','if(0&&s->lost)return AVI_INTENT_LOST;'),
    ('mount scope guard','atlas_internal_journal_scope_check(s->journal)!=AVI_INTENT_OK||','0||'),
    ('unknown status refusal','if(rc<AVI_INTENT_OK||rc>AVI_INTENT_NOT_FOUND)return failed(out,AVI_INTENT_CORRUPT);','if(0)return failed(out,AVI_INTENT_CORRUPT);'),
-   ('invalid profile refusal','(result.profile!=AVI_PROFILE_CREATE&&result.profile!=AVI_PROFILE_REPLACE)||','0||')):
-   assert original.count(old)==1,label
+   ('invalid profile refusal','(result.profile!=AVI_PROFILE_CREATE&&result.profile!=AVI_PROFILE_REPLACE)||','0||'),
+   ('card CID guard','(s->card_bound&&!atlas_sd_cid_match(s->diskfd,s->disk,s->diskseq,s->cid))','0')):
+   assert original.count(old)==(2 if label=='card CID guard' else 1),label
    mutant=d/'mutant.c';mutant.write_text(original.replace(old,new));exe=d/'mutant'
    subprocess.run(['gcc',*args,str(mutant),'-o',str(exe)],check=True,env=env)
    r=subprocess.run([str(exe)],capture_output=True,env=env);assert r.returncode!=0,label

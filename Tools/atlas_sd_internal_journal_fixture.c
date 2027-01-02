@@ -17,6 +17,8 @@ static unsigned captures,checks,statuses,opens,closes,queries,fail_capture,fail_
 static uint64_t capacity=UINT64_C(124721823744);
 static struct atlas_sd_device disk={254,0},internal={254,3},exchange={254,4};
 static int open_fail,status_loss,status_invalid;
+static unsigned cid_checks,fail_cid;
+static const uint8_t CARD[16]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
 static int same(struct atlas_sd_device a,struct atlas_sd_device b){return a.major==b.major&&a.minor==b.minor;}
 static int fake_ioctl(int fd,unsigned long request,uint64_t *bytes){
     assert(fd>=3&&request==BLKGETSIZE64&&bytes);
@@ -43,6 +45,11 @@ int atlas_sd_layout_capture(int fd,struct atlas_sd_device selected,uint64_t seq,
     }
     return 1;
 }
+int atlas_sd_cid_match(int fd,struct atlas_sd_device selected,uint64_t seq,const uint8_t cid[16]){
+    ++cid_checks;int flags=fcntl(fd,F_GETFL);
+    return flags>=0&&(flags&O_ACCMODE)==O_RDONLY&&same(selected,disk)&&seq==7&&cid&&
+        !memcmp(cid,CARD,16)&&cid_checks!=fail_cid;
+}
 int atlas_internal_journal_scope_open(uint64_t id,uint32_t maj,uint32_t min,atlas_internal_journal_scope **out){
     ++opens;*out=NULL;
     if(open_fail||id!=23||maj!=internal.major||min!=internal.minor)return AVI_INTENT_LOST;
@@ -60,7 +67,7 @@ int atlas_internal_journal_scope_status(atlas_internal_journal_scope *s,struct a
     return AVI_INTENT_OK;
 }
 void atlas_internal_journal_scope_close(atlas_internal_journal_scope *s){if(s){++closes;free(s);}}
-static void reset(void){captures=checks=statuses=opens=closes=queries=fail_capture=fail_check=drift_capture=drift_kind=drift_query=fail_query=0;open_fail=status_loss=status_invalid=0;capacity=UINT64_C(124721823744);}
+static void reset(void){captures=checks=statuses=opens=closes=queries=fail_capture=fail_check=drift_capture=drift_kind=drift_query=fail_query=0;open_fail=status_loss=status_invalid=0;cid_checks=fail_cid=0;capacity=UINT64_C(124721823744);}
 static void lost_status(atlas_sd_internal_journal *b){
     struct atlas_vfat_retained_status r;memset(&r,0xff,sizeof r);
     assert(atlas_sd_internal_journal_status(b,&r)==AVI_INTENT_LOST&&r.version==1&&r.code==AVI_INTENT_LOST&&r.profile==0&&r.flags==3);
@@ -98,8 +105,16 @@ int main(void){
         assert(atlas_sd_internal_journal_check(s)==AVI_INTENT_LOST);lost_status(s);assert(statuses==before);
         atlas_sd_internal_journal_close(s);assert(opens==closes);
     }
+    reset();uint8_t badcard[16];memcpy(badcard,CARD,16);badcard[0]^=1;
+    assert(atlas_sd_internal_journal_open_card(fd,disk,7,badcard,23,&s)!=AVI_INTENT_OK&&!s&&!opens);
+    assert(atlas_sd_internal_journal_open_card(fd,disk,7,NULL,23,&s)==AVI_INTENT_INVALID&&!s);
+    reset();assert(atlas_sd_internal_journal_open_card(fd,disk,7,CARD,23,&s)==AVI_INTENT_OK&&s&&cid_checks>=6);
+    unsigned before=cid_checks;assert(atlas_sd_internal_journal_status(s,&r)==AVI_INTENT_OK&&r.profile==AVI_PROFILE_CREATE&&cid_checks>=before+8);
+    fail_cid=cid_checks+2;lost_status(s);before=statuses;fail_cid=0;lost_status(s);assert(statuses==before);
+    atlas_sd_internal_journal_close(s);assert(opens==closes);
     reset();s=fresh(fd);assert(!close(fd));assert(atlas_sd_internal_journal_check(s)==AVI_INTENT_OK);
     atlas_sd_internal_journal_close(s);assert(opens==closes);assert(!close(f));
     puts("PASS composite SD journal host oracle: capacity, parent, partitions, pre/post/status loss and owned duplicate; no access grant");
+    puts("PASS optional SD CID before/after scope, wrong CID and sticky CID loss");
     return 0;
 }

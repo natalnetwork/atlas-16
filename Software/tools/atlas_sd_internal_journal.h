@@ -8,6 +8,10 @@
  * guest/physical access. Caller serializes; owns original fd and mount. */
 typedef struct atlas_sd_internal_journal atlas_sd_internal_journal;
 int atlas_sd_internal_journal_open(int,struct atlas_sd_device,uint64_t,uint64_t,atlas_sd_internal_journal **);
+/* Stronger optional SD-only scope. expected_cid must be independently
+ * obtained by trusted boot provisioner; never inferred here. CID
+ * consistency is not boot authority or authentication. */
+int atlas_sd_internal_journal_open_card(int,struct atlas_sd_device,uint64_t,const uint8_t[16],uint64_t,atlas_sd_internal_journal **);
 int atlas_sd_internal_journal_check(atlas_sd_internal_journal *);
 int atlas_sd_internal_journal_status(atlas_sd_internal_journal *,struct atlas_vfat_retained_status *);
 void atlas_sd_internal_journal_close(atlas_sd_internal_journal *);

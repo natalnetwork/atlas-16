@@ -79,3 +79,41 @@ Two additional compiling guard mutations were rejected inside the
 actual VM: ignoring the ongoing canonical SD layout and ignoring
 the live internal journal scope, respectively. The fault assertions
 were reached after valid baseline admission, not compile errors.
+
+## SD-only CID-bound composition
+
+The additional opt-in `atlas_sd_internal_journal_open_card` accepts
+an expected binary CID supplied by the independently trusted
+provisioner and requires the actual MMC/SD CID check before and
+after every canonical layout observation, including admission and
+every guarded status. It copies the expected CID into the owned
+scope. A wrong CID, non-MMC layout, or later CID mismatch therefore
+also causes sticky combined loss. The previous generic layout-only
+entry point remains available as an independently tested fixture
+and is not target admission authority. See
+`atlas_sd_boot_card_v1.md` for the exact CID/descriptor checks and
+the remaining boot-origin limitation.
+
+The added host oracle rejects a wrong CID before journal opening,
+checks repeated CID observations surrounding a normal status,
+and verifies sticky loss on CID observation failure. Paired x86/A9
+stdout SHA-256
+`bc7dab9e016ca3a19c7581deb4463665c1151633f4ef3a4a58da4873700bf9bd`;
+nine compiling mutations rejected, including removal of both CID
+guards. The original 128-GB-class generic VM regression still
+passes.
+
+The same real mount/journal fixture was run with `--card`: a
+16-GiB virtual SDHC card through the actual generic ARM MMCI
+driver, plus an identical virtio layout with actual 8-GiB ext4 p3
+on both. Correct synthetic CID and exact intended partition mount
+pass, wrong CID and non-MMC mount refused even with all other
+valid shape/identity facts. A durable retained record is inspected,
+the original descriptor closed, a synthetic MBR byte changed
+and restored with permanent fencing of the old scope, and private
+journal permission loss checked. Both p3 images independently pass
+e2fsck and only a single retained record is found with the same
+digest above. Both exact boot prefixes restored, no p4 contents.
+Three compiling mutations fail in the actual card VM (ongoing
+layout, internal scope, CID scope). No physical target card
+or bootloader receipt was accessed or authorized.
