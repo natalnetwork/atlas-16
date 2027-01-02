@@ -5142,3 +5142,7 @@ additional independent physical scope checks remain open.
 R10 final MMC internal-DMA disable policy PASS 54 cases each
 on x86/Cortex-A9, eight mutants; actual target adapter and
 independently measured physical state still open.
+
+R10 actual U-Boot MMC quiesce adapter and both policy objects
+compile with exact pinned R9 flags; disassembly verifies the
+bounded two-register path. Not linked or physically executed.

@@ -9089,3 +9089,9 @@ R10 bounded final MMC quiesce: `test_atlas_r10_mmc_quiesce.py`
 82566cd0641f6973f5438f7b91b1e13d3bd0b4abc0593757bf0798633c1462fe;
 8 compiling unsafe mutations rejected. Original 72-group
 master classifier also PASS. Simulated callbacks, file-only.
+
+R10 final MMC U-Boot object check: three real ARM relocatable
+objects compile and disassemble; five read barriers, one
+conditional store instruction, only prescribed CTRL/BMOD
+addresses/enable masks. Existing CONFIG_SHA256 warning.
+54/72-group host and A9 policies PASS unchanged.

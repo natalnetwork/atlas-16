@@ -118,3 +118,20 @@ but changed readbacks after either step). The previous pure
 idle/reset classifier also passes all 72 groups on both targets.
 Actual U-Boot adapter and final pinned image binding remain
 separate; no physical MMC write or reset performed.
+
+An unlinked U-Boot adapter now supplies the real Cyclone V
+SDMMC register offsets from the pinned vendor-derived U-Boot
+headers. `Software/boot/atlas_r10_mmc_uboot.c` observes the
+five registers with ordered readl, and permits only the two
+specific enable clears after checking the exact old value.
+No reset, filesystem read or controller command call exists.
+`test_atlas_r10_mmc_uboot_objects.py` actual pinned ARM object
+compile checks five read barriers, the two authorized register
+addresses and clear masks, and just one store instruction in
+the checked clear callback. Three objects compiled (adapter
+SHA c280216e9896f2596b113fdbec36edca4802ed4b3ccbe959b36d66d164e481f9),
+existing pinned U-Boot CONFIG_SHA256 redefinition warning only.
+The original 54/72-group host and A9 policy regressions pass.
+No linked kernel/bootloader yet: the verified final-files
+launch hook, remaining independent scope evidence and physical
+test still need a separate build/approval.
