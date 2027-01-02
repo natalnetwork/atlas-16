@@ -60,3 +60,36 @@ negative/mode-switch/reload cases, 720p classic frame and
 physical original Hack programs as independent release gates.
 Run full Quartus Map/Fit/STA and preserve R9 fallback; no actual
 hardware design or bitstream changed by this finding.
+
+## Experimental shared ROM store correction
+
+`atlas_instruction_overlay` has a new explicit, default-off
+`ALLOW_CLASSIC_FLAT=1` profile. In Classic it accepts only a
+single page plus the 24K common area, exactly 32,768 words.
+No duplicate instruction RAM: the same physical memory and
+synchronous readback port are used, page fixed at zero. Candidate
+and published image are bound to the latched mode. Any unexpected
+mode change while loading or after publication immediately blocks
+execution and revokes the image; switching back cannot resurrect
+it. No write on mismatched mode, no interrupt or bank-selector
+activity in Classic. The existing default banked profile remains
+unchanged. This opt-in has not been enabled in the fitted board.
+
+New actual CPU/RTL fixture loads, verifies, and commits every one
+of 32,768 Classic words under the trusted fixture hold. It runs
+an original Hack program from the high ROM region, copies the
+legacy KBD value to SCREEN, stores a RAM marker and wraps from
+PC 32767 to zero. 98,356 checks and 13 actual retirements, with
+no extension IRQ or selector. Six compiling mutants refuse
+the expected unsafe alternative behaviors. The same opt-in
+store in Hack+ mode replays all eight pages and IRQ: 270,568
+checks, 105 actual retirements. Prior default four-bank 762,205
+checks and eight-bank 1,990,788 checks / 270,568 actual CPU
+checks pass unchanged. The complete earlier generic
+`test_hack_rtl.py` regression finished exit 0 through blitter DMA.
+
+Still separate: true Classic-specific protected host loader
+and image identity, top-level mode/hold/keyboard routing,
+provider resource requirements and full physical timing/IO.
+The isolated trusted fixture does not authorize the real HPS
+register or physical boot paths.

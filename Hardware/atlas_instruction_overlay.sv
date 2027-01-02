@@ -2,7 +2,8 @@
 // No physical MMIO or host address allocation; legacy hack_rom unchanged.
 // Synchronous CPU fetch and transactional trusted held loader/readback.
 module atlas_instruction_overlay #(
-    parameter integer MAX_PAGES=4 // supported profiles: 4 (default), 8
+    parameter integer MAX_PAGES=4, // supported profiles: 4 (default), 8
+    parameter integer ALLOW_CLASSIC_FLAT=0 // opt-in; original physical profiles unchanged
 ) (
     input logic clk,rst,cpu_reset,hack_plus,host_hold,
     input logic [4:0] load_cmd, // one-hot begin/write/check/commit/abort
@@ -38,15 +39,20 @@ module atlas_instruction_overlay #(
     logic [15:0] expected_word;
     logic [PAGE_COUNT_WIDTH-1:0] candidate_pages;
     logic [BANK_WIDTH-1:0] bank;
+    // A mode is pinned at BEGIN and COMMIT only in the new opt-in
+    // profile. This is a store boundary, not host/image authority.
+    logic candidate_plus,published_plus;
+    wire mode_candidate_ok=!ALLOW_CLASSIC_FLAT||candidate_plus==hack_plus;
+    wire mode_published_ok=!ALLOW_CLASSIC_FLAT||published_plus==hack_plus;
     wire usable=hack_plus&&image_ready&&!cpu_blocked&&!cpu_reset;
-    assign cpu_blocked=rst||host_hold||!image_ready;
+    assign cpu_blocked=rst||host_hold||!image_ready||!mode_published_ok;
     assign selected_page=hack_plus&&image_ready?bank:'0;
     assign selector_rdata=usable?{{(16-BANK_WIDTH){1'b0}},selected_page}:16'd0;
     assign irq_forward=usable&&irq_request&&irq_vector<15'h6000;
     // STORE_WORDS is a count: highest valid address is STORE_WORDS-1.
-    wire write_enable=!rst&&host_hold&&load_active&&!verify_pending&&
+    wire write_enable=!rst&&host_hold&&load_active&&!verify_pending&&mode_candidate_ok&&
         load_cmd==WRITE_WORD&&written_words<target_words&&load_addr==written_words;
-    wire check_enable=!rst&&host_hold&&load_active&&!verify_pending&&
+    wire check_enable=!rst&&host_hold&&load_active&&!verify_pending&&mode_candidate_ok&&
         load_cmd==CHECK_WORD&&written_words==target_words&&
         verified_words<target_words&&load_addr==verified_words;
     wire [ADDR_WIDTH-1:0] physical_pc={{(ADDR_WIDTH-15){1'b0}},pc}+
@@ -65,6 +71,7 @@ module atlas_instruction_overlay #(
         begin
             image_ready<=0;load_active<=0;verify_pending<=0;
             published_pages<=0;candidate_pages<=0;loader_fault<=1;
+            candidate_plus<=0;published_plus<=0;
         end
     endtask
     always_ff @(posedge clk) begin
@@ -72,6 +79,11 @@ module atlas_instruction_overlay #(
             image_ready<=0;load_active<=0;verify_pending<=0;loader_fault<=0;
             written_words<=0;verified_words<=0;verified_read_data<=0;published_pages<=0;
             candidate_pages<=0;target_words<=0;expected_word<=0;
+            candidate_plus<=0;published_plus<=0;
+        end else if((load_active&&!mode_candidate_ok)||(image_ready&&!mode_published_ok))begin
+            // Board reset usually precedes the latched mode change.
+            // Even an unexpected change cannot expose a stale image.
+            fail_candidate();
         end else if(!host_hold)begin
             // Early release cannot run a partially loaded image.
             if(load_active)fail_candidate();
@@ -86,10 +98,11 @@ module atlas_instruction_overlay #(
         end else if(load_cmd!=0)begin
             case(load_cmd)
                 BEGIN_LOAD:begin
-                    if(load_active||load_pages<1||load_pages>PAGE_COUNT_WIDTH'(MAX_PAGES))fail_candidate();
+                    if(load_active||load_pages<1||load_pages>PAGE_COUNT_WIDTH'(MAX_PAGES)||
+                       (ALLOW_CLASSIC_FLAT&&!hack_plus&&load_pages!=1))fail_candidate();
                     else begin
                         image_ready<=0;published_pages<=0;
-                        candidate_pages<=load_pages;
+                        candidate_pages<=load_pages;candidate_plus<=hack_plus;
                         target_words<=COMMON_WORDS+{load_pages,13'b0};
                         written_words<=0;verified_words<=0;verified_read_data<=0;expected_word<=0;
                         load_active<=1;loader_fault<=0;
@@ -105,7 +118,7 @@ module atlas_instruction_overlay #(
                 end
                 COMMIT:begin
                     if(load_active&&written_words==target_words&&verified_words==target_words)begin
-                        image_ready<=1;published_pages<=candidate_pages;
+                        image_ready<=1;published_pages<=candidate_pages;published_plus<=candidate_plus;
                         load_active<=0;candidate_pages<=0;loader_fault<=0;
                     end else fail_candidate();
                 end
@@ -114,6 +127,7 @@ module atlas_instruction_overlay #(
                     // all pages; no silent preservation of mixed data.
                     image_ready<=0;published_pages<=0;candidate_pages<=0;
                     load_active<=0;verify_pending<=0;loader_fault<=0;
+                    candidate_plus<=0;published_plus<=0;
                 end
                 default:fail_candidate();
             endcase
