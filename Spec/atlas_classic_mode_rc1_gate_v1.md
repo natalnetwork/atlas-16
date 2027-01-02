@@ -1,0 +1,62 @@
+# Hack Classic/Legacy still a 1.0 release gate
+
+Classic compatibility is not the same as compatibility of the
+Hack CPU/ALU instruction set. Exact fitted R9 (45 MHz/720p, GP
+diagnostic) has the original Hack CPU and dedicated 720p Classic
+scanout logic. Its underlying CPU, screen, keyboard decoding and
+mode switching remain testable independently. The user explicitly
+asked about this on 2027-01-01.
+
+## Actual R9 integration gap
+
+The exact R8 kit, R9 GP binding and Seed5 Fit evidence are checked
+by `Tools/review_atlas_r9_legacy_gate.py`. The fitted board top
+sets INSTRUCTION_OVERLAY=1, NATIVE_720P=1, TYPED_HID=1. The
+unchanged R8/R9 core disconnects the flat ROM write enable when
+the overlay is selected. Its fail-closed overlay CPU gate
+includes !hack_plus, and the CPU reset expression uses that
+gate. The typed HID mux also includes ext_rst, which is asserted
+in Classic. Therefore a Classic-selected R9 image does not
+execute an original Hack program; the CPU remains reset. This
+is an intentional constraint of the then-current protected
+overlay development profile, not loss of Hack ISA compatibility.
+Do not remove this guard without supplying a protected Classic
+instruction-load and input path. The physical R9 GP test did not
+run Classic or Hack+ software.
+
+## Fresh regression evidence
+
+Current independently executed classic reference 12 groups;
+41,155 CPU vectors in both normal and stallable configurations
+(82,259 held edges), 73,769 RAM/Screen/KBD/decoder/RMW checks,
+864,581 classic synchronous RAM/frame checks, 677 and 1,726
+ROM fetch/loader/reset/stall checks, three generic mode-isolation
+configurations 285,718 / 285,714 / 285,718 checks, and real
+native 720p Classic scanout fixture 3,712,503 checks / 524,288
+image pixels: PASS. These are independent RTL/host tests, not
+physical R9 Legacy operation. Exact fitted CPU and native Classic
+scanout source bytes match the tested repository sources.
+
+## Required release acceptance
+
+Keep the R9 diagnostic/R10 HPS link work independently stable.
+For final 1.0 restore the user's intended reset-latched SW0
+selection in the protected board profile, not just an optional
+emulator mode. A separate full Classic bitstream is a useful
+rollback/development tool but does not satisfy the final
+integrated mode requirement. Prefer evaluating reuse of the
+validated instruction store as a flat 32K-word Classic ROM
+(common area + fixed page zero) rather than immediately
+allocating duplicate block RAM. Define a separate accepted
+Classic image/loader contract; no native file-grant, overlay
+selector, interrupt extensions or protected-device registers in
+Classic. Keep protected loader trust/pin, reset and mode-change
+semantics explicit, including failure on mismatched image.
+Typed keyboard must deliver the original Hack KBD register
+without enabling Hack+ input MMIO or services. Verify real
+RTL program retirements, screen/DMA isolation, addresses
+0x6001–0x7fff inert, all valid Hack instruction behavior,
+negative/mode-switch/reload cases, 720p classic frame and
+physical original Hack programs as independent release gates.
+Run full Quartus Map/Fit/STA and preserve R9 fallback; no actual
+hardware design or bitstream changed by this finding.
