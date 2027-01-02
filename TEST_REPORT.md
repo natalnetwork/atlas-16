@@ -9285,3 +9285,10 @@ CID and non-MMC mount refusal, MBR and permission loss sticky,
 both p3 filesystems clean, one retained record at prior exact
 SHA. Three actual card-VM guard mutants rejected; earlier
 128-GB-class virtual generic regression passes. No target.
+
+DOS2aj3m future SD receipt pure source: 232 altered structure/
+length refusals plus state/identity and replay failures; exact
+x86/A9 SHA af3f7f451db8296c6945d7005b1a7cf700b343b91d5d502c59fb5449ea47eea9,
+eight compiling mutants refused, freestanding Cortex-A9 object
+with no unresolved symbols. No actual firmware integration or
+permission.

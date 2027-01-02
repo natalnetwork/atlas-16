@@ -5271,3 +5271,10 @@ layout and actual internal journal mount scope. Real generic
 MMCI SDHC VM ext4 p3 and identical alternate disk, exact retained
 record; wrong CID/non-MMC mount and subsequent scope loss refused.
 No actual boot receipt, target storage activation or physical write.
+
+DOS2aj3m source-only future boot-card receipt: ordered MMC CID
+observations before/after both pinned boot payload reads, exact
+challenge/image pins and one-shot wire. Portable ARM/x86 tests
+and freestanding object pass. Actual U-Boot descriptor binding,
+same-boot provenance and separate target qualification remain
+open; frozen R12 unchanged.
