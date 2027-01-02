@@ -12,7 +12,7 @@ from test_atlas_office_route import library
 from test_atlas_office_open_route import bind,DispatchContext,DispatchIo,DISPATCH_OBS,REVOKE,HOT_PIN,Job
 from test_atlas_file_supervisor import Scenario,OK,Transport
 from test_atlas_file_transport import RTL,IDLE,FIELDS
-from test_atlas_native_office_link_rtl import READ,WRITE,CODE_PROOF,Io
+from test_atlas_native_office_link_rtl import READ,WRITE,CODE_PROOF,Io,Lifetime,LIFE,LifeIo
 from test_atlas_office_open_wire import Observed,Observe,Provider,request
 from test_atlas_file_rpc import ROOT,Ingress,CODE,OUT
 
@@ -31,13 +31,13 @@ class SharedTransport(RTL):
  def close(self):pass # parent owns the same CPU process
 
 class GuardedOpenJob(GuardedChoice):
- def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False,offer_cdc=False,wrong_offer=False,offer_window=False):
+ def __init__(self, directory, files, notice_cb, choice_cb, w, profile, image, state, owner, iv, continuous=False,aon1=False,offer_cdc=False,wrong_offer=False,offer_window=False,repeat_open=False):
     directory=Path(directory);build_dir=directory.with_name(directory.name+'-build');build_dir.mkdir()
     l=bind(library(build_dir,('atlas_office_open_wire.c','atlas_office_open_route.c',
         'atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',
         'atlas_office_open_dispatch.c','atlas_file_mount_witness.c','atlas_native_office_open_witness_client.c')))
     libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';exe=build_dir/'afsb'
-    self.continuous=continuous;self.aon1=aon1;self.offer_cdc=offer_cdc;self.wrong_offer=wrong_offer;self.offer_window=offer_window;assert not aon1 or continuous;
+    self.continuous=continuous;self.aon1=aon1;self.offer_cdc=offer_cdc;self.wrong_offer=wrong_offer;self.offer_window=offer_window;self.repeat_open=repeat_open;self.epoch=1;self.completed=0;self.filename=None;assert not aon1 or continuous;
     if aon1:
         from atlas_native_office_open_actor_link import PIN
         self.pin_bytes=bytes.fromhex(PIN)
@@ -67,14 +67,25 @@ class GuardedOpenJob(GuardedChoice):
                 self.sc.a.rtl.op(17,off,val);return 0
             except Exception as e:self.errors.append(e);return -1
         @CODE_PROOF
-        def code(_,p,pr,ep):return int(bytes(p[:32])==self.pin_bytes and pr==profile and ep==1 and self.sc.a.enabled)
+        def code(_,p,pr,ep):return int(bytes(p[:32])==self.pin_bytes and pr==profile and ep==self.epoch and self.sc.a.enabled)
         self.io=Io(None,read,write,code)
         f=getattr(l,"atlas_office_open_witness_client_create_aon1_fixture" if aon1 else "atlas_office_open_witness_client_create_hot_fixture")
         from test_atlas_file_rpc import Rcp
         f.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];f.restype=P
         l.atlas_office_open_witness_client_provider.argtypes=[P,C.POINTER(Provider)];l.atlas_office_open_witness_client_provider.restype=C.c_int
         l.atlas_office_open_witness_client_destroy.argtypes=[P];l.atlas_office_open_witness_client_destroy.restype=None
-        self.client=f(C.byref(self.io),C.byref(self.sc.a.transport),C.byref(self.g),C.byref(self.receipt),1,profile,128);assert self.client
+        if self.repeat_open:
+            @LIFE
+            def life(_,out):
+                try:
+                    v=self.sc.a.rtl.op(19)['aow'];out[0]=Lifetime(1,(v>>1)&1,(v>>2)&1,(v>>3)&1,((v>>4)&1)&((v>>3)&1));return 0
+                except Exception as e:self.errors.append(e);return -1
+            self.life=LifeIo(None,life)
+            f=l.atlas_office_open_witness_client_create_managed_aon1_fixture;f.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(LifeIo),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];f.restype=P
+            l.atlas_office_open_witness_client_rebind.argtypes=[P,C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32];l.atlas_office_open_witness_client_rebind.restype=C.c_int
+            self.client=f(C.byref(self.io),C.byref(self.sc.a.transport),C.byref(self.life),C.byref(self.g),C.byref(self.receipt),1,profile,128)
+        else:self.client=f(C.byref(self.io),C.byref(self.sc.a.transport),C.byref(self.g),C.byref(self.receipt),1,profile,128)
+        assert self.client
         self.provider=Provider();assert l.atlas_office_open_witness_client_provider(self.client,C.byref(self.provider))==0
     self.route=l.atlas_office_open_route_create(profile,self.pin,image,len(image),self.s,C.byref(self.provider));assert self.route
     assert l.atlas_office_open_route_attach(self.route,self.sc.s)==OK and self.sc.finish()==OK
@@ -101,6 +112,7 @@ class GuardedOpenJob(GuardedChoice):
     self.dispatch_io=DispatchIo(None,observe,revoke)
     self.dispatch=getattr(l,"atlas_office_open_dispatch_create"+("_aon1_fixture" if aon1 else ""))(self.c,self.route,C.byref(self.dispatch_io));assert self.dispatch
  def resolve(self,notice,ticket,expected,name=None):
+    self.filename=name
     rc=self.l.atlas_office_open_dispatch_resolve(self.dispatch,notice.serial,ticket)
     assert rc==CODE[expected],(expected,rc)
     if expected=='OK':
@@ -113,8 +125,14 @@ class GuardedOpenJob(GuardedChoice):
         assert self.fs.read()==self.old and not self.revokes;return
     # Separate synthetic grant after the actual native result/notice
     # cleanup. Independent cold receiver readiness below is fixture only.
+    if self.completed:
+        assert self.repeat_open and not c.a.enabled
+        proposed=Ingress(self.sc.boot,self.g.lease+1,notice.owner)
+        assert l.atlas_office_open_witness_client_rebind(self.client,C.byref(proposed),C.byref(self.receipt),self.epoch+1)==0
+        self.g=proposed;self.epoch+=1
     c.g=self.g;c.a.allow(self.g,c.old.receipt)
-    ep=C.c_uint32();why=C.c_uint16();assert l.atlas_sup_bind(c.s,C.byref(self.g),C.byref(self.receipt),0,C.byref(ep),C.byref(why))==OK
+    ep=C.c_uint32();why=C.c_uint16();assert l.atlas_sup_bind(c.s,C.byref(self.g),C.byref(self.receipt),c.t,C.byref(ep),C.byref(why))==OK
+    assert ep.value==self.epoch
     version=self.wcpu.op(62)[0] if self.continuous else 7
     session=version if self.continuous else 5
     freeze=version if self.continuous else 6
@@ -187,7 +205,7 @@ class GuardedOpenJob(GuardedChoice):
     self.observation.scope=3;self.observation.current_bank=1-notice.bank;self.observation.exclusive=0;self.observation.receiving=0;self.observation.scrubbed=1
     assert l.atlas_office_open_job_run(self.route,self.job)==0
     z=Job();assert l.atlas_office_open_job_result(self.route,self.job,C.byref(z))==0
-    assert z.name.decode()=='B'+('.ASH' if self.profile==1 else '.ADB') and z.delivery.current_bank==1-notice.bank and z.result.outcome==OUT['NONE']
+    assert z.name.decode()==self.filename and z.delivery.current_bank==1-notice.bank and z.result.outcome==OUT['NONE']
     assert l.atlas_office_open_job_ack(self.route,self.job)==OK and c.j.snapshot()['phase']==0
     assert self.fs.read()==self.old and not self.revokes
     self.ready=False
@@ -225,14 +243,16 @@ class GuardedOpenJob(GuardedChoice):
         print('PASS actual native AFSB OPEN frame',j+1,'of 6',flush=True)
     v=live.op(14);assert v['event']==2 and v['scope']==4 and v['state']==IDLE,v
     assert l.atlas_office_open_job_run(self.route,self.job)==CODE['INCOMPLETE'] and self.fs.read()==self.old
-    v=live.op(14);assert v['event']==3 and v['scope']==3 and v['delivered_id']==6,v
+    v=live.op(14);assert v['event']==3 and v['scope']==3 and v['delivered_id']==6*ticket,v
     assert l.atlas_office_open_job_run(self.route,self.job)==0,(self.errors,c.a.errors,live.last)
     z=Job();assert l.atlas_office_open_job_result(self.route,self.job,C.byref(z))==0
-    assert z.name.decode()=='B'+('.ASH' if self.profile==1 else '.ADB') and z.delivery.current_bank==1-notice.bank and z.result.outcome==OUT['NONE']
+    assert z.name.decode()==self.filename and z.delivery.current_bank==1-notice.bank and z.result.outcome==OUT['NONE']
     assert l.atlas_office_open_job_ack(self.route,self.job)==OK and c.j.snapshot()['phase']==0
     assert self.fs.read()==self.old and not self.revokes and not self.errors and not c.a.errors
-    assert self.queries==list(range(1,16)),self.queries
+    assert self.queries==list(range(1,15*ticket+1)),self.queries
     assert self.wcpu.op(61)[0]==1
+    self.completed+=1
+    if self.repeat_open:c.a.enabled=False
     replay=C.c_uint64(0xdead);assert l.atlas_office_open_dispatch_launch(self.dispatch,notice.serial,ticket,C.byref(replay))==CODE['STALE_GRANT'] and not replay.value
     print('PASS same CPU OPEN, actual AOW3, AFSB words',6*(282+62),'coherent queries',len(self.queries),'bank/pixel/cleanup checks',self.wcpu.op(12)[0],flush=True)
  def close(self):

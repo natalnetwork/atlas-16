@@ -6,7 +6,7 @@
 // actual AFSB/AOW3 with explicit synthetic cold entry/authorization.
 // No physical mapping or media access.
 module tb_atlas_native_office_dialog_repeat_cosim #(
- parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,OFFER_CDC=0,OFFER_WINDOW=0,
+ parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,AON1=0,OFFER_CDC=0,OFFER_WINDOW=0,REPEAT_OPEN=0,
  parameter integer SCHED_PC=-1,AOL_READ_PC=-1,ACTOR_ENTRY_PC=-1,ACTOR_RETURN_PC=-1,
  parameter integer O_ENTRY=-1,O_DONE=-1,O_STOP=-1,O_GATE_STOP=-1,O_INNER_ENTRY=-1,O_INNER_DONE=-1,
  O_TX_START=-1,O_TX_END=-1,O_FAIL=-1,O_ECHO_START=-1,O_ECHO_END=-1,O_STAGE_READY=-1,O_STAGE_WRITE=-1,
@@ -49,9 +49,9 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  wire file_select=CONTINUOUS_OPEN&&addr>=26304&&addr<=26309;
  wire echo_select=CONTINUOUS_OPEN&&addr>=26320&&addr<=26327;
  logic open_running=0,open_delivered=0,drain_reported=0;
- integer open_event=0,open_frames=0,open_bank=0,open_version=0;
+ integer open_event=0,open_frames=0,open_bank=0,open_version=0,completed_opens=0;
  logic [15:0] open_expected[0:28671],pre_open_ram[0:16383],open_pixels[0:204959];
- reg [4095:0] open_expected_file,open_pixel_file;
+ reg [4095:0] open_expected_file,open_pixel_file,open_expected2_file,open_pixel2_file;
   logic [63:0] BOOT=0,LEASE=0;logic [15:0] OWNER=0;logic [31:0] EPOCH=0;logic revoke=0;
  logic arm=0,install=0,host_cmd_valid=0,host_io_valid=0,host_io_write=0;
  logic [2:0] host_cmd=0;logic [15:0] host_wdata=0;logic [31:0] host_id=0;
@@ -411,7 +411,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
        else if(scope==4&&!drain_reported)begin drain_reported=1;run_cpu=0;open_event=2;end
        else if(pc==O_DONE&&sel==0)begin
         k=0;while(scope!=3&&k<30)begin tick;k++;end
-        ck(scope==3&&ram[2806]==1-open_bank&&ram[155]==13&&gate_free&&dut.reg_d==1&&delivered_id==6&&mailbox_state==0&&open_frames==6,"actual native delivery");
+        ck(scope==3&&ram[2806]==1-open_bank&&ram[155]==13&&gate_free&&dut.reg_d==1&&delivered_id==6*(completed_opens+1)&&mailbox_state==0&&open_frames==6,"actual native delivery");
         ck(gpu.bank==initial_bank,"data bank restored");run_cpu=0;open_event=3;open_delivered=1;
         for(i=0;i<28672;i++)ck(gpu.banks[i]===open_expected[i],"exact imported state/frame, old bank and fonts preserved");
         for(i=5500;i<5649;i++)ck(ram[i]==0,"exact source scrub");
@@ -489,7 +489,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
       // Withdrawal of the explicit grant fixture, not a guest RAM action.
       if(AON1)begin
         ck(ram[3521]==0&&ram[3527]==0&&ram[3528]==0&&ram[3529]==0&&ram[3254]==0&&ram[3341]==0,"native actor never created legacy grant");
-        ck(aon_entries==1&&aon_reads==2&&!aon_fault&&aon_ready&&!aon_active,"exact two actor reads and joint withdrawal after single scheduler entry");
+        ck(aon_entries==completed_opens+1&&aon_reads==2*(completed_opens+1)&&!aon_fault&&aon_ready&&!aon_active,"exact two actor reads and joint withdrawal after single scheduler entry");
         aon_dispatch_selected=0;offer_h_live=0;
       end else begin ram[3521]=0;ram[3527]=0;ram[3529]=0;ram[3254]=0;ram[3341]=0;end
       open_running=0;run_cpu=1;k=0;tick;tick;while(!(sel==0&&pc==POLL_PC&&ram[155]==14)&&k<3000000)begin tick;k++;end
@@ -509,6 +509,16 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     end
     66:begin ck(OFFER_WINDOW&&a<16,"relative selected offer read");offer_addr=a;offer_rd=1;#0.1;val=offer_rdata;ck(!offer_wait,"bounded selected offer read");end
     67:begin ck(OFFER_WINDOW&&a<16,"relative selected offer write");offer_addr=a;offer_wr=1;offer_wdata=b;#0.1;ck(!offer_wait,"bounded selected offer write");end
+    69:begin
+      // No DUT state reset or payload preload. Only independent expected
+      // scoreboards are advanced from the already verified first import.
+      ck(REPEAT_OPEN&&completed_opens==0&&open_delivered&&!run_cpu&&!open_running&&pc==POLL_PC&&sel==0&&gate_free&&ram[155]==14&&!armed&&!echo_active&&aon_ready&&offer_joint&&!offer_h_fault&&aon_reads==2&&aon_entries==1&&ow_h_drained&&ow_c_drained&&!witness.started,"first actual OPEN jointly closed before next user dialog");
+      for(i=0;i<28672;i++)original_banks[i]=open_expected[i];
+      for(i=0;i<SPAN;i++)oracle_app[i]=open_pixels[i];
+      if(!$value$plusargs("open_expected2=%s",open_expected2_file)||!$value$plusargs("open_pixels2=%s",open_pixel2_file))$fatal;
+      $readmemh(open_expected2_file,open_expected);$readmemh(open_pixel2_file,open_pixels);
+      expected_bank=ram[2806][0];completed_opens=1;open_frames=0;open_delivered=0;drain_reported=0;val=1;
+    end
     68:begin
       ck(OFFER_WINDOW&&$test$plusargs("wrong_offer")&&!armed&&!echo_active&&!aon_active&&!open_running&&aon_entries==0&&aon_reads==0&&mailbox_state==0&&req_id==0&&gate_free&&ram[155]==14,"invalid staged offer withdrew grant before any AFSB");
       offer_h_live=0;k=0;while(!offer_joint&&k<1000)begin @(negedge h_clk);#0.1;k++;end
@@ -530,7 +540,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
       end
       val=1;
     end
-    62:begin ck(CONTINUOUS_OPEN&&!run_cpu&&sel==0&&pc==POLL_PC&&ram[155]==14&&gate_free&&armed&&!fenced&&mailbox_state==0&&req_boot==BOOT_EPOCH&&req_lease==1&&req_owner==expected_owner,"actual next native version and bound grant");val=ram[3764]+1;end
+    62:begin ck(CONTINUOUS_OPEN&&!run_cpu&&sel==0&&pc==POLL_PC&&ram[155]==14&&gate_free&&armed&&!fenced&&mailbox_state==0&&req_boot==BOOT_EPOCH&&req_lease==64'(completed_opens+1)&&req_owner==expected_owner,"actual next native version and bound grant");val=ram[3764]+1;end
     0:begin avs_address=a;avs_read=1;#0.1;val=avs_readdata;end
     1:begin avs_address=a;avs_write=1;avs_writedata=b;end
     2:begin aoi_addr=a;aoi_read=1;#0.1;val=aoi_out;end

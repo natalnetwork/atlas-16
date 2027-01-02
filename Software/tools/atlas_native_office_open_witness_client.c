@@ -213,6 +213,10 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create_manage
     const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,
     const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
 {return create_managed_pin(io,t,life,g,r,epoch,profile,limit,hot_fixture_rom);}
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed_aon1_fixture(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,
+    uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_managed_pin(io,t,life,g,r,epoch,profile,limit,atlas_aon1_fixture_pin);}
 int atlas_office_open_witness_client_rebind(atlas_office_open_witness_client *c,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch)
 {
     if(!c||!c->managed||c->busy||c->dead||!g||!r||g->boot!=c->ingress.boot||!g->owner||

@@ -9857,3 +9857,15 @@ and 45 AOW3 queries, pixel-exact redraw. Malformed staged owner
 1191505/794047; no GO, no actor or AFSB, revoked terminal, cleared
 journal and unchanged application/files. Exact AON1 ROM unchanged;
 no physical mapping/programming.
+
+### AOP2 repeated native OPEN without reset
+Calc 7:5 2823284/8040574, DB 7:5 2679151/5896641, DB2 11:3
+2683841/5889402 cumulative checks/retirements for two imports each.
+Total 8186276/19826617, 36 actual AFSB frames/12384 words, 90
+continuous witness queries, 93 AOG1 reads/84 writes. Two different
+canonical file states from actual projection data; both imported
+pairs and exact screens, old bank/font retention, scratch cleanup,
+new lease/epoch/version and withdrawal without reset. Exact AON1
+ROM unchanged. Three managed lifetime test variants and ARM compile
+pass. Old split DB SAVE refusal regression 1620282/1599815; single
+AOG1 DB 1593617/3088190. Functional models only; no physical acceptance.

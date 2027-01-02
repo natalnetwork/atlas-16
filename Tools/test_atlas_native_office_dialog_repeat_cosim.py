@@ -32,7 +32,7 @@ def frame_words(path,data):
  assert len(data)==SPAN*2
  words(path,((data[i]<<8)|data[i+1] for i in range(0,len(data),2)))
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--result-cdc',action='store_true');p.add_argument('--open-dumps',nargs=3,type=Path);p.add_argument('--continuous-open',action='store_true');p.add_argument('--aon1',action='store_true');p.add_argument('--offer-cdc',action='store_true');p.add_argument('--offer-window',action='store_true');p.add_argument('--wrong-offer',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args();assert not a.result_cdc or a.bind_choice;assert not a.open_dumps or a.result_cdc;assert not a.continuous_open or a.open_dumps;assert not a.aon1 or a.continuous_open;assert not a.offer_cdc or a.aon1;assert not a.wrong_offer or a.offer_cdc;assert not a.offer_window or a.offer_cdc
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--result-cdc',action='store_true');p.add_argument('--open-dumps',nargs=3,type=Path);p.add_argument('--continuous-open',action='store_true');p.add_argument('--aon1',action='store_true');p.add_argument('--offer-cdc',action='store_true');p.add_argument('--offer-window',action='store_true');p.add_argument('--repeat-open',action='store_true');p.add_argument('--wrong-offer',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args();assert not a.result_cdc or a.bind_choice;assert not a.open_dumps or a.result_cdc;assert not a.continuous_open or a.open_dumps;assert not a.aon1 or a.continuous_open;assert not a.offer_cdc or a.aon1;assert not a.wrong_offer or a.offer_cdc;assert not a.offer_window or a.offer_cdc;assert not a.repeat_open or (a.offer_window and not a.wrong_offer)
  pin_hex=PIN;factory_suffix='_create_hot_fixture'
  if a.aon1:
     from atlas_native_office_open_actor_link import build as actor_build,PIN as actor_pin
@@ -45,7 +45,7 @@ def main():
  q=params(labels)
  if a.aon1:
     for key in ('KEY_READ_PC','KEY_STORE_PC','KEY_SEQ_PC'):q[key]+=4
-    q.update(AON1=1,OFFER_CDC=int(a.offer_cdc),OFFER_WINDOW=int(a.offer_window),SCHED_PC=labels['KEY_POLL'][1],AOL_READ_PC=labels['AOL_READ'][1],ACTOR_ENTRY_PC=labels['AON_ACTOR_ENTRY_READ'][1],ACTOR_RETURN_PC=labels['AON_ACTOR_RETURN_READ'][1])
+    q.update(AON1=1,OFFER_CDC=int(a.offer_cdc),OFFER_WINDOW=int(a.offer_window),REPEAT_OPEN=int(a.repeat_open),SCHED_PC=labels['KEY_POLL'][1],AOL_READ_PC=labels['AOL_READ'][1],ACTOR_ENTRY_PC=labels['AON_ACTOR_ENTRY_READ'][1],ACTOR_RETURN_PC=labels['AON_ACTOR_RETURN_READ'][1])
  q['HOT_STOP']=q.pop('STOP_PC');q.update({k:labels['ADPC_'+v][1]for k,v in (('ENTRY','ENTRY'),('ZERO_PC','ZERO'),('INDEX_PC','INDEX'),('DATA_PC','DATA'),('STORE_PC','STORE'),('READBACK_PC','READBACK'),('ACK_PC','ACK'),('EXIT_PC','EXIT'),('STOP_PC','STOP'))})
  q.update({k:labels['ADP_'+k][1]for k in ('GUI_ENTRY','GUI_DRAW','GUI_TRAP','GUI_DENIED','GUI_POLL')})
  q.update({k:v for k,v in gui_params(labels,raw).items()if k not in ('ENTRY','TRAP','DENIED')})
@@ -70,6 +70,15 @@ def main():
  if a.open_dumps:
     _,job_image,job_state,job_payload,_=list(samples(a.open_dumps))[profile-1]
     assert job_image==img;files['B'+ext]=job_payload
+    if a.repeat_open:
+        import atlas_sheet_exchange as sx,atlas_db_exchange as dx
+        lines=a.open_dumps[profile-1].read_text().splitlines();lo,hi,n,owner,mode,bank=map(lambda x:int(x,16),lines[0].split())
+        first_words=tuple(int(x,16) for x in lines[1].split())[:n]
+        assert owner==77 and mode==1 and len(first_words)==len(job_state)//2 and first_words[:70]==(0,)*70
+        model=sx.snapshot(img,first_words) if profile==1 else dx.snapshot(img,first_words)
+        first_payload=sx.encode_sheet(model) if profile==1 else dx.encode_db(model)
+        first_state=struct.pack('<'+'H'*n,*first_words)
+        assert first_payload!=job_payload and first_state!=job_state;files['A'+ext]=first_payload
  with tempfile.TemporaryDirectory() as td:
     d=Path(td);so=d/'client.so';exe=d/'rtl';words(d/'rom',struct.unpack('<90112H',raw))
     words(d/'va',(m.writes.get(A+i,0xdead)for i in range(SPAN)));words(d/'vb',(m.writes.get(B+i,0xdead)for i in range(SPAN)))
@@ -83,21 +92,24 @@ def main():
         from test_atx3_banked import BankNative,frame_ddr
         from atlas_atx3_banked import assembled,STATE_BANKS,FRAME_BANKS
         import copy
-        active=m.ram[2806];state_words=struct.unpack('<'+'H'*(len(job_state)//2),job_state);r,lab=assembled()
-        oracle=BankNative(r,lab,img);ap=AppMachine(img,GUI)
-        oracle.m.banks={b:m.banks[b][:] for b in STATE_BANKS+FRAME_BANKS}
-        oracle.m.ram[2806]=active;oracle.m.banks[STATE_BANKS[active]][:len(state_words)]=state_words
-        ap._locals=state_words[:64];ap._memory=state_words[64:];ap._dispatch(GUI,MODE,0)
-        oracle.m.ram[2805]=TEXT;oracle.event(MODE,GUI,0,1,ap)
-        new_banks={b:(m.banks[b] if b in (208+active,210+active) else oracle.m.banks[b]) for b in STATE_BANKS+FRAME_BANKS}
-        words(d/'imported',(v for b in range(208,215) for v in (new_banks[b] if b in new_banks else m.banks[b] if b in m.banks else m.fonts[b])))
-        render=copy.deepcopy(m);render.banks.update(new_banks);render.ram[2806]=1-active;render.ram[155]=13
-        assert frame_ddr(render,1-active)==ap.frame
-        for _ in range(50):
-            render.poll()
-            if render.ram[155]==14:break
-        else:raise AssertionError('independent imported redraw timeout')
-        frame_words(d/'imported_pixels',pixels(render))
+        prior=m
+        for round_index,import_state in enumerate((job_state,first_state) if a.repeat_open else (job_state,)):
+            active=prior.ram[2806];state_words=struct.unpack('<'+'H'*(len(import_state)//2),import_state);r,lab=assembled()
+            oracle=BankNative(r,lab,img);ap=AppMachine(img,GUI)
+            oracle.m.banks={b:prior.banks[b][:] for b in STATE_BANKS+FRAME_BANKS}
+            oracle.m.ram[2806]=active;oracle.m.banks[STATE_BANKS[active]][:len(state_words)]=state_words
+            ap._locals=state_words[:64];ap._memory=state_words[64:];ap._dispatch(GUI,MODE,0)
+            oracle.m.ram[2805]=TEXT;oracle.event(MODE,GUI,0,1,ap)
+            new_banks={b:(prior.banks[b] if b in (208+active,210+active) else oracle.m.banks[b]) for b in STATE_BANKS+FRAME_BANKS}
+            suffix='' if not round_index else '2'
+            words(d/('imported'+suffix),(v for b in range(208,215) for v in (new_banks[b] if b in new_banks else prior.banks[b] if b in prior.banks else prior.fonts[b])))
+            render=copy.deepcopy(prior);render.banks.update(new_banks);render.ram[2806]=1-active;render.ram[155]=13
+            assert frame_ddr(render,1-active)==ap.frame
+            for _ in range(50):
+                render.poll()
+                if render.ram[155]==14:break
+            else:raise AssertionError('independent imported redraw timeout')
+            frame_words(d/('imported_pixels'+suffix),pixels(render));prior=render
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_native_office_intent_client.c'),str(src/'atlas_office_dialog_page_tx.c'),str(src/'atlas_native_office_result_client.c'),'-lcrypto','-o',str(so)],check=True)
     l=C.CDLL(str(so))
     for base,kind in (('atlas_office_intent_client',NI),('atlas_office_dialog_page_tx',PI)):
@@ -110,8 +122,8 @@ def main():
     for ratio in a.ratios.split(','):
       h,c=map(int,ratio.split(':'))
       subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c,RESULT_CDC=int(a.result_cdc),BOOT_EPOCH=boot).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','atlas_native_office_result_cdc.sv','atlas_native_office_result_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_grant_echo.sv','atlas_native_office_open_scope.sv','atlas_office_open_scheduler.sv','atlas_office_open_offer_cdc.sv','atlas_office_open_offer_window.sv','atlas_native_office_open_witness_cdc.sv','atlas_native_office_open_witness_window.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
-      w=Window([str(iv/'bin/vvp'),'-M',str(libs),str(exe),*[f'+{k}={d/k}'for k in ('rom','fixture','va','vb','banks','tile','app','open0','open1','save0','save1')],*([f'+open_expected={d/"imported"}',f'+open_pixels={d/"imported_pixels"}'] if a.continuous_open else []),*(['+wrong_offer'] if a.wrong_offer else [])])
-      nwrites=[];pwrites=[];rwrites=[];nc=pc=guarded=result_client=None;choice_observations=[];notice=Notice();page=b'';session=0
+      w=Window([str(iv/'bin/vvp'),'-M',str(libs),str(exe),*[f'+{k}={d/k}'for k in ('rom','fixture','va','vb','banks','tile','app','open0','open1','save0','save1')],*([f'+open_expected={d/"imported"}',f'+open_pixels={d/"imported_pixels"}'] if a.continuous_open else []),*(['+wrong_offer'] if a.wrong_offer else []),*([f'+open_expected2={d/"imported2"}',f'+open_pixels2={d/"imported_pixels2"}'] if a.repeat_open else [])])
+      nwrites=[];pwrites=[];rwrites=[];nc=pc=guarded=result_client=None;choice_observations=[];notice=Notice();page=b'';session=0;active_expected=m.ram[2806]
       @NR
       def nr(_,i,out):out[0]=w.op(2,i)[0];return 0
       @NW
@@ -119,7 +131,7 @@ def main():
       @NO
       def no(_,pin,out):
         if bytes(pin[:32]).hex()!=pin_hex:return -1
-        bits=w.op(8)[0];x=out.contents;x.boot=boot;x.generation=88;x.owner=m.ram[3610];x.profile=profile;x.mode=2;x.bank=m.ram[2806];x.live=1
+        bits=w.op(8)[0];x=out.contents;x.boot=boot;x.generation=88;x.owner=m.ram[3610];x.profile=profile;x.mode=2;x.bank=active_expected;x.live=1
         x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;return 0
       ni=NI(None,nr,nw,no)
       @PR
@@ -162,9 +174,9 @@ def main():
         out[0]=Result(*values);return 1
       try:
         nc=getattr(l,'atlas_office_intent_client'+factory_suffix)(C.byref(ni),256);assert nc
-        if a.open_dumps:guarded=GuardedOpenJob(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice,w,profile,img,job_state,m.ram[3610],iv,continuous=a.continuous_open,aon1=a.aon1,offer_cdc=a.offer_cdc,wrong_offer=a.wrong_offer,offer_window=a.offer_window)
+        if a.open_dumps:guarded=GuardedOpenJob(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice,w,profile,img,job_state,m.ram[3610],iv,continuous=a.continuous_open,aon1=a.aon1,offer_cdc=a.offer_cdc,wrong_offer=a.wrong_offer,offer_window=a.offer_window,repeat_open=a.repeat_open)
         elif a.bind_choice:guarded=GuardedChoice(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice)
-        for session,save in (((1,0),) if a.continuous_open else ((1,0),(2,1))):
+        for session,save in (((1,0),(2,0)) if a.repeat_open else ((1,0),) if a.continuous_open else ((1,0),(2,1))):
             seq=w.op(10,save)[0];notice=Notice();assert l.atlas_office_intent_client_query(nc,session,C.byref(notice))==1
             assert (notice.serial,notice.key_sequence,notice.profile,notice.save)==(session,seq,profile,save)
             page=guarded.issue(notice,session) if guarded else make_page_fixture(notice,files)
@@ -176,27 +188,34 @@ def main():
             w.op(17);assert w.op(18)[0]==104
             # Held original key does not select; release, down, release, Enter.
             assert w.op(20,146+save)[0]==0
-            assert w.op(20,0)[0]==0;assert w.op(20,133)[0]==1;assert w.op(20,0)[0]==1
-            assert w.op(21,128)[0]==((save<<30)|1)
-            assert w.op(22)[0]==1
+            assert w.op(20,0)[0]==0
+            selected=0 if a.repeat_open and session==2 else 1
+            if selected:assert w.op(20,133)[0]==1;assert w.op(20,0)[0]==1
+            assert w.op(21,128)[0]==((save<<30)|selected)
+            assert w.op(22)[0]==selected
             if guarded:
-                guarded.resolve(notice,session,'EXISTS' if save else 'OK',None if save else 'B'+ext)
+                guarded.resolve(notice,session,'EXISTS' if save else 'OK',None if save else chr(65+selected)+ext)
                 if not a.open_dumps:guarded.resolve(notice,session,'STALE_GRANT')
                 assert len(choice_observations)==session*2
-                print("PASS actual guarded proposal",ratio,session,"existing SAVE refused" if save else "read-only B"+ext,flush=True)
+                print("PASS actual guarded proposal",ratio,session,"existing SAVE refused" if save else "read-only "+chr(65+selected)+ext,flush=True)
             if a.result_cdc:assert w.op(28)[0]==1
             assert w.op(24,session,session)[0]==session
             assert w.op(26)[0]==session+1
             if a.open_dumps:
+                if a.repeat_open and session==2:
+                    guarded.state=first_state;guarded.crc=__import__('zlib').crc32(first_state)
                 guarded.complete_job(notice,session)
+                if a.repeat_open and session==1:
+                    assert w.op(69)[0]==1
+                    active_expected=1-active_expected
                 print(("PASS wrong crossed offer refused before any AFSB" if a.wrong_offer else "PASS selected real guarded C OPEN route, six AFSB frames") if not save else "PASS native existing SAVE refused before any new job",flush=True)
             print('PASS actual native dialog' if a.continuous_open else 'PASS actual repeated ordinary dialog',ratio,'session',session,'seq',seq,'save',save,'pixel/guard/cleanup',w.op(12)[0],'checks',w.op(13)[0],'retires',flush=True)
         nonces=[v for i,v in nwrites if i==2]
         assert nonces==[v for i,v in nwrites if i==12]==list(range(1,len(nonces)+1))
         if guarded:assert len(nonces)>2
         else:assert nonces==[1,2]
-        assert [v for i,v in pwrites if i==3]==[v for i,v in pwrites if i==6]==list(range(1,211 if a.continuous_open else 421))
-        if a.result_cdc:assert [v for i,v in rwrites if i==2]==[v for i,v in rwrites if i==12]==([1,2] if a.continuous_open else [1,2,3,4])
+        assert [v for i,v in pwrites if i==3]==[v for i,v in pwrites if i==6]==list(range(1,211 if a.continuous_open and not a.repeat_open else 421))
+        if a.result_cdc:assert [v for i,v in rwrites if i==2]==[v for i,v in rwrites if i==12]==([1,2] if a.continuous_open and not a.repeat_open else [1,2,3,4])
       finally:
         if result_client:l.atlas_office_result_client_destroy(result_client)
         if guarded:guarded.close()

@@ -5624,3 +5624,12 @@ owner rejected before GO, 1191505 checks and unchanged old app.
 Unit 5165 checks/8 mutations, C producer 11 fault cases and exact
 ARM compilation. Physical register mapping, grant/receipt adapter,
 same CPU repeat without reset, SAVE and board acceptance remain open.
+
+## 2027-01-02 — AOP2 repeat native OPEN with retained lifetime (source-only)
+Two distinct files selected and imported consecutively on each actual
+native CPU without reset. Three profiles, 8186276 checks/19826617
+retirements, 36 AFSB frames/12384 words, 90 AOW3 queries and 93 AOG1
+register reads/84 writes. Both redraws exact; grant withdrawal, new
+lease/epoch/version and monotonically increasing witnesses verified.
+Earlier split and single import regression pass, legacy SAVE refused.
+Physical integration and native SAVE remain open.

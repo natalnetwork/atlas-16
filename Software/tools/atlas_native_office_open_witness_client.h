@@ -35,6 +35,9 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create_aon1_f
     const atlas_sup_transport *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
 atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed_hot_fixture(const atlas_office_open_witness_io *,
     const atlas_sup_transport *,const atlas_office_open_witness_lifetime_io *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
+/* Exact AON1 source-only lifetime fixture; not release authorization. */
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed_aon1_fixture(const atlas_office_open_witness_io *,
+    const atlas_sup_transport *,const atlas_office_open_witness_lifetime_io *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch,uint8_t profile,unsigned poll_limit);
 /* Rebind only while both grants are withdrawn and independently drained;
  * same boot, strictly newer lease and epoch, same reset identity. Nonce
  * high-water survives and a poisoned client cannot be revived. */
