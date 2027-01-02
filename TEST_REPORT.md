@@ -9869,3 +9869,18 @@ new lease/epoch/version and withdrawal without reset. Exact AON1
 ROM unchanged. Three managed lifetime test variants and ARM compile
 pass. Old split DB SAVE refusal regression 1620282/1599815; single
 AOG1 DB 1593617/3088190. Functional models only; no physical acceptance.
+
+### AST1 / ASV0 SAVE proposal and fixed-token branch fit
+83 private actual C guarded proposal checks incl empty catalogs,
+all three profiles, new-name collision and explicit overwrite/reject,
+11 compiling weakenings caught. Old ordinary row binder 56 checks,
+Cortex-A9 object warning-clean; immutable synthetic test media.
+ASV0 exact fixture SHA
+54e51590e7a22415c9ed33247a0c3ee65501f0b7d75b513b126d832b6f4693ce;
+196608 exhaustive comparisons and 540768 actual CPU/overlay checks
+in six runs/50 retirements. Normal keyboard path six retires,
+OPEN six, SAVE eight, invalid token ten (keyboard only).
+Common 24575/24576, page0 8191/8192, all overlay sizes and 67 gates
+unchanged. Entry target reached only, no cold gate execution,
+new actor permission, physical timing estimate, file write or
+ROM release qualification.

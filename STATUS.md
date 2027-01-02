@@ -5633,3 +5633,14 @@ register reads/84 writes. Both redraws exact; grant withdrawal, new
 lease/epoch/version and monotonically increasing witnesses verified.
 Earlier split and single import regression pass, legacy SAVE refused.
 Physical integration and native SAVE remain open.
+
+## 2027-01-02 — AST1 / ASV0 native SAVE foundations (source-only)
+Separate explicit existing-file overwrite confirmation and typed
+new-name proposal, 83 guarded C checks/11 mutations, old row binder
+56 checks unchanged, no actual file write. Native UI/authority still
+open. Exact fixed-token SAVE/OPEN branch fit retains 24575 common
+words and 67 gates, six idle keyboard retirements unchanged; 196608
+exhaustive token/range comparisons and six actual CPU branch cases.
+The probe ROM is not authorized, repinned, bootable or a tested
+SAVE controller. Actual native selected SAVE job, confirmation UI,
+grant/actor and physical acceptance remain open.

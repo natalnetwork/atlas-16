@@ -26,5 +26,36 @@ uint16_t atlas_office_dialog_choice_issue(atlas_office_dialog_choice *,uint32_t 
  * overwrite, and is explicitly refused until a separate confirmation.
  * Cancel reports FWR_ABORTED, no plan. No automatic operation follows. */
 uint16_t atlas_office_dialog_choice_resolve(atlas_office_dialog_choice *,uint32_t serial,uint32_t ticket,atlas_office_selection_plan *);
+/* Private source-only confirmation adapter for existing SAVE rows.
+ * A separate trusted observer must independently prove that the exact
+ * filename was actually shown and a later explicit user confirmation
+ * (or rejection) retired. This structure is NOT a guest authorization,
+ * a native UI implementation, a file grant, or a write request. */
+typedef struct {
+    atlas_office_dialog_result selection;
+    uint32_t nonce;
+    uint16_t key_sequence;
+    uint8_t approved;
+    char name[17];
+} atlas_office_save_confirmation;
+typedef struct {
+    void *context;
+    /* 1 coherent completed decision; 0 not observed; other ambiguous. */
+    int (*observe)(void *,uint32_t serial,uint32_t ticket,atlas_office_save_confirmation *);
+} atlas_office_save_confirmation_source;
+atlas_office_dialog_choice *atlas_office_dialog_choice_create_with_confirmation(atlas_office_selection *,
+    const atlas_office_dialog_choice_source *,const atlas_office_save_confirmation_source *);
+/* Existing SAVE only. A positive one-shot plan requires exact independent
+ * row and confirmation, newer nonzero nonce and key sequence, unchanged
+ * catalog/receipt/notice, and explicit approval. A normal row Enter
+ * still refuses overwrite; no filename is accepted from the caller. */
+uint16_t atlas_office_dialog_choice_resolve_overwrite(atlas_office_dialog_choice *,uint32_t serial,uint32_t ticket,atlas_office_selection_plan *);
+/* Private source fixture NEW target sentinel, disjoint from valid catalog
+ * rows and cancel (511). Only the dedicated SAVE API recognizes it.
+ * Name comes from two exact independent named confirmation observations,
+ * never a caller parameter; existing filename is refused, never replaced.
+ * A future native new-name input/confirmation UI must prove the event. */
+enum { ATLAS_OFFICE_SAVE_NEW_TARGET=510 };
+uint16_t atlas_office_dialog_choice_resolve_new_save(atlas_office_dialog_choice *,uint32_t serial,uint32_t ticket,atlas_office_selection_plan *);
 void atlas_office_dialog_choice_destroy(atlas_office_dialog_choice *);
 #endif
