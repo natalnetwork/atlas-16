@@ -9300,3 +9300,15 @@ challenge and capacity denied; both virtual boot prefixes restored
 and p3 ext4 clean, exactly one retained record. Four actual VM
 weakening mutants rejected; generic 128GB-class regression passes.
 No actual bootloader receipt, hardware or media authority.
+
+Sheet 0.1: 51 native functional events (34,136,851 instructions)
+and 46 overflow/dependency events (39,496,163). Real four-state
+RTL verifies seven images/90 events/35,609,216 retires and the
+additional overflow case (46 events/39,592,659 retires).
+Synchronous banked CPU/bridge/window: 22 focused Sheet events,
+31,822,603 clocks, 15,837,726 retires, 5,487 external reads and
+9,368 writes. Actual packaged JS core: 45,035,642 CPU steps;
+native GUI value pixels verified, immutable disk/no unmodeled
+accesses. Five compiling bounds/shared-draw weaknesses refused;
+12 previous app images and earlier kits remain byte-identical.
+No real browser or FPGA claim.

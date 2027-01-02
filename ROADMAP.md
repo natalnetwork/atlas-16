@@ -3074,3 +3074,8 @@ or ownership grant, no RC1 promotion.
   internal ext4 journal mount. Actual generic ARM MMC card VM
   and alternative disk verified, target trusted boot receipt
   and actual provisioning/mount remain outstanding.
+
+- Sheet 0.1: first native nine-cell spreadsheet and shared
+  TEXT/GUI with BASIC compiler optimizations verified in CPU
+  simulation. Next: bounded verified worksheet persistence/ODS
+  exchange, and eventual physical native app acceptance.

@@ -394,6 +394,7 @@ def main(argv=None):
     cli.add_argument('--graphics-reference',action='store_true',help='emit draft SYS 5..9; requires future graphics ROM')
     cli.add_argument('--app',action='store_true',help='compile an APP TEXT/GUI/BOTH program to ATX3')
     cli.add_argument('--budget',type=int,default=None,help='ATX3 event instruction budget (default 32767)')
+    cli.add_argument('--compact-bounds',action='store_true',help='opt-in compact ATX3 array and buffer bounds')
     cli.add_argument('--no-optimize-mul',action='store_true',help='ATX2 multiplication baseline for cycle comparison')
     args=cli.parse_args(argv)
     try:
@@ -403,9 +404,10 @@ def main(argv=None):
             if args.graphics_reference:raise BasicError('--app and --graphics-reference are mutually exclusive')
             if args.no_optimize_mul:raise BasicError('--no-optimize-mul is only for ATX2 batch programs')
             from atlas_basic_app import compile_app
-            data=compile_app(raw.decode('ascii'),budget=32767 if args.budget is None else args.budget)
+            data=compile_app(raw.decode('ascii'),budget=32767 if args.budget is None else args.budget,compact_bounds=args.compact_bounds)
         else:
             if args.budget is not None:raise BasicError('--budget requires --app')
+            if args.compact_bounds:raise BasicError('--compact-bounds requires --app')
             data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference,optimize_mul=not args.no_optimize_mul)
         with args.output.open('xb') as stream:stream.write(data)
         print(f'Atlas BASIC: {(len(data)-(24 if args.app else 16))//4} instructions -> {args.output.name}')

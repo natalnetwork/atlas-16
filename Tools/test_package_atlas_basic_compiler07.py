@@ -4,7 +4,7 @@ import argparse,base64,sys,tempfile,zipfile
 from pathlib import Path
 from package_atlas_basic_compiler07 import package,BASE,KIT,BASE_SHA,EXAMPLES,sha,ROOT
 from atlasfs import parse_image
-from atlas_basic import compile_source
+from atlas_basic_07 import compile_source
 def unpack(p,prefix):
  with zipfile.ZipFile(p) as z:
   assert z.testzip() is None and all(n.startswith(prefix) for n in z.namelist())
@@ -25,7 +25,7 @@ def check(base,kit):
   assert new['examples/'+short+'.ATX']==compile_source(new['examples/'+short+'.BAS'].decode())==after[short+'.ATX']
  changed={n for n in old if old[n]!=new[n]}
  assert changed=={'Atlas16-BASIC-Compiler-Test.html','BASICCC.IMG','START-HIER.txt','sdk/atlas_basic.py'}
- assert new['sdk/atlas_basic.py']==(ROOT/'Software/sdk/atlas_basic.py').read_bytes()
+ assert new['sdk/atlas_basic.py']==(ROOT/'Software/sdk/atlas_basic_07.py').read_bytes()
  assert 'PC-Crosscompiler' in new['START-HIER.txt'].decode()
 def main():
  a=argparse.ArgumentParser();a.add_argument('base',type=Path);args=a.parse_args()

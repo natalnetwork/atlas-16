@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.10 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.11 host crosscompiler (opt-in compact bounds): source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -46,8 +46,10 @@ def valid_name(token):
     return name
 
 class AppProgram(AtlasProgram):
-    def __init__(self):
+    def __init__(self,*,compact_bounds=False):
         super().__init__()
+        if type(compact_bounds) is not bool:raise BasicError("compact_bounds must be boolean")
+        self.compact_bounds=compact_bounds;self.range_faults=[]
         self.calls=[]
         self.div_calls=[]
         self.string_calls=[]
@@ -68,6 +70,13 @@ class AppProgram(AtlasProgram):
         self.push(65535);self.mload();self.drop()
     def check_range(self,n,*,inclusive=False):
         """Keep top value; fault transaction on a negative or too-large word."""
+        if self.compact_bounds:
+            # Flip the sign bit of both words: signed LT now orders
+            # unsigned indices, excluding every negative 16-bit word
+            # and checking the exact inclusive/exclusive upper bound.
+            self.dup();self.push(32768);self.xor();self.push(n^32768)
+            self.compare("<=" if inclusive else "<")
+            self.range_faults.append(self.jump_if_zero());return
         self.dup();self.push(0);self.compare("<");nonnegative=self.jump_if_zero()
         self.fault_memory();self.patch(nonnegative)
         self.dup();self.push(n);self.compare("<=" if inclusive else "<")
@@ -374,6 +383,10 @@ class AppProgram(AtlasProgram):
         self.emit_string_copier()
         self.emit_case_copier(True)
         self.emit_case_copier(False)
+        if self.range_faults:
+            target=self.position()
+            for branch in self.range_faults:self.patch(branch,target)
+            self.fault_memory();self.jump(target)
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
             raise BasicError("invalid branch fixup")
         if not 1<=len(self._ins)<=MAX_CODE or not 1<=mem<=MAX_MEMORY:raise BasicError("ATX3 capacity")
@@ -546,10 +559,10 @@ class Line(_Line):
     def statement(self):
         k,word=self.peek()
         if k=="name" and word in ("LABEL","LABELU","LABELBUF","TEXTVIEW","BUTTON"):
-            if self.section not in ("TEXT","GUI"):raise BasicError("UI statements require DRAW block")
+            if self.section not in ("TEXT","GUI","BOTH"):raise BasicError("UI statements require DRAW block")
             self.take()
             if word=="BUTTON":
-                if self.section!="GUI":raise BasicError("BUTTON is GUI only")
+                if self.section not in ("GUI","BOTH"):raise BasicError("BUTTON is GUI only; DRAW BOTH must guard by DISPLAYMODE")
                 self.args(5);self.comma();self.string(80);self.end();self.p.sys(38)
             elif word=="TEXTVIEW":
                 self.args(4);self.comma()
@@ -575,7 +588,7 @@ class Line(_Line):
             self.require("symbol","=");self.expression();self.end();self.p.store(self.variables[name])
         else:raise BasicError("DIM declaration required")
 
-def compile_app(source,*,budget=32767):
+def compile_app(source,*,budget=32767,compact_bounds=False):
     if type(budget) is not int or not 1<=budget<=32767:raise BasicError("budget 1..32767 required")
     if not isinstance(source,str) or len(source)>16384 or any(not(c in "\t\r\n" or 32<=ord(c)<=126) for c in source):
         raise BasicError("source must be ASCII text, at most 16384 bytes")
@@ -591,7 +604,7 @@ def compile_app(source,*,budget=32767):
     if not rows or len(rows[0][1])!=2 or rows[0][1][0]!=("name","APP") or rows[0][1][1][1] not in PROFILES:
         raise BasicError("first statement must be APP TEXT, GUI or BOTH")
     flags=PROFILES[rows[0][1][1][1]]
-    p=AppProgram();scalars={};arrays={};strings={};buffers={};sections={}
+    p=AppProgram(compact_bounds=compact_bounds);scalars={};arrays={};strings={};buffers={};sections={}
     has_step=any(("name","STEP") in tokens for _,tokens in rows)
     mem=10 if has_step else 6 # formatter (0..5), optional per-loop step (6..9)
     i=1
@@ -633,7 +646,9 @@ def compile_app(source,*,budget=32767):
             if drawing or name not in EVENTS or (name=="ACTION" and not flags&GUI):raise BasicError(f"line {num}: invalid event section")
         else:
             drawing=True
-            if name not in ("TEXT","GUI") or not flags&PROFILES[name]:raise BasicError(f"line {num}: invalid DRAW section")
+            if name=="BOTH":
+                if flags!=BOTH:raise BasicError(f"line {num}: DRAW BOTH requires APP BOTH")
+            elif name not in ("TEXT","GUI") or not flags&PROFILES[name]:raise BasicError(f"line {num}: invalid DRAW section")
         key=(kind,name)
         if key in sections:raise BasicError(f"line {num}: duplicate section")
         end="ENDON" if kind=="ON" else "ENDDRAW"
@@ -645,8 +660,11 @@ def compile_app(source,*,budget=32767):
         if i==len(rows):raise BasicError(f"line {num}: missing {end}")
         sections[key]=rows[start:i]
         i+=1
+    shared=("DRAW","BOTH") in sections
+    if shared and (("DRAW","TEXT") in sections or ("DRAW","GUI") in sections):
+        raise BasicError("DRAW BOTH cannot be mixed with DRAW TEXT or DRAW GUI")
     for mode in ("TEXT","GUI"):
-        if flags&PROFILES[mode] and ("DRAW",mode) not in sections:raise BasicError(f"missing DRAW {mode}")
+        if not shared and flags&PROFILES[mode] and ("DRAW",mode) not in sections:raise BasicError(f"missing DRAW {mode}")
     # Deduplicated literal storage, initialized on START only and inaccessible
     # to source arrays. Compile-time limits fail before executable creation.
     for num,tokens in rows:
@@ -745,7 +763,9 @@ def compile_app(source,*,budget=32767):
             p.sys(32);p.push(value);p.compare("==");skip=p.jump_if_zero()
             emit_block(sections[key],name);p.patch(skip)
     p.sys(35)
-    if flags==BOTH:
+    if shared:
+        emit_block(sections[("DRAW","BOTH")],"BOTH")
+    elif flags==BOTH:
         p.sys(34);p.push(TEXT);p.compare("==");gui=p.jump_if_zero()
         emit_block(sections[("DRAW","TEXT")],"TEXT");seal=p.jump();p.patch(gui)
         emit_block(sections[("DRAW","GUI")],"GUI");p.patch(seal)

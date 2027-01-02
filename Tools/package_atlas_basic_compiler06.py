@@ -97,7 +97,7 @@ def package(sdk,out):
                'START-HIER.txt':START.encode('utf-8'),
                'ATLAS.CONF':b'DEFAULT_PARTITION=BASICCC.IMG\nAUTO_MOUNT=1\n'})
  for name in ('atlas_basic.py','atlas_basic_app.py','atlas_os_api.py'):
-  frozen='atlas_basic_06.py' if name=='atlas_basic.py' else name
+  frozen={'atlas_basic.py':'atlas_basic_06.py','atlas_basic_app.py':'atlas_basic_app_010.py'}.get(name,name)
   files['sdk/'+name]=(ROOT/'Software/sdk'/frozen).read_bytes()
  files['sdk/atlasfs.py']=(ROOT/'Software/tools/atlasfs.py').read_bytes()
  for name in ('atlas_basic_batch_mul_v1.md','atlas_basic_batch_mul_optimized_v1.md',

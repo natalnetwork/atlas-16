@@ -5285,3 +5285,11 @@ challenge and payload hashes plus observed capacity checked.
 Host oracle and real generic ARM SDHC p3 VM support synthetic
 receipt; wrong challenge/capacity rejected. No real receipt
 provenance or physical activation.
+
+Atlas BASIC App 0.11/Sheet 0.1: compact range checks (opt-in)
+and shared DRAW BOTH, with exact previous default SDK bytes.
+Native nine-cell spreadsheet, integer values and +/- formulas,
+dependency/cycle/error handling, common TEXT/GUI state. Native
+oracle, four-state CPU RTL, banked synchronous RTL and exact
+offline JS core kit tested; volatile worksheet only. Persistence,
+ODS import/export, browser DOM and physical qualification open.

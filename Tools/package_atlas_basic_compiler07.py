@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'Software/tools'),str(ROOT/'Software/sdk')]
 from atlasfs import parse_image,update_copy
-from atlas_basic import compile_source
+from atlas_basic_07 import compile_source
 from atlas_program import run,ProgramError
 from package_atlas_basic_compiler06 import sha,require
 BASE_SHA='69430e1be88d633e0cc3f33de5cb9af1cd32967b3aa4b5314c327ffefe04bfad'
@@ -40,7 +40,7 @@ def package(base,out):
  html=files['Atlas16-BASIC-Compiler-Test.html']
  require(html.count(base64.b64encode(old))==1,'base HTML binding')
  files['Atlas16-BASIC-Compiler-Test.html']=html.replace(base64.b64encode(old),base64.b64encode(disk),1)
- files['BASICCC.IMG']=disk;files['sdk/atlas_basic.py']=(ROOT/'Software/sdk/atlas_basic.py').read_bytes()
+ files['BASICCC.IMG']=disk;files['sdk/atlas_basic.py']=(ROOT/'Software/sdk/atlas_basic_07.py').read_bytes()
  for name in ('atlas_basic_batch_array_v1.md','atlas_basic_batch_array_cycles_v1.json'):
   files['Handbuch/'+name]=(ROOT/'Spec'/name).read_bytes()
  start=files['START-HIER.txt'].decode().replace('Crosscompiler 0.6','Crosscompiler 0.7').replace('sieben neue','neun neue')
