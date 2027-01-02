@@ -5224,3 +5224,7 @@ ARM Linux, SPL/U-Boot, exact regular-file SD image and payload
 verification PASS. Fixture remains frozen. No authorization, no
 physical media/bridge operation. Await supervised cold cycle and
 external DAP disconnect before any test.
+
+Classic ATC1 independent typed host loader: x86 and simulated
+Cortex-A9 PASS on exact original Hack and synthetic payloads,
+lease/digest/word/ACK guards, no MMIO map or real provider.

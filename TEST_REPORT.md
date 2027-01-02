@@ -9210,3 +9210,10 @@ refused; earlier fixture U-Boot manifest unchanged. Actual linked
 candidate ARM zImage/SFP and regular-file image exact pins in
 Spec/atlas_r12_lw_control_v1.md; six structural mutations refused.
 No operator qualification, physical boot or hardware access.
+
+Classic ATC1 C loader PASS: x86 UBSan and Cortex-A9 emulation
+output identical (SHA 81a5f90f9679ec6681833893f2eb7f314eff8ccc893f07e677c168e4ca558c94),
+synthetic/exact Hack images, 65,539/65,540 command paths,
+17 faults, 10 compiling mutants rejected. Initial input/ownership,
+held old counts, exhausted epoch and running-state refusal tested.
+No actual device access.

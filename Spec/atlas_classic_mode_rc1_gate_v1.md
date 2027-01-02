@@ -181,3 +181,36 @@ passed. Simulation-only Icarus compatibility alias for existing
 CPU struct input, unchanged CPU HDL. Screen backing RAM checked;
 independent 720p Classic scanout test remains the separate pixel
 oracle. No claim of new FPGA fit or physical operation.
+
+## Independent Classic typed host client
+
+`atlas_atc1_loader.c` accepts only the 65,536-byte flat Classic
+image with an independently authorized SHA-256 and nonzero
+lease identity. It validates every instruction prefix and the
+complete digest before any callback. The typed adapter has no
+physical addresses: observe, submit, reread pending reply,
+acknowledge, heartbeat, terminal revoke request. It checks
+capability ATC1, Classic mode, bound lease/digest, exact phase,
+counts, page count, host hold, actual CPU block and readback
+digest on repeated coherent snapshots. The original ATC1 and
+ATO2 RTL remain unchanged. A fresh held EMPTY/FAILED lease only;
+HALT revokes any prior publication and advances the epoch, then
+BEGIN(1) resets counters. Host reads and hashes all 32,768
+observed words, COMMIT still held, optional explicit RUN releases
+only after the exact checked reply is acknowledged. Failure after
+a transport attempt requests terminal revoke once; no retries
+or physical hold/drain claims. SHA-256 and every word are checked
+independently even though the RTL also verifies its own digest.
+
+Native x86/UBSan and emulated Cortex-A9 OpenSSL fixtures produced
+identical results on both synthetic legal words and the exact
+original Hack assembly payload used by the real Classic RTL
+fixture. 65,539 commands held or 65,540 commands with RUN,
+524,314/524,322 coherent-observation callbacks. Seventeen fault
+profiles rejected, including stale lease, malformed capability,
+unstable snapshots/replies, lost submit/ACK/RUN, premature RUN,
+wrong readback and digest; ten compiling weakened variants rejected.
+Noncanonical encoding (even with matching digest) is rejected
+before any callback. Old held counters reset by BEGIN; epoch
+exhaustion and already running lease refused. No new HPS physical
+map, supervisor authority or hardware integration claimed.
