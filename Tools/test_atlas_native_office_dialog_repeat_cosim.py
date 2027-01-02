@@ -19,6 +19,7 @@ from test_atlas_graphics_execute import A,B,SPAN
 from test_atlas_native_doc_witness_client import Window
 from test_atlas_native_office_dialog_page import make_page_fixture
 from atlas_dialog_guarded_sim_fixture import GuardedChoice,OBS,CHOICE,Result
+from test_atlas_native_office_result_client import Context as RC,Io as RI,OBS as RO,READ as RR,WRITE as RW
 from test_atlas_native_office_intent_client import Notice,Context as NC,Io as NI,OBS as NO,READ as NR,WRITE as NW,P
 from test_atlas_office_dialog_page_tx import Context as PC,Io as PI,OBS as PO,READ as PR,WRITE as PW
 ROOT=Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ def frame_words(path,data):
  assert len(data)==SPAN*2
  words(path,((data[i]<<8)|data[i+1] for i in range(0,len(data),2)))
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--result-cdc',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args();assert not a.result_cdc or a.bind_choice
  _,n=build(a.font);raw=n[0];labels=n[2];assert hashlib.sha256(raw).hexdigest()==PIN
  iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools';top='tb_atlas_native_office_dialog_repeat_cosim'
  q=params(labels);q['HOT_STOP']=q.pop('STOP_PC');q.update({k:labels['ADPC_'+v][1]for k,v in (('ENTRY','ENTRY'),('ZERO_PC','ZERO'),('INDEX_PC','INDEX'),('DATA_PC','DATA'),('STORE_PC','STORE'),('READBACK_PC','READBACK'),('ACK_PC','ACK'),('EXIT_PC','EXIT'),('STOP_PC','STOP'))})
@@ -51,17 +52,20 @@ def main():
     frame_words(d/'app',pixels(m));frame_words(d/'open0',expected(font,names,0,0));frame_words(d/'open1',expected(font,names,1,0))
     frame_words(d/'save0',expected(font,names,0,1));frame_words(d/'save1',expected(font,names,1,1))
     (d/'fixture').write_text(f'{profile} {rows} {m.sel} {m.front} {m.bank}\n'+' '.join(f'{v:04x}'for v in m.ram)+'\n'+' '.join(f'{v:04x}'for v in m.live)+'\n')
-    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_native_office_intent_client.c'),str(src/'atlas_office_dialog_page_tx.c'),'-lcrypto','-o',str(so)],check=True)
+    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-shared','-fPIC',str(src/'atlas_native_office_intent_client.c'),str(src/'atlas_office_dialog_page_tx.c'),str(src/'atlas_native_office_result_client.c'),'-lcrypto','-o',str(so)],check=True)
     l=C.CDLL(str(so))
     for base,kind in (('atlas_office_intent_client',NI),('atlas_office_dialog_page_tx',PI)):
       fn=getattr(l,base+'_create_hot_fixture');fn.argtypes=[C.POINTER(kind),C.c_uint];fn.restype=P;getattr(l,base+'_destroy').argtypes=[P]
     l.atlas_office_intent_client_query.argtypes=[P,C.c_uint32,C.POINTER(Notice)];l.atlas_office_intent_client_query.restype=C.c_int
     l.atlas_office_dialog_page_tx_send.argtypes=[P,P,C.c_size_t];l.atlas_office_dialog_page_tx_send.restype=C.c_int
+    l.atlas_office_result_client_create_hot_fixture.argtypes=[C.POINTER(RI),C.c_uint];l.atlas_office_result_client_create_hot_fixture.restype=P
+    l.atlas_office_result_client_query.argtypes=[P,C.c_uint32,C.c_uint32,C.POINTER(Result)];l.atlas_office_result_client_query.restype=C.c_int
+    l.atlas_office_result_client_destroy.argtypes=[P];l.atlas_office_result_client_destroy.restype=None
     for ratio in a.ratios.split(','):
       h,c=map(int,ratio.split(':'))
-      subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
+      subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c,RESULT_CDC=int(a.result_cdc)).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','atlas_native_office_result_cdc.sv','atlas_native_office_result_window.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
       w=Window([str(iv/'bin/vvp'),'-M',str(libs),str(exe),*[f'+{k}={d/k}'for k in ('rom','fixture','va','vb','banks','tile','app','open0','open1','save0','save1')]])
-      nwrites=[];pwrites=[];nc=pc=guarded=None;choice_observations=[];notice=Notice();page=b'';session=0
+      nwrites=[];pwrites=[];rwrites=[];nc=pc=guarded=result_client=None;choice_observations=[];notice=Notice();page=b'';session=0
       @NR
       def nr(_,i,out):out[0]=w.op(2,i)[0];return 0
       @NW
@@ -85,8 +89,27 @@ def main():
       @OBS
       def observed_notice(_,expected,out):
         return l.atlas_office_intent_client_query(nc,expected,out)
+      @RR
+      def rr(_,i,out):out[0]=w.op(29,i)[0];return 0
+      @RW
+      def rw(_,i,v):rwrites.append((i,v));w.op(30,i,v);return 0
+      @RO
+      def ro(_,pin,out):
+        if bytes(pin[:32]).hex()!=PIN:return -1
+        bits=w.op(31)[0];x=out.contents;x.boot=notice.boot;x.generation=notice.generation;x.serial=notice.serial;x.ticket=session
+        x.owner=notice.owner;x.profile=notice.profile;x.mode=notice.mode;x.bank=notice.bank;x.save=notice.save;x.live=1
+        x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;return 0
+      rio=RI(None,rr,rw,ro)
       @CHOICE
       def observed_choice(_,serial,ticket,out):
+        nonlocal result_client
+        if a.result_cdc:
+            if result_client is None:
+                result_client=l.atlas_office_result_client_create_hot_fixture(C.byref(rio),256)
+                if not result_client:return -1
+            rc=l.atlas_office_result_client_query(result_client,serial,ticket,out)
+            if rc==1:choice_observations.append(tuple(getattr(out.contents,n)for n,_ in Result._fields_))
+            return rc
         values=[w.op(27,i)[0] for i in range(9)]
         choice_observations.append(tuple(values))
         if values[:2]!=[serial,ticket]:return -1
@@ -114,6 +137,7 @@ def main():
                 guarded.resolve(notice,session,'STALE_GRANT')
                 assert len(choice_observations)==session*2
                 print("PASS actual guarded proposal",ratio,session,"existing SAVE refused" if save else "read-only B"+ext,flush=True)
+            if a.result_cdc:assert w.op(28)[0]==1
             assert w.op(24,session,session)[0]==session
             assert w.op(26)[0]==session+1
             print('PASS actual repeated ordinary dialog',ratio,'session',session,'seq',seq,'save',save,'pixel/guard/cleanup',w.op(12)[0],'checks',w.op(13)[0],'retires',flush=True)
@@ -122,7 +146,9 @@ def main():
         if guarded:assert len(nonces)>2
         else:assert nonces==[1,2]
         assert [v for i,v in pwrites if i==3]==[v for i,v in pwrites if i==6]==list(range(1,421))
+        if a.result_cdc:assert [v for i,v in rwrites if i==2]==[v for i,v in rwrites if i==12]==[1,2,3,4]
       finally:
+        if result_client:l.atlas_office_result_client_destroy(result_client)
         if guarded:guarded.close()
         if pc:l.atlas_office_dialog_page_tx_destroy(pc)
         if nc:l.atlas_office_intent_client_destroy(nc)

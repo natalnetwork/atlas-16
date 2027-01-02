@@ -1717,3 +1717,8 @@ ADPH1 candidate **fixture only** CPU word offsets 0x66e4..0x66e8:
 STATUS, SERIAL_LO, SERIAL_HI, FIRST, PROFILE (read-only metadata).
 Native RAM 3720..3723 holds independently delivered expected metadata;
 3728..3729 bounded wait counters. No canonical address allocation.
+
+AOR1 candidate relative HPS-only window (not a canonical physical
+allocation), 32-bit words: CAP0 STATUS1 GO2 ECHO3 sample4..11 ACK12.
+Payload 236 bits + 20 reserved zero, denied payload zero. ACK only
+transport consumption; no native guest address or storage authority.

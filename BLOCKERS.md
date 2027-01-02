@@ -2392,3 +2392,10 @@ the offline functional fixture. Actual HPS result CDC, joint drains,
 trusted job grant, visible refusal/new-name/overwrite, and physical
 file/board/production-map integration remain open. No file dispatch
 is inferred from an OPEN proposal or SAVE refusal.
+
+AOR1 closes CPU-retired result→HPS C binder and joint result transport
+drain in source co-simulation. Post-publication confirmation,
+scheduler/host closure controller and input/graphics remain fixtures.
+No one-shot proposal-to-real-job binding or production map/physical
+timing, no native file dispatch yet. Verify cold receiver on exact
+combined image, then separately authorized job.

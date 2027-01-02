@@ -3148,3 +3148,10 @@ selection through a qualified test-only held snapshot. Next separate
 read-only coherent result CDC/transport (not result ACK), result
 drain, one-shot proposal-to-job binding and exact native receiver
 verification; then actual file dispatch and production integration.
+
+AOR1: actual result CDC/client and clean closure/drain attached to
+native guarded dialog in co-sim. Next revalidate existing native
+cold OPEN on the identical ADPH1 combined ROM (no arbitrary pin);
+bind the exact guarded proposal to independently granted job/ingress
+and native receiver. Explicitly refuse unconfirmed overwrite,
+preserve UI/error and physical production gates.

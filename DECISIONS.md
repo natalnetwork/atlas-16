@@ -2348,3 +2348,9 @@ rather than trusting the staged catalog page. Bounded refusal before
 capture and sticky quarantine after partial mutation take precedence over
 unverified availability. New common ROM is full; future feature requires
 relocation/compaction. Source-only, not a hardware release decision.
+
+AOR1 actual result observation is separate from terminal
+acknowledgement and file authority. Exact serial AND ticket bound to
+independent epoch/app context; result C high-water spends denied
+identity too. Make host closure and drain a single independently
+synchronized witness before native ACK. No production physical map.

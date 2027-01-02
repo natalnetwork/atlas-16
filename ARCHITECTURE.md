@@ -2603,3 +2603,10 @@ drain and exact notice retirement. High-water and epoch survive
 rearm. The no-reset synchronous CPU/C test attaches independent
 functional video MMIO (not the actual GPU/DDR timing path) and a
 scheduler-boundary hold fixture. No production MMIO or ROM change.
+
+AOR1 source-only read-only result CDC: 226-bit independent exact
+context plus 10-bit result. Relative window and pinned C client
+observe twice and spend query nonce/serial/ticket including denial;
+no native result ACK. Optional ADR1 supervisor requires synchronized
+closed-and-drained, non-fenced HPS result path and local CPU drain
+before terminal result ACK and through notice retirement/rearm.

@@ -9753,3 +9753,18 @@ read-only OPEN plans, three EXISTS refusals, six stale replay denials,
 unchanged regular image and receipt. 56 legacy binder checks PASS.
 Result observation/scheduler hold is a test fixture, not production
 CDC; no native job or physical file action.
+
+### AOR1 exact result crossing
+3 x 3621=10863 CDC checks, seven compiled mutants rejected;
+3 x 87=261 actual C/window cases, optional result closure/drain
+supervisor 131 and default 106, unchanged AOI1 540+70 and choice 56.
+Host/ARM QEMU identical 762 callback/trace events per architecture,
+including lost ACK and denied replay. Full actual native repeated
+guarded chain with separate result CDC: Calc 1635560/2118533;
+DB 1619798/1595527; DB2 1620682/1579099 (checks/retires).
+Total 4876040 checks/5293159 retires. AOR1 client exact 4 nonces per
+profile, no reset, native result held after transport ACK, closure
+and both drains before independent terminal ACK. Exact ROM unchanged;
+functional fixture, no file payload access or physical test.
+Legacy ADR2 actual repeat (default option) also passes unchanged
+1,635,398 checks/2,118,341 retires at 7:5.

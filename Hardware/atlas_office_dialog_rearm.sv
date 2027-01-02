@@ -2,11 +2,15 @@
 // drain/cleanup/result witnesses are INPUTS, not guest or HPS MMIO flags.
 // An accepted stage release, terminal modal ACK, and actual notice clear
 // are distinct, ordered facts. No file authority or physical map.
-module atlas_office_dialog_rearm(
+module atlas_office_dialog_rearm #(parameter bit RESULT_DRAIN_REQUIRED=0)(
  input logic clk,reset,epoch_live,context_live,session_begin,notice_pending,
  input logic [253:0] context_value,
  input logic stage_page_verified,modal_release_allowed,choice_ack_accepted,modal_cleaned,native_clean,gate_free,
  input logic aoi_h_drained,aoi_c_drained,adp_h_drained,adp_c_drained,participant_fault,
+ // HPS closed AND drained is one synchronized witness, not a stale
+ // idle flag. CPU-side drain is local. Remain closed until rearm.
+ input logic aor_h_closed_drained,aor_c_drained,
+ output wire result_ack_ready,
  output wire stage_release,notice_ack,rearm,fault,busy,
  output wire [31:0] notice_ack_serial
 );
@@ -28,16 +32,18 @@ module atlas_office_dialog_rearm(
  wire valid=context_live&&notice_pending&&epoch_ok&&owner!=0&&profile>=1&&profile<=3&&mode==2&&
    serial!=0&&ticket!=0&&first<=252&&first[1:0]==0&&rows<=4&&({1'b0,first}+{7'd0,rows})<=256&&(rows!=0||first==0);
  wire match=valid&&context_value==bound;
- wire drained=aoi_h_drained&&aoi_c_drained&&adp_h_drained&&adp_c_drained;
+ wire result_drained=!RESULT_DRAIN_REQUIRED||(aor_h_closed_drained&&aor_c_drained);
+ wire drained=aoi_h_drained&&aoi_c_drained&&adp_h_drained&&adp_c_drained&&result_drained;
  wire cleanup=native_clean&&gate_free;
- wire valid_terminal=state==RELEASED&&choice_ack_accepted&&modal_cleaned&&cleanup&&match;
+ assign result_ack_ready=!reset&&!fault_q&&!participant_fault&&state==RELEASED&&cleanup&&match&&result_drained;
+ wire valid_terminal=result_ack_ready&&choice_ack_accepted&&modal_cleaned;
  wire start_ok=state==IDLE&&session_begin&&valid&&!gate_free&&serial>serial_high&&ticket>ticket_high&&!choice_ack_accepted;
  wire ending=state==WAIT_DRAIN||state==ACK_SENT;
  wire holding=state!=IDLE;
  wire bad=participant_fault||(!epoch_ok&&epoch_set)||
    (state==IDLE&&((session_begin&&!start_ok)||choice_ack_accepted))||
    (holding&&(session_begin||(state==ACTIVE&&gate_free)||(state==RELEASED&&gate_free&&!native_clean)||(state!=ACK_SENT&&!match)||(state==ACK_SENT&&notice_pending&&!match)||
-      (choice_ack_accepted&&!valid_terminal)||(ending&&!cleanup)||(state==ACK_SENT&&!drained)));
+      (choice_ack_accepted&&!valid_terminal)||(ending&&(!cleanup||!result_drained))||(state==ACK_SENT&&!drained)));
  assign busy=!reset&&holding;
  assign fault=!reset&&fault_q;
  assign stage_release=!reset&&!fault_q&&!bad&&state==ACTIVE&&match&&stage_page_verified&&modal_release_allowed;

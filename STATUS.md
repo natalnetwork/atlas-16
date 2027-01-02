@@ -5554,3 +5554,14 @@ six rejected replays, same receipt/images, continuous nonces.
 Direct result snapshot is an explicit fixture, not actual HPS result
 crossing. No job, file effect or physical hardware. See
 Spec/atlas_office_dialog_guarded_repeat_v1.md.
+
+## 2027-01-02 — AOR1 exact result CDC (source-only)
+Real read-only CPU→HPS native result via relative AOR1 window and C
+client replaces direct test snapshot. 10,863 CDC unit checks, 261
+C/RTL checks, seven mutants rejected, x86/QEMU Cortex-A9 exactly
+matching 762 callback events each. Six full native guarded dialogs
+4,876,040 checks/5,293,159 retires, four continuous AOR1 nonces per
+profile; separate native terminal ACK only after closed joint drain.
+Original result context and exact ADPH1 ROM unchanged; no physical
+MMIO/Quartus or file operation. Next exact cold OPEN receiver
+revalidation and one-shot separately authorized file job binding.

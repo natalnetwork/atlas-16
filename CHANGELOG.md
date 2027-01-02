@@ -2342,3 +2342,7 @@ real C/RTL and QEMU paths. No physical bitstream or file grant.
 without global reset or nonce recycling. Exact close-context read
 exception at two protected-ROM retirements, followed by ordered scrub.
 Unchanged ADPH1 image; no new physical map, grant or programming.
+
+2027-01-02 AOR1: exact independent native result CDC and relative C
+query, closed/drained then trusted ACK; three profiles and continuous
+nonces without reset verified. No new ROM words or file/board effect.

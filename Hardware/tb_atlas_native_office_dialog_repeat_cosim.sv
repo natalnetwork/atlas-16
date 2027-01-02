@@ -4,6 +4,7 @@
 // page words are preseeded in native RAM. Native graphics commands go
 // to an independent functional fixture; no physical or file dispatch.
 module tb_atlas_native_office_dialog_repeat_cosim #(
+ parameter bit RESULT_CDC=0,
  parameter integer H=7,C=5,ENTRY=-1,ZERO_PC=-1,INDEX_PC=-1,DATA_PC=-1,STORE_PC=-1,
  READBACK_PC=-1,ACK_PC=-1,EXIT_PC=-1,STOP_PC=-1,GUI_ENTRY=-1,GUI_DRAW=-1,GUI_TRAP=-1,GUI_DENIED=-1,
  KEY_READ_PC=-1,KEY_STORE_PC=-1,KEY_SEQ_PC=-1,APP_KEY_PC=-1,APP_EVENT_PC=-1,APP_TOGGLE_PC=-1,APP_EXIT_PC=-1,
@@ -23,6 +24,9 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  logic result_ack=0,native_clean_latched=0;
  logic [31:0] result_ack_serial=0,result_ack_ticket=0;
  logic host_confirm=0;
+ logic aor_access=0;logic [3:0] aor_addr=0;logic aor_read=0,aor_write=0;logic [31:0] aor_data=0;
+ wire [31:0] aor_out;wire aor_wait,aor_hd,aor_cd,aor_hf,aor_cf,aor_closed,aor_fenced,result_ack_ready;
+ (* async_reg = "true" *) logic [1:0] aor_close_sync=0,aor_fence_sync=0;
  (* async_reg = "true" *) logic [1:0] confirm_sync=0,aoi_hd_sync=0,adp_hd_sync=0,hfence_sync=0;
  wire scheduler_hold=rearm_busy&&native_clean_latched&&gate_free&&pc==KEY_READ_PC-1;
  wire we,retire,ri,wi,image_ready,store_blocked,load_active,store_fault,selector_fault;
@@ -119,19 +123,32 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  .context_value(context_value),.capture_verified(capture_verified),.stage_release_accepted(stage_release),.lifecycle_rearm(scope_rearm),
  .cpu_retire(retire),.cpu_read_intent(ri),.cpu_mem_write(we),.cpu_pc(pc),.selected_page(sel),.cpu_addr(addr),.cpu_wdata(dout),.cpu_rdata(local_data),
  .choice_pending(choice_pending),.choice_canceled(choice_canceled),.choice_serial(choice_serial),.choice_ticket(choice_ticket),.choice_index(choice_index),
- .result_ack(result_ack),.ack_serial(result_ack_serial),.ack_ticket(result_ack_ticket),.page_verified(modal_page_verified),.release_allowed(modal_release_allowed),
+ .result_ack(result_ack&&(!RESULT_CDC||result_ack_ready)),.ack_serial(result_ack_serial),.ack_ticket(result_ack_ticket),.page_verified(modal_page_verified),.release_allowed(modal_release_allowed),
  .choice_ack_allowed(choice_ack_allowed),.cleaned(modal_cleaned),.fault(modal_fault));
- atlas_office_dialog_rearm supervisor(
+ // Explicit independent HPS context from the already verified catalog
+ // issue; CPU expected context from original notice, result context
+ // from retired scope. No guest RAM or test-supplied row enters AOR1.
+ wire [225:0] actual_choice_context={64'd77,64'd88,choice_owner,choice_profile,choice_mode,choice_bank,choice_save,choice_serial,choice_ticket};
+ atlas_native_office_result_window aor(
+  .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_access(aor_access),.h_live(h_live),.h_context(host_context[253:28]),
+  .avs_address(aor_addr),.avs_read(aor_read),.avs_write(aor_write),.avs_byteenable(4'hf),.avs_writedata(aor_data),.avs_readdata(aor_out),.avs_waitrequest(aor_wait),
+  .h_drained(aor_hd),.c_drained(aor_cd),.h_nonce_fresh(aor_hf),.c_nonce_fresh(aor_cf),.h_closed_drained(aor_closed),.h_fenced(aor_fenced),
+  .c_live(image_ready&&app_live&&!store_fault&&!selector_fault&&!modal_fault),.c_notice_pending(notice_live),.c_result_pending(choice_pending),
+  .c_native_clean(modal_cleaned&&native_clean_latched&&scheduler_hold),.c_gate_free(gate_free),
+  .c_context(context_value[253:28]),.c_result_context(actual_choice_context),.c_canceled(choice_canceled),.c_index(choice_index));
+ atlas_office_dialog_rearm #(.RESULT_DRAIN_REQUIRED(RESULT_CDC)) supervisor(
  .clk(clk),.reset(capreset),.epoch_live(image_ready),.context_live(notice_live),.session_begin(modal_release_allowed&&!rearm_busy),
  .notice_pending(notice_live),.context_value(context_value),.stage_page_verified(page_verified),.modal_release_allowed(modal_release_allowed),
  .choice_ack_accepted(choice_ack_allowed),.modal_cleaned(modal_cleaned),.native_clean(native_clean_latched),.gate_free(gate_free),
  .aoi_h_drained(aoi_hd_sync[1]),.aoi_c_drained(aoi_cd),.adp_h_drained(adp_hd_sync[1]),.adp_c_drained(drained),
- .participant_fault(capture_fault||hot_fault||modal_fault||stage_fault||revoked||hfence_sync[1]||store_fault||selector_fault),
+ .aor_h_closed_drained(aor_close_sync[1]),.aor_c_drained(aor_cd),.result_ack_ready(result_ack_ready),
+ .participant_fault((RESULT_CDC&&aor_fence_sync[1])||capture_fault||hot_fault||modal_fault||stage_fault||revoked||hfence_sync[1]||store_fault||selector_fault),
  .stage_release(stage_release),.notice_ack(notice_ack),.rearm(scope_rearm),.fault(rearm_fault),.busy(rearm_busy),.notice_ack_serial(notice_ack_serial));
  integer releases=0,notice_acks=0,rearms=0;
  always_ff @(posedge clk)begin
-  if(capreset)begin confirm_sync<=0;aoi_hd_sync<=0;adp_hd_sync<=0;hfence_sync<=0;native_clean_latched<=0;ticket<=1;releases<=0;notice_acks<=0;rearms<=0;end
+  if(capreset)begin aor_close_sync<=0;aor_fence_sync<=0;confirm_sync<=0;aoi_hd_sync<=0;adp_hd_sync<=0;hfence_sync<=0;native_clean_latched<=0;ticket<=1;releases<=0;notice_acks<=0;rearms<=0;end
   else begin
+   aor_close_sync<={aor_close_sync[0],aor_closed};aor_fence_sync<={aor_fence_sync[0],aor_fenced};
    confirm_sync<={confirm_sync[0],host_confirm};aoi_hd_sync<={aoi_hd_sync[0],aoi_hd};adp_hd_sync<={adp_hd_sync[0],h_drained};hfence_sync<={hfence_sync[0],h_fenced};
    if(stage_release)releases<=releases+1;
    if(notice_ack)notice_acks<=notice_acks+1;
@@ -236,7 +253,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     14:begin
      ck(!confirm_sync[1]&&a==ticket&&b==ticket,"new stage context only after previous rearm");
      host_context={64'd77,64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0],c[45:37],c[36:34],d[15:0]};
-     h_live=1;#0.1;ck(host_context==context_value,"host observation agrees with CPU context");val=1;
+     h_live=1;if(RESULT_CDC)aor_access=1;#0.1;ck(host_context==context_value,"host observation agrees with CPU context");val=1;
     end
     17:begin
      ck(state_code==5&&host_context==context_value&&!stores&&!gate_owned,"C publication postproof before CPU admission");
@@ -261,7 +278,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
      run_cpu=0;tick;val=choice_index;
     end
     24:begin
-     ck(choice_pending&&modal_cleaned&&gate_free&&scheduler_hold&&notice_live,"only actual cleaned result ack");
+     ck(choice_pending&&modal_cleaned&&gate_free&&scheduler_hold&&notice_live&&(!RESULT_CDC||result_ack_ready),"only actual cleaned result ack");
      tick;result_ack_serial=a;result_ack_ticket=b;result_ack=1;#0.1;ck(choice_ack_allowed,"trusted result ACK reaches CPU domain");tick;result_ack=0;k=0;
      while(rearms<a&&k<1000)begin tick;k++;end
      ck(k<1000&&rearms==a&&notice_acks==a&&releases==a&&!notice_live&&!choice_pending&&!rearm_busy&&!rearm_fault&&!hot_fault&&!capture_fault&&!modal_fault&&!h_fenced,
@@ -276,20 +293,28 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     27:begin
      // Trusted simulation observation only: CPU is held at the actual
      // clean scheduler boundary. No host-facing address/CDC is defined.
-     ck(!run_cpu&&scheduler_hold&&modal_cleaned&&gate_free&&notice_live&&choice_pending,"coherent actual result snapshot");
+     ck(!RESULT_CDC&&!run_cpu&&scheduler_hold&&modal_cleaned&&gate_free&&notice_live&&choice_pending,"coherent actual result snapshot");
      case(a)
       0:val=choice_serial;1:val=choice_ticket;2:val=choice_owner;3:val=choice_index;
       4:val=choice_profile;5:val=choice_mode;6:val=choice_bank;7:val=choice_save;8:val=choice_canceled;
       default:$fatal(1,"invalid result snapshot field");
      endcase
     end
+    28:begin
+     ck(RESULT_CDC&&!run_cpu&&choice_pending&&modal_cleaned&&aor_hd&&aor_cd&&aor_access&&!aor_fenced,"transport ACK does not consume native result");
+     aor_access=0;k=0;while(!result_ack_ready&&k<100)begin tick;k++;end
+     ck(k<100&&aor_close_sync[1]&&aor_cd&&choice_pending&&result_ack_ready,"closed joint result transport before terminal ACK");val=1;
+    end
+    29:begin ck(RESULT_CDC,"result read enabled");aor_addr=a;aor_read=1;#0.1;val=aor_out;end
+    30:begin ck(RESULT_CDC,"result write enabled");aor_addr=a;aor_data=b;aor_write=1;end
+    31:val={28'd0,aor_cf,aor_hf,aor_cd,aor_hd};
     25:begin ck(a<104&&!confirm_sync[1]&&!stores,"independent expected page scoreboard only");page[a]=b;end
     12:val=checks;
     13:val=retired;
     default:$fatal(1,"unknown fixture command");
    endcase
    @(posedge h_clk);#0.1;$display("R %h %h %h",val,h_drained,drained);$fflush();
-   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;
+   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;aor_read=0;aor_write=0;
    rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
   end
   $fclose(f);$finish;
