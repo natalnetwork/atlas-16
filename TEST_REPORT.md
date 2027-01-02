@@ -9163,3 +9163,11 @@ Separate 16-case RTL cycle report reproduced byte-identically
 Existing OS SDK, APP, APP case/compare/concat/conversion/MOD/
 slices/strings, control flow, numeric print, graphics API and
 Jack regressions passed. Existing ROM and interpreter unchanged.
+
+BASIC batch 0.4 PASS: 13 host groups, 256 seeded dynamic-left/literal
+right comparisons and 256 fully dynamic checks, branch-target and
+CLI switch tests. Actual native guest/RTL 231 cases; optimized RTL
+1,506,455 retired instructions. Baseline 0.3 cycle report unchanged;
+paired 22-case RTL report independently replayed with 565,451
+retirements, all six pairs lower CPU/VM counts and identical outputs.
+No physical performance claim.

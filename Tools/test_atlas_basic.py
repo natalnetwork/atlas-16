@@ -79,6 +79,54 @@ class BasicTests(unittest.TestCase):
         for expression,target in [('2+3*4',14),('(2+3)*4',20),('3*-2',65530),('3*(2*7)',42),('2*3*7',42),('9-2*3',3)]:
             with self.subTest(expression=expression):
                 self.assertEqual(run(compile_source('EXIT '+expression),api=True).value,target)
+    def test_multiply_literal_optimization_preserves_value_and_saves_steps(self):
+        self.assertLessEqual(run(compile_source("EXIT 6*7"),api=True).steps,2)
+        cases=[('EXIT 123*456',56088),('EXIT 3*(2*7)',42),
+               ('A=7\nEXIT A*6',42),('A=7\nEXIT A*0',0),
+               ('A=42\nEXIT A*1',42),('A=8192\nEXIT A*8',0),
+               ('A=65535\nEXIT A*65535',1),('A=7\nEXIT (A+1)*5',40),
+               ('A=7\nEXIT 2+A*6',44),('A=7\nEXIT (A*6)*2',84)]
+        for source,wanted in cases:
+            with self.subTest(source=source):
+                slow=run(compile_source(source,optimize_mul=False),api=True)
+                fast=run(compile_source(source),api=True)
+                self.assertEqual((slow.value,slow.output),(wanted,b''))
+                self.assertEqual((fast.value,fast.output),(wanted,b''))
+                self.assertLess(fast.steps,slow.steps)
+        source='A=7\nB=6\nEXIT A*B'
+        self.assertEqual(compile_source(source),compile_source(source,optimize_mul=False))
+        import random
+        rng=random.Random(1604)
+        for _ in range(256):
+            a,b=(rng.randrange(65536) for _ in range(2))
+            source=f'A={a}\nEXIT A*{b}'
+            slow=run(compile_source(source,optimize_mul=False),api=True)
+            fast=run(compile_source(source),api=True)
+            self.assertEqual((fast.value,slow.value),(a*b&65535,a*b&65535))
+            self.assertLess(fast.steps,slow.steps)
+            source=f'A={a}\nB={b}\nEXIT A*B'
+            self.assertEqual(run(compile_source(source),api=True).value,a*b&65535)
+        # Existing branch targets, numeric print and zero operand semantics.
+        source=(ROOT/'Software/sdk/COUNT.BAS').read_text()
+        slow=run(compile_source(source,optimize_mul=False),api=True)
+        fast=run(compile_source(source),api=True)
+        self.assertEqual((fast.value,fast.output),(slow.value,slow.output))
+        self.assertLess(fast.steps,slow.steps)
+    def test_optimizer_never_erases_branch_target(self):
+        from atlas_basic import BatchProgram
+        p=BatchProgram()
+        p.push(6);p.jump(3);p.push(99);p.push(7);p.mul();p.halt()
+        self.assertEqual(run(p.to_bytes(),api=True).value,42)
+    def test_batch_cli_optimization_switch(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td);source=p/'MUL.BAS';source.write_text('EXIT 6*7')
+            command=[sys.executable,str(ROOT/'Software/sdk/atlas_basic.py'),str(source)]
+            old=p/'OLD.ATX';fast=p/'FAST.ATX'
+            self.assertEqual(subprocess.run(command+[str(old),'--no-optimize-mul'],capture_output=True).returncode,0)
+            self.assertEqual(subprocess.run(command+[str(fast)],capture_output=True).returncode,0)
+            self.assertEqual(old.read_bytes(),compile_source('EXIT 6*7',optimize_mul=False))
+            self.assertEqual(fast.read_bytes(),compile_source('EXIT 6*7'))
+            self.assertEqual(subprocess.run(command+[str(p/'APP.ATX'),'--app','--no-optimize-mul'],capture_output=True).returncode,2)
     def test_multiply_reserved_slots_do_not_alias_print_or_user(self):
         source='\n'.join(f'V{i}={i}' for i in range(57))
         r=run(compile_source(source+'\nPRINT 6*7\nEXIT V56'),api=True)

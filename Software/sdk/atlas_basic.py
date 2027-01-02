@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.3: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.4: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -34,12 +34,39 @@ def tokenize(line):
     return tokens
 
 class BatchProgram(AtlasProgram):
+    def __init__(self, *, graphics=False, optimize_mul=True):
+        super().__init__(graphics=graphics)
+        if type(optimize_mul) is not bool:raise BasicError('optimize_mul must be boolean')
+        self.optimize_mul=optimize_mul
+    def _mul_literal(self):
+        # Only adjacent PUSH instructions can be replaced. Never erase a
+        # branch target, even if a future parser emits one into an expression.
+        last=len(self._ins)-1
+        if last<0 or self._ins[last][0]!=1 or any(
+            op in (13,14) and arg==last for op,arg in self._ins):
+            return False
+        k=self._ins.pop()[1]
+        if self._ins and self._ins[-1][0]==1:
+            a=self._ins.pop()[1];self.push(a*k&65535);return True
+        # The other operand has already been evaluated once.
+        if k==0:self.drop();self.push(0);return True
+        if k==1:return True
+        if k==65535:self.push(0);self.swap();self.sub();return True
+        if k&(k-1)==0:
+            for _ in range(k.bit_length()-1):self.dup();self.add()
+            return True
+        self.store(57);self.load(57)
+        for bit in bin(k)[3:]:
+            self.dup();self.add()
+            if bit=='1':self.load(57);self.add()
+        return True
     def mul(self):
         """Modulo-word multiplication, bounded to sixteen shift/add rounds.
 
         Operands are fully evaluated before private slots are touched.
         Slots 57..60 do not overlap numeric print's slots 61..63.
         """
+        if self.optimize_mul and self._mul_literal():return
         a,b,mask,result=57,58,59,60
         self.store(b);self.store(a)
         self.push(1);self.store(mask);self.push(0);self.store(result)
@@ -138,11 +165,11 @@ class _Line:
             self.p.store(self.variables[name])
         return False
 
-def compile_source(source, *, graphics=False):
+def compile_source(source, *, graphics=False, optimize_mul=True):
     if (not isinstance(source,str) or len(source)>16384 or
         any(not(c in '\t\r\n' or 32<=ord(c)<=126) for c in source)):
         raise BasicError('source must be ASCII text, at most 16384 bytes')
-    program=BatchProgram(graphics=graphics);variables={};ended=False;token_count=0;lines=[]
+    program=BatchProgram(graphics=graphics,optimize_mul=optimize_mul);variables={};ended=False;token_count=0;lines=[]
     for number,line in enumerate(source.splitlines(),1):
         line=line.strip(' \t')
         if not line or line.startswith("'") or re.match(r'^REM(?:[ \t]|$)',line,re.IGNORECASE):continue
@@ -197,17 +224,19 @@ def main(argv=None):
     cli.add_argument('--graphics-reference',action='store_true',help='emit draft SYS 5..9; requires future graphics ROM')
     cli.add_argument('--app',action='store_true',help='compile an APP TEXT/GUI/BOTH program to ATX3')
     cli.add_argument('--budget',type=int,default=None,help='ATX3 event instruction budget (default 32767)')
+    cli.add_argument('--no-optimize-mul',action='store_true',help='ATX2 multiplication baseline for cycle comparison')
     args=cli.parse_args(argv)
     try:
         with args.source.open('rb') as stream:raw=stream.read(16385)
         if len(raw)>16384:raise BasicError('source too large')
         if args.app:
             if args.graphics_reference:raise BasicError('--app and --graphics-reference are mutually exclusive')
+            if args.no_optimize_mul:raise BasicError('--no-optimize-mul is only for ATX2 batch programs')
             from atlas_basic_app import compile_app
             data=compile_app(raw.decode('ascii'),budget=32767 if args.budget is None else args.budget)
         else:
             if args.budget is not None:raise BasicError('--budget requires --app')
-            data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference)
+            data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference,optimize_mul=not args.no_optimize_mul)
         with args.output.open('xb') as stream:stream.write(data)
         print(f'Atlas BASIC: {(len(data)-(24 if args.app else 16))//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as exc:

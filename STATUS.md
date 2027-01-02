@@ -5196,3 +5196,9 @@ BASIC batch crosscompiler 0.3 candidate: word multiplication now
 supported, including the existing COUNT.BAS example. Baseline
 native guest and CPU RTL tested; no new ROM opcode or platform
 change. PC crosscompiler only, not yet a native BASIC compiler.
+
+BASIC batch crosscompiler 0.4 candidate: literal multiplication
+optimized without changing evaluated operands or guest ROM. Paired
+CPU-RTL measurements show 25.52% fewer retired instructions for
+COUNT.BAS; literal-only expressions save up to 98.60% in the tested
+fixture. Both optimized and baseline crosscompiler output available.
