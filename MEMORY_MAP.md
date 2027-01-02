@@ -1722,3 +1722,8 @@ AOR1 candidate relative HPS-only window (not a canonical physical
 allocation), 32-bit words: CAP0 STATUS1 GO2 ECHO3 sample4..11 ACK12.
 Payload 236 bits + 20 reserved zero, denied payload zero. ACK only
 transport consumption; no native guest address or storage authority.
+
+AOD1 adds no guest address or physical MMIO assignment. It is a
+trusted host dispatcher between the private result/catalog binder
+and previously defined AFSB OPEN route. AOW3 relative register
+layout unchanged; explicit exact source-only ADPH1 witness pin.

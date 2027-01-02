@@ -5,6 +5,7 @@
 // to an independent functional fixture; no physical or file dispatch.
 module tb_atlas_native_office_dialog_repeat_cosim #(
  parameter bit RESULT_CDC=0,
+ parameter integer BOOT_EPOCH=77,
  parameter integer H=7,C=5,ENTRY=-1,ZERO_PC=-1,INDEX_PC=-1,DATA_PC=-1,STORE_PC=-1,
  READBACK_PC=-1,ACK_PC=-1,EXIT_PC=-1,STOP_PC=-1,GUI_ENTRY=-1,GUI_DRAW=-1,GUI_TRAP=-1,GUI_DENIED=-1,
  KEY_READ_PC=-1,KEY_STORE_PC=-1,KEY_SEQ_PC=-1,APP_KEY_PC=-1,APP_EVENT_PC=-1,APP_TOGGLE_PC=-1,APP_EXIT_PC=-1,
@@ -51,7 +52,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  wire gate_owned=ram[3525]==32&&ram[3526]==16;
  wire gate_free=ram[3523]==0&&ram[3524]==0&&ram[3525]==0&&ram[3526]==0;
  logic [31:0] ticket=1;logic [8:0] first=0;logic [2:0] rows=4;
- wire [253:0] context_value={64'd77,64'd88,notice_owner,notice_profile,notice_mode,notice_bank,notice_save,
+ wire [253:0] context_value={64'(BOOT_EPOCH),64'd88,notice_owner,notice_profile,notice_mode,notice_bank,notice_save,
   notice_serial,ticket,first,rows,notice_seq};
  logic [253:0] host_context=0;
  wire admission_proven,hot_fault;
@@ -65,9 +66,9 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  logic [3:0] aoi_addr=0,aoi_be=15;logic aoi_read=0,aoi_write=0;logic [31:0] aoi_data=0;wire [31:0] aoi_out;
  wire aoi_wait,aoi_hd,aoi_cd,aoi_hf,aoi_cf;
  atlas_native_office_intent_window aoi(.h_clk(h_clk),.c_clk(clk),.reset(capreset),
-  .h_access(1'b1),.h_live(app_live),.h_boot(64'd77),.h_generation(64'd88),.h_owner(expected_owner),.h_profile(expected_profile),.h_mode(expected_mode),.h_bank(expected_bank),
+  .h_access(1'b1),.h_live(app_live),.h_boot(64'(BOOT_EPOCH)),.h_generation(64'd88),.h_owner(expected_owner),.h_profile(expected_profile),.h_mode(expected_mode),.h_bank(expected_bank),
   .avs_address(aoi_addr),.avs_read(aoi_read),.avs_write(aoi_write),.avs_byteenable(aoi_be),.avs_writedata(aoi_data),.avs_readdata(aoi_out),.avs_waitrequest(aoi_wait),
-  .h_drained(aoi_hd),.c_drained(aoi_cd),.h_nonce_fresh(aoi_hf),.c_nonce_fresh(aoi_cf),.c_live(app_live),.c_boot(64'd77),.c_generation(64'd88),.c_owner(expected_owner),
+  .h_drained(aoi_hd),.c_drained(aoi_cd),.h_nonce_fresh(aoi_hf),.c_nonce_fresh(aoi_cf),.c_live(app_live),.c_boot(64'(BOOT_EPOCH)),.c_generation(64'd88),.c_owner(expected_owner),
   .c_profile(expected_profile),.c_mode(expected_mode),.c_bank(expected_bank),.c_notice_pending(notice_live),.c_notice_serial(notice_serial),
   .c_notice_owner(notice_owner),.c_notice_sequence(notice_seq),.c_notice_profile(notice_profile),.c_notice_mode(notice_mode),.c_notice_bank(notice_bank),.c_notice_save(notice_save));
  logic [2:0] avs_address=0;logic [3:0] avs_byteenable=15;
@@ -128,7 +129,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  // Explicit independent HPS context from the already verified catalog
  // issue; CPU expected context from original notice, result context
  // from retired scope. No guest RAM or test-supplied row enters AOR1.
- wire [225:0] actual_choice_context={64'd77,64'd88,choice_owner,choice_profile,choice_mode,choice_bank,choice_save,choice_serial,choice_ticket};
+ wire [225:0] actual_choice_context={64'(BOOT_EPOCH),64'd88,choice_owner,choice_profile,choice_mode,choice_bank,choice_save,choice_serial,choice_ticket};
  atlas_native_office_result_window aor(
   .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_access(aor_access),.h_live(h_live),.h_context(host_context[253:28]),
   .avs_address(aor_addr),.avs_read(aor_read),.avs_write(aor_write),.avs_byteenable(4'hf),.avs_writedata(aor_data),.avs_readdata(aor_out),.avs_waitrequest(aor_wait),
@@ -252,7 +253,7 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     end
     14:begin
      ck(!confirm_sync[1]&&a==ticket&&b==ticket,"new stage context only after previous rearm");
-     host_context={64'd77,64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0],c[45:37],c[36:34],d[15:0]};
+     host_context={64'(BOOT_EPOCH),64'd88,c[15:0],c[23:16],c[31:24],c[32],c[33],a[31:0],b[31:0],c[45:37],c[36:34],d[15:0]};
      h_live=1;if(RESULT_CDC)aor_access=1;#0.1;ck(host_context==context_value,"host observation agrees with CPU context");val=1;
     end
     17:begin
@@ -308,6 +309,12 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     29:begin ck(RESULT_CDC,"result read enabled");aor_addr=a;aor_read=1;#0.1;val=aor_out;end
     30:begin ck(RESULT_CDC,"result write enabled");aor_addr=a;aor_data=b;aor_write=1;end
     31:val={28'd0,aor_cf,aor_hf,aor_cd,aor_hd};
+    32:begin
+     ck(RESULT_CDC&&!run_cpu&&sel==0&&pc==KEY_READ_PC-1&&ram[155]==14&&!rearm_busy&&!notice_live&&!choice_pending&&
+       gate_free&&aor_closed&&aor_cd&&aor_close_sync[1]&&rearms==a&&supervisor.serial_high==a&&supervisor.ticket_high==b&&
+       ram[3610]==c[15:0]&&expected_profile==c[23:16]&&ram[2805]==c[31:24]&&ram[2806]==c[32]&&!c[33],
+       "exact actual post-rearm OPEN identity and result closure");val=1;
+    end
     25:begin ck(a<104&&!confirm_sync[1]&&!stores,"independent expected page scoreboard only");page[a]=b;end
     12:val=checks;
     13:val=retired;

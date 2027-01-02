@@ -9768,3 +9768,28 @@ and both drains before independent terminal ACK. Exact ROM unchanged;
 functional fixture, no file payload access or physical test.
 Legacy ADR2 actual repeat (default option) also passes unchanged
 1,635,398 checks/2,118,341 retires at 7:5.
+
+### AOD1 cold receiver and guarded job controller
+Exact ADPH1 cold GUI OPEN real synchronous CPU/AFSB/C on all three
+profiles: 2064 AFSB words, 40682/40669/40663 bank/scrub checks.
+Managed AOW3 actual CDC C two jobs each: 30 queries per profile,
+78/63/64 timer IRQs, 10366555/8321981/8417317 modeled clocks.
+Bad CRC 688 words/8685 checks, witness loss 626/8685,
+postcommit scrub loss 2064/8685, correct uncertainty/fencing.
+Old exact pinned GUI cold OPEN 2064 words/40669 checks.
+Old and hot C witness each 90 checks, 36 faults, managed lifetime
+three monotone queries; explicit cross-pin refusal.
+Dispatcher binds real guarded C choice to actual OPEN route:
+3 exact jobs, 18 real AFSB frames, 2 non-OPEN refusals and
+24 proof/fault/replay cases; 7 compiling mutants rejected.
+Legacy actual C route 58 frames passes. Cortex-A9 ARM EABI5
+dispatch/route/witness objects compile -Werror; no physical timing.
+Native dialog→AOR1→AOD1→actual same-volume guarded C/AFSB split
+receiver chain: Calc 1635562/2118533, DB 1619797/1595527, DB2
+1620684/1579099 (checks/retires), totals 4876043/5293159. Three
+actual selected read-only jobs, 18 AFSB frames, typed payload/CRC,
+actual result closure/rearm, three existing SAVE refusals, receipt
+and images unchanged. Cold receiver event proof modeled in this
+chain; real cold CPU separately tested on exact same ROM.
+Legacy AOR1 optional result-CDC DB repeat after fixture extension
+also passes unchanged 1,619,798 checks/1,595,527 retires.

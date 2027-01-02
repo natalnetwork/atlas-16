@@ -23,6 +23,10 @@ atlas_office_open_route *atlas_office_open_route_create(uint8_t,const uint8_t ro
     const void *image,size_t image_size,atlas_store *,const atlas_office_open_provider *);
 int atlas_office_open_route_set_finish(atlas_office_open_route *,void *,int (*)(void *));
 int atlas_office_open_route_attach(atlas_office_open_route *,atlas_sup *);
+/* Read-only exact route identity check for trusted one-shot dispatcher.
+ * No binding, grant, file read or job creation. */
+int atlas_office_open_route_matches(const atlas_office_open_route *,uint8_t profile,const uint8_t rom[32],
+    const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t epoch);
 uint16_t atlas_office_open_job_select(atlas_office_open_route *,uint64_t,const atlas_fwr_ingress *,
     const atlas_fwr_receipt *,uint32_t epoch,uint32_t version,uint16_t session,uint16_t freeze,const char *);
 uint16_t atlas_office_open_job_run(atlas_office_open_route *,uint64_t);

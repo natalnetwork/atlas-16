@@ -16,14 +16,16 @@ from test_atlas_native_office_dialog_page import oracle
 P=C.c_void_p
 
 class GuardedChoice:
-    def __init__(self, directory, files, notice_cb, choice_cb):
+    def __init__(self, directory, files, notice_cb, choice_cb, *, lib=None, existing=None, boot=77):
         self.directory=Path(directory)
         so=self.directory.with_suffix('.so')
         src=ROOT/'Software/tools'
-        build(so,flags=tuple(str(src/x) for x in (
-            'atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',
-            'atlas_file_mount_witness.c')))
-        self.l=l=load(so)
+        if lib is None:
+            build(so,flags=tuple(str(src/x) for x in (
+                'atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',
+                'atlas_file_mount_witness.c')))
+            lib=load(so)
+        self.l=l=lib
         l.atlas_mount_witness_open.argtypes=[C.c_char_p,C.POINTER(P)];l.atlas_mount_witness_open.restype=C.c_int
         l.atlas_mount_witness_dup_fd.argtypes=[P];l.atlas_mount_witness_dup_fd.restype=C.c_int
         l.atlas_mount_witness_close.argtypes=[P];l.atlas_mount_witness_close.restype=None
@@ -35,7 +37,7 @@ class GuardedChoice:
         l.atlas_office_dialog_choice_issue.argtypes=[P,C.c_uint32,C.c_uint32,C.c_uint16,P,C.c_size_t];l.atlas_office_dialog_choice_issue.restype=C.c_uint16
         l.atlas_office_dialog_choice_resolve.argtypes=[P,C.c_uint32,C.c_uint32,C.POINTER(Plan)];l.atlas_office_dialog_choice_resolve.restype=C.c_uint16
         l.atlas_office_dialog_choice_destroy.argtypes=[P];l.atlas_office_dialog_choice_destroy.restype=None
-        self.files=files;self.fs=GenerationStore.initialize(self.directory,build_image(files));self.old=self.fs.read();self.receipt=rcp(self.old.receipt)
+        self.files=files;self.fs=existing if existing is not None else GenerationStore.initialize(self.directory,build_image(files));self.old=self.fs.read();self.receipt=rcp(self.old.receipt)
         self.w=P();self.s=P();self.b=None;self.c=None;self.nsource=Source(None,notice_cb);self.csource=ChoiceSource(None,choice_cb)
         self.guard=GUARD(('atlas_mount_witness_guard',l));self.hook=HOOK()
         try:
@@ -43,7 +45,7 @@ class GuardedChoice:
             fd=l.atlas_mount_witness_dup_fd(self.w);assert fd>=0
             try:assert l.atlas_store_open_guarded(fd,3,None,0,None,0,self.hook,None,self.guard,self.w,C.byref(self.s))==0
             finally:os.close(fd)
-            self.b=l.atlas_office_selection_create(self.s,C.byref(self.nsource),77,88);assert self.b
+            self.b=l.atlas_office_selection_create(self.s,C.byref(self.nsource),boot,88);assert self.b
             self.c=l.atlas_office_dialog_choice_create(self.b,C.byref(self.csource));assert self.c
         except BaseException:
             self.close()

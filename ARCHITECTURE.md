@@ -2610,3 +2610,11 @@ observe twice and spend query nonce/serial/ticket including denial;
 no native result ACK. Optional ADR1 supervisor requires synchronized
 closed-and-drained, non-fenced HPS result path and local CPU drain
 before terminal result ACK and through notice retirement/rearm.
+
+AOD1 source-only OPEN dispatcher retains the actual C binder's
+one-shot proposal privately, then spends it after two exact
+independently qualified post-rearm/grant observations. The prebound
+route must match the exact ROM/profile/receipt/ingress/epoch.
+Derived serial:ticket job ID, no caller filename/overwrite flag.
+ADPH1 cold OPEN receiver and AOW3 explicit fixed pin verified
+separately; original pin preserved. No production physical approval.

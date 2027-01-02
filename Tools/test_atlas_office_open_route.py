@@ -11,6 +11,14 @@ from test_atlas_file_transport import RTL, IDLE
 from test_atlas_file_rpc import ROOT, Rcp, Ingress, CODE, OUT, Result, rcp
 from test_atlas_file_journal import CLEAR
 from test_atlas_file_store import HOOK
+from test_atlas_native_office_selection import Notice,Source,View,OBS
+from test_atlas_native_office_dialog_choice import Result as ChoiceResult,ChoiceSource,CHOICE
+HOT_PIN=bytes.fromhex('8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02')
+class DispatchContext(C.Structure):
+    _fields_=[('notice',Notice),('ticket',C.c_uint32),('ingress',Ingress),('receipt',Rcp),('epoch',C.c_uint32),('version',C.c_uint32),('session',C.c_uint16),('freeze',C.c_uint16)]+[(n,C.c_uint8)for n in ('clean','result_closed','rearmed','notice_pending','grant_live')]
+DISPATCH_OBS=C.CFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(C.c_uint8),C.POINTER(DispatchContext))
+REVOKE=C.CFUNCTYPE(None,C.c_void_p)
+class DispatchIo(C.Structure):_fields_=[('context',C.c_void_p),('observe',DISPATCH_OBS),('revoke',REVOKE)]
 P=C.c_void_p
 Guard=C.CFUNCTYPE(C.c_int,P,C.c_int)
 class Job(C.Structure):
@@ -28,15 +36,15 @@ def bind(l):
         fn=getattr(l,'atlas_office_open_'+name);fn.argtypes=types;fn.restype=ret
     return l
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('sheet',type=Path);ap.add_argument('db',type=Path);ap.add_argument('db2',type=Path);ap.add_argument('--iverilog-root',type=Path,required=True);ap.add_argument('--dispatch',action='store_true');a=ap.parse_args()
     models=list(samples((a.sheet,a.db,a.db2)))
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);l=bind(library(d,('atlas_office_open_wire.c','atlas_office_open_route.c')))
+        d=Path(td);l=bind(library(d,('atlas_office_open_wire.c','atlas_office_open_route.c')+(('atlas_native_office_selection.c','atlas_native_office_dialog_choice.c',os.environ.get('ATLAS_OFFICE_OPEN_DISPATCH_SOURCE','atlas_office_open_dispatch.c')) if a.dispatch else ())))
         iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';h=ROOT/'Hardware';exe=d/'rtl'
         subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_file_transport_cosim','-o',str(exe),str(h/'atlas_file_transport.sv'),str(h/'tb_atlas_file_transport_cosim.sv')],check=True)
-        cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(PIN);checks=0
+        cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(HOT_PIN if a.dispatch else PIN);checks=0
         class Case:
-            def __init__(self,label,p,contents=None,guarded=True):
+            def __init__(self,label,p,contents=None,guarded=True,route_pin=None):
                 self.profile=p;self.name,self.image,self.state,self.payload,self.kind=models[p-1]
                 self.total=len(self.state);self.crc=zlib.crc32(self.state);self.rtl=RTL(cmd)
                 self.c=Scenario(l,d/label,self.rtl,files={'OLD.TXT':b'a',self.name:self.payload if contents is None else contents})
@@ -54,7 +62,7 @@ def main():
                 @Observe
                 def observe(_,out):out[0]=self.o;return 0
                 self.cb=observe;self.provider=Provider(None,observe)
-                self.route=l.atlas_office_open_route_create(p,pin,self.image,len(self.image),self.store if guarded else self.c.b.s,C.byref(self.provider))
+                self.route=l.atlas_office_open_route_create(p,route_pin if route_pin is not None else pin,self.image,len(self.image),self.store if guarded else self.c.b.s,C.byref(self.provider))
                 assert self.route and l.atlas_office_open_route_attach(self.route,self.c.s)==OK
                 assert self.c.finish()==OK and self.c.bind()[0]==OK
                 self.g=self.c.g;self.r=rcp(self.c.old.receipt);self.ep=self.c.epoch
@@ -98,6 +106,91 @@ def main():
                 self.c.close();l.atlas_office_open_route_destroy(self.route)
                 if self.store:l.atlas_store_close(self.store)
                 os.close(self.fd)
+        if a.dispatch:
+            for name,args,ret in (
+                ('atlas_office_selection_create',[P,C.POINTER(Source),C.c_uint64,C.c_uint64],P),
+                ('atlas_office_selection_begin',[P,C.POINTER(Rcp),C.POINTER(View)],C.c_uint16),
+                ('atlas_office_selection_destroy',[P],None),
+                ('atlas_office_dialog_choice_create',[P,C.POINTER(ChoiceSource)],P),
+                ('atlas_office_dialog_choice_issue',[P,C.c_uint32,C.c_uint32,C.c_uint16,P,C.c_size_t],C.c_uint16),
+                ('atlas_office_dialog_choice_destroy',[P],None),
+                ('atlas_office_open_dispatch_create',[P,P,C.POINTER(DispatchIo)],P),
+                ('atlas_office_open_dispatch_resolve',[P,C.c_uint32,C.c_uint32],C.c_uint16),
+                ('atlas_office_open_dispatch_launch',[P,C.c_uint32,C.c_uint32,C.POINTER(C.c_uint64)],C.c_uint16),
+                ('atlas_office_open_dispatch_destroy',[P],None),
+                ('atlas_sup_withdraw',[P],C.c_int)):
+                f=getattr(l,name);f.argtypes=args;f.restype=ret
+            class DispatchCase:
+                def __init__(self,label,p,save=0,cancel=0,wrong_route=False,contents=None):
+                    other=(C.c_uint8*32).from_buffer_copy(PIN) if wrong_route else None
+                    self.base=Case(label,p,contents,route_pin=other);c=self.base;self.revokes=0;self.calls=0;self.pending=True;self.ready=False;self.fault=None
+                    self.n=Notice(c.g.boot,88,7,c.g.owner,9,p,2,1,save)
+                    self.result=ChoiceResult(7,11,c.g.owner,511 if cancel else 0,p,2,1,save,cancel)
+                    self.o=DispatchContext(self.n,11,c.g,c.r,c.ep,7,5,6,1,1,1,0,1)
+                    @OBS
+                    def notice(_,serial,out):
+                        if not self.pending or serial not in (0,self.n.serial):return 0
+                        out[0]=self.n;return 1
+                    @CHOICE
+                    def result(_,serial,ticket,out):
+                        if not self.pending or (serial,ticket)!=(7,11):return 0
+                        out[0]=self.result;return 1
+                    @DISPATCH_OBS
+                    def observe(_,rom,out):
+                        self.calls+=1
+                        if bytes(rom[:32])!=HOT_PIN:return -1
+                        if self.fault=='ambiguous':return -1
+                        if not self.ready:return 0
+                        out[0]=self.o
+                        if self.fault=='torn' and self.calls%2==0:out.contents.version+=1
+                        return 1
+                    @REVOKE
+                    def revoke(_):self.revokes+=1;l.atlas_sup_withdraw(c.c.s)
+                    self.ns=Source(None,notice);self.cs=ChoiceSource(None,result);self.io=DispatchIo(None,observe,revoke)
+                    self.b=l.atlas_office_selection_create(c.store,C.byref(self.ns),self.n.boot,self.n.generation);assert self.b
+                    view=View();assert l.atlas_office_selection_begin(self.b,C.byref(c.r),C.byref(view))==0
+                    self.d=l.atlas_office_dialog_choice_create(self.b,C.byref(self.cs));assert self.d
+                    page=C.create_string_buffer(208);assert l.atlas_office_dialog_choice_issue(self.d,7,11,0,page,208)==0
+                    self.x=l.atlas_office_open_dispatch_create(self.d,c.route,C.byref(self.io));assert self.x
+                def resolve(self,want='OK'):
+                    assert l.atlas_office_open_dispatch_resolve(self.x,7,11)==CODE[want]
+                def launch(self,want,serial=7,ticket=11):
+                    out=C.c_uint64(0xdeadbeef);rc=l.atlas_office_open_dispatch_launch(self.x,serial,ticket,C.byref(out))
+                    assert rc==CODE[want],(want,rc)
+                    assert out.value==((7<<32)|11 if want=='OK' else 0);return out.value
+                def terminal(self):
+                    self.pending=False;self.ready=True
+                def close(self):
+                    l.atlas_office_open_dispatch_destroy(self.x);l.atlas_office_dialog_choice_destroy(self.d);l.atlas_office_selection_destroy(self.b)
+                    self.base.close()
+            for p in range(1,4):
+                t=DispatchCase('dispatch-good'+str(p),p);c=t.base
+                try:
+                    t.launch('STALE_GRANT');t.resolve();t.launch('STALE_GRANT',ticket=12);t.launch('INCOMPLETE');assert c.run((7<<32)|11)==CODE['STALE_TRANSACTION']
+                    t.terminal();job=t.launch('OK');t.launch('STALE_GRANT');assert not t.revokes
+                    c.stream();q=c.commit();assert c.consume()==q;c.deliver();assert c.run(job)==0
+                    z=c.result('OK',job);assert z.name.decode()==c.name and z.result.outcome==OUT['NONE'] and c.c.store.read()==c.c.old
+                    assert c.ack(job)==OK
+                finally:t.close()
+            for name in ('save','cancel'):
+                t=DispatchCase(name,1,save=int(name=='save'),cancel=int(name=='cancel'))
+                try:t.resolve('EXISTS' if name=='save' else 'ABORTED');t.terminal();t.launch('STALE_GRANT');assert not t.revokes and t.base.c.store.read()==t.base.c.old
+                finally:t.close()
+            for name in ('owner','boot','generation','serial','ticket','profile','bank','mode','key_sequence','receipt','lease','epoch','version','session','freeze','notice_pending','grant_live','clean','result_closed','rearmed','torn','ambiguous','wrong-route','bad-file'):
+                t=DispatchCase('dispatch-'+name,1,wrong_route=name=='wrong-route',contents=b'bad' if name=='bad-file' else None)
+                try:
+                    t.resolve();t.terminal()
+                    if name in ('owner','boot','generation','serial','profile','bank','mode','key_sequence'):setattr(t.o.notice,name,getattr(t.o.notice,name)^1)
+                    elif name=='receipt':t.o.receipt.digest[0]^=1
+                    elif name=='lease':t.o.ingress.lease+=1
+                    elif name=='epoch':t.o.epoch+=1
+                    elif name in ('torn','ambiguous'):t.fault=name;t.calls=0
+                    elif name not in ('wrong-route','bad-file'):setattr(t.o,name,0 if name!='notice_pending' else 1)
+                    t.launch('BAD_LENGTH' if name=='bad-file' else 'STALE_GRANT');assert t.revokes==1
+                    t.launch('STALE_GRANT');assert t.revokes==1 and t.base.c.store.read()==t.base.c.old
+                finally:t.close()
+            print('PASS dispatch: 3 exact OPEN jobs, 2 terminal non-OPEN choices, 24 fault/replay cases,',checks,'actual AFSB frames')
+            return
         for p in range(1,4):
             c=Case(f'normal{p}',p)
             try:

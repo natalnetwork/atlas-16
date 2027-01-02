@@ -2399,3 +2399,11 @@ scheduler/host closure controller and input/graphics remain fixtures.
 No one-shot proposal-to-real-job binding or production map/physical
 timing, no native file dispatch yet. Verify cold receiver on exact
 combined image, then separately authorized job.
+
+AOD1 closes source-only exact cold OPEN revalidation and trusted
+guarded proposal-to-existing OPEN route. In split co-simulation
+the real C route receives a separately modeled cold receiver;
+the real exact CPU cold receiver is verified independently.
+Continuous CPU handoff and production post-rearm grant/closure
+controller, actual SAVE new-name/overwrite and physical I/O remain
+open. No actual media, file write or board programming.

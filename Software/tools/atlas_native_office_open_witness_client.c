@@ -9,7 +9,9 @@ enum { READY=1,BUSY=2,VALID=4,OK=8,FAULT=16,LIVE=32 };
 #define AOW3 UINT32_C(0x33574f41)
 /* Exact source-only linked protected GUI image, not a target build. */
 static const uint8_t exact_rom[32]={0x07,0xd5,0x51,0x94,0x23,0x27,0xdc,0x7a,0x99,0x8f,0x78,0xcb,0xc0,0xdf,0x73,0x73,0x3c,0x4e,0xaf,0x34,0x37,0x99,0xf1,0x30,0x27,0xc4,0x4e,0x70,0xc3,0xd4,0xb5,0x7a};
+static const uint8_t hot_fixture_rom[32]={0x86,0x30,0xe6,0xb6,0xa7,0x36,0xb2,0xeb,0xeb,0x81,0xb6,0x67,0x57,0xe9,0x4b,0xda,0x46,0x07,0xb0,0x84,0x3d,0x39,0x90,0x5b,0x4a,0xaf,0x36,0x1d,0xaa,0x27,0xbe,0x02};
 struct atlas_office_open_witness_client {
+    const uint8_t *pin;
     atlas_office_open_witness_io io;
     atlas_sup_transport transport;
     atlas_fwr_ingress ingress;
@@ -49,7 +51,7 @@ static bool life_active(atlas_office_open_witness_client *c)
 static bool live(atlas_office_open_witness_client *c)
 {
     return c->transport.live(c->transport.context,&c->ingress,&c->receipt)==1&&
-        c->io.code_live(c->io.context,exact_rom,c->profile,c->epoch)==1&&life_active(c);
+        c->io.code_live(c->io.context,c->pin,c->profile,c->epoch)==1&&life_active(c);
 }
 static bool rd(atlas_office_open_witness_client *c,unsigned register_word,uint32_t *value)
 {
@@ -116,7 +118,7 @@ static bool decode(const atlas_office_open_witness_client *c,const atlas_sup_sta
         default:return false;
         }
     }
-    o->receipt=c->receipt;memcpy(o->rom,exact_rom,sizeof o->rom);return true;
+    o->receipt=c->receipt;memcpy(o->rom,c->pin,sizeof o->rom);return true;
 }
 static bool wait_ready(atlas_office_open_witness_client *c)
 {
@@ -167,8 +169,8 @@ fail:
     // is required to dispose of any unacknowledged witness result.
     c->dead=true;c->busy=false;OPENSSL_cleanse(a,sizeof a);OPENSSL_cleanse(b,sizeof b);OPENSSL_cleanse(&sample,sizeof sample);return -1;
 }
-atlas_office_open_witness_client *atlas_office_open_witness_client_create(const atlas_office_open_witness_io *io,
-    const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+static atlas_office_open_witness_client *create_pin(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit,const uint8_t *pin)
 {
     if(!io||!io->read32||!io->write32||!io->code_live||!t||!t->step||!t->live||!g||!r||
        !g->boot||!g->lease||!g->owner||!epoch||!total_for(profile)||!limit||limit>1000000)return NULL;
@@ -176,15 +178,21 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create(const 
     if(status!=FWR_OK)return NULL;
     atlas_doc_capture_close(validation);
     atlas_office_open_witness_client *c=calloc(1,sizeof *c);if(!c)return NULL;
-    c->io=*io;c->transport=*t;c->ingress=*g;c->receipt=*r;c->epoch=epoch;c->profile=profile;c->limit=limit;
+    c->pin=pin;c->io=*io;c->transport=*t;c->ingress=*g;c->receipt=*r;c->epoch=epoch;c->profile=profile;c->limit=limit;
     return c;
 }
-atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed(const atlas_office_open_witness_io *io,
+atlas_office_open_witness_client *atlas_office_open_witness_client_create(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_pin(io,t,g,r,epoch,profile,limit,exact_rom);}
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_hot_fixture(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_pin(io,t,g,r,epoch,profile,limit,hot_fixture_rom);}
+static atlas_office_open_witness_client *create_managed_pin(const atlas_office_open_witness_io *io,
     const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,
-    const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+    const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit,const uint8_t *pin)
 {
     if(!life||!life->observe)return NULL;
-    atlas_office_open_witness_client *c=atlas_office_open_witness_client_create(io,t,g,r,epoch,profile,limit);
+    atlas_office_open_witness_client *c=create_pin(io,t,g,r,epoch,profile,limit,pin);
     if(!c)return NULL;
     atlas_office_open_witness_lifetime a,b;
     if(!proof(life,&a)||!a.fresh_reset||!a.withdrawn||!a.host_drained||!a.cpu_drained||
@@ -193,6 +201,14 @@ atlas_office_open_witness_client *atlas_office_open_witness_client_create_manage
     }
     c->managed=true;c->lifetime=*life;c->reset_generation=a.reset_generation;return c;
 }
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,
+    const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_managed_pin(io,t,life,g,r,epoch,profile,limit,exact_rom);}
+atlas_office_open_witness_client *atlas_office_open_witness_client_create_managed_hot_fixture(const atlas_office_open_witness_io *io,
+    const atlas_sup_transport *t,const atlas_office_open_witness_lifetime_io *life,
+    const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch,uint8_t profile,unsigned limit)
+{return create_managed_pin(io,t,life,g,r,epoch,profile,limit,hot_fixture_rom);}
 int atlas_office_open_witness_client_rebind(atlas_office_open_witness_client *c,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint32_t epoch)
 {
     if(!c||!c->managed||c->busy||c->dead||!g||!r||g->boot!=c->ingress.boot||!g->owner||

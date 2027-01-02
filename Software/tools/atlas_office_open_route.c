@@ -100,6 +100,13 @@ static int target_valid(uint8_t p,const char *n){
     }
     return i>=5&&i<=16&&!memcmp(n+i-4,p==AOI_SHEET01?".ASH":".ADB",4);
 }
+int atlas_office_open_route_matches(const atlas_office_open_route *r,uint8_t profile,const uint8_t rom[32],
+    const atlas_fwr_ingress *g,const atlas_fwr_receipt *prior,uint32_t epoch)
+{
+    return r&&rom&&g&&prior&&r->sup&&r->bound&&!r->job.id&&!r->wire&&!r->executing&&
+        profile==r->profile&&!CRYPTO_memcmp(rom,r->rom,32)&&epoch&&epoch==r->epoch&&
+        g->boot==r->ingress.boot&&g->lease==r->ingress.lease&&g->owner==r->ingress.owner&&receipt_same(prior,&r->receipt);
+}
 uint16_t atlas_office_open_job_select(atlas_office_open_route *r,uint64_t id,const atlas_fwr_ingress *g,const atlas_fwr_receipt *prior,
     uint32_t epoch,uint32_t version,uint16_t session,uint16_t freeze,const char *name){
     if(!r||!r->sup||!g||!prior||!id||!version||!session||session>32767||!freeze||freeze>32767||!name)return FWR_INPUT;

@@ -24,12 +24,13 @@ class Window(BaseWindow):
         self.op(4,a,b,c,id+((0 if cap else CRC)<<32));return state
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--source',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--source',type=Path);p.add_argument('--hot-fixture',action='store_true');a=p.parse_args()
+    expected_rom='8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02' if a.hot_fixture else ROM
     iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);src=ROOT/'Software/tools';so=d/'client.so';source=a.source or src/'atlas_native_office_open_witness_client.c'
         subprocess.run(['cc','-O2','-Wall','-Wextra','-Werror','-pedantic','-std=c11','-shared','-fPIC','-I',str(src),str(source),str(src/'atlas_document_capture.c'),'-lcrypto','-o',str(so)],check=True)
-        l=C.CDLL(str(so));l.atlas_office_open_witness_client_create.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];l.atlas_office_open_witness_client_create.restype=P
+        l=C.CDLL(str(so));factory=getattr(l,'atlas_office_open_witness_client_create_hot_fixture' if a.hot_fixture else 'atlas_office_open_witness_client_create');factory.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];factory.restype=P
         l.atlas_office_open_witness_client_provider.argtypes=[P,C.POINTER(Provider)];l.atlas_office_open_witness_client_provider.restype=C.c_int;l.atlas_office_open_witness_client_destroy.argtypes=[P]
         exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_native_office_open_witness_window_cosim','-o',str(exe),*[str(hw/x) for x in ('atlas_ne2000_cdc_mailbox.sv','atlas_native_office_open_witness_cdc.sv','atlas_native_office_open_witness_window.sv','tb_atlas_native_office_open_witness_window_cosim.sv')]],check=True)
         cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)]
@@ -67,7 +68,13 @@ def main():
                     return -1 if (self.fault=='lost-go' and off==2) or (self.fault=='lost-ack' and off==17) else 0
                 @CODE_PROOF
                 def code(_,rom,prof,epoch):
-                    self.codes+=1;assert bytes(rom[:32]).hex()==ROM and prof==profile and epoch==7
+                    self.codes+=1
+                    # A qualified source for the *other* exact ROM can
+                    # never be used with this factory.
+                    if self.fault=='wrong-pin':
+                        wrong=ROM if a.hot_fixture else '8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02'
+                        return int(bytes(rom[:32]).hex()==wrong and prof==profile and epoch==7)
+                    assert bytes(rom[:32]).hex()==expected_rom and prof==profile and epoch==7
                     return int(self.fault!='code' and not(self.fault=='post-code' and self.codes>1))
                 @STEP
                 def step(_,act,gp,id,word,out):
@@ -80,7 +87,7 @@ def main():
                 def live(_,gp,rp):
                     self.lives+=1;return int(bytes(gp.contents)==bytes(g) and bytes(rp.contents)==bytes(receipt) and not(self.fault=='post-live' and self.lives>1))
                 self.io=Io(None,read,write,code);self.transport=Transport(None,step,live)
-                self.client=l.atlas_office_open_witness_client_create(C.byref(self.io),C.byref(self.transport),C.byref(g),C.byref(receipt),7,profile,256);assert self.client
+                self.client=factory(C.byref(self.io),C.byref(self.transport),C.byref(g),C.byref(receipt),7,profile,256);assert self.client
                 self.provider=Provider();assert l.atlas_office_open_witness_client_provider(self.client,C.byref(self.provider))==0
                 self.fault_names=tuple(mutations)
             def set_role(self,scope,id,**kw):
@@ -90,7 +97,7 @@ def main():
                 x=Observed();C.memset(C.byref(x),0x5a,C.sizeof(x));before=bytes(x)
                 got=self.provider.observe(self.provider.context,C.byref(x));assert (got==0)==want,(self.fault,got,self.rds,self.wrs)
                 if want:
-                    total=TOTALS[self.profile-1];assert bytes(x.ingress)==bytes(g) and bytes(x.receipt)==bytes(receipt) and bytes(x.rom).hex()==ROM
+                    total=TOTALS[self.profile-1];assert bytes(x.ingress)==bytes(g) and bytes(x.receipt)==bytes(receipt) and bytes(x.rom).hex()==expected_rom
                     assert (x.scope,x.version,x.mode,x.old_bank,x.total,x.profile,x.transport_epoch,x.session,x.freeze_epoch)==(scope,version,mode,bank,total,self.profile,7,6,6)
                     assert (x.receiving,x.crc_verified,x.scrubbed,x.candidate_crc)==(int(scope in (1,2,4) and not x.scrubbed),int(scope!=1),int(scope==3 or (scope==4 and x.current_bank!=x.old_bank)),0 if scope==1 else CRC)
                     assert (x.offset,x.count)==((off,min(60,total-off)) if scope==1 else (total,0))
@@ -105,11 +112,13 @@ def main():
                 c.set_role(1,11,version=8,mode=2,bank=1,off=240);c.observe(True,1,8,2,1,240)
                 assert [v for off,v in c.wrs if off==2]==[v for off,v in c.wrs if off==17]==list(range(1,7))
             finally:c.close()
-        faults=fault_names+('read-fail','nonce','torn','reserved','fake-delivery','capability','drop-grant','drop-shape','drop-epoch','lost-go','lost-ack','code','post-code','post-id','bad-count','post-live')
+        faults=fault_names+('read-fail','nonce','torn','reserved','fake-delivery','capability','drop-grant','drop-shape','drop-epoch','lost-go','lost-ack','code','post-code','post-id','bad-count','post-live','wrong-pin')
         for f in faults:
             c=Case(f)
             try:
-                c.observe(False);r=len(c.rds);w=len(c.wrs);c.observe(False);assert (len(c.rds),len(c.wrs))==(r,w),(f,'poisoned client retried')
+                c.observe(False);r=len(c.rds);w=len(c.wrs);
+                if f=='wrong-pin':assert not c.wrs
+                c.observe(False);assert (len(c.rds),len(c.wrs))==(r,w),(f,'poisoned client retried')
             finally:c.close()
         print('PASS',checks,'actual coherent Office witness observations,',len(faults),'fault classes fail closed and no retry')
 if __name__=='__main__':main()

@@ -10,11 +10,12 @@ from test_atlas_native_office_link_rtl import Io,READ,WRITE,CODE_PROOF,P,Lifetim
 from test_atlas_native_office_open_witness_client import Window,ROM
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args();iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
+    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--hot-fixture',action='store_true');a=p.parse_args()
+    expected_rom='8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02' if a.hot_fixture else ROM;iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);src=ROOT/'Software/tools';so=d/'client.so';exe=d/'rtl'
         subprocess.run(['cc','-O2','-Wall','-Wextra','-Werror','-pedantic','-std=c11','-shared','-fPIC','-I',str(src),str(src/'atlas_native_office_open_witness_client.c'),str(src/'atlas_document_capture.c'),'-lcrypto','-o',str(so)],check=True)
-        l=C.CDLL(str(so));l.atlas_office_open_witness_client_create_managed.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(LifeIo),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];l.atlas_office_open_witness_client_create_managed.restype=P
+        l=C.CDLL(str(so));factory=getattr(l,'atlas_office_open_witness_client_create_managed_hot_fixture' if a.hot_fixture else 'atlas_office_open_witness_client_create_managed');factory.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(LifeIo),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];factory.restype=P
         l.atlas_office_open_witness_client_rebind.argtypes=[P,C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32];l.atlas_office_open_witness_client_rebind.restype=C.c_int
         l.atlas_office_open_witness_client_provider.argtypes=[P,C.POINTER(Provider)];l.atlas_office_open_witness_client_provider.restype=C.c_int;l.atlas_office_open_witness_client_destroy.argtypes=[P]
         subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_native_office_open_witness_window_cosim','-o',str(exe),*[str(hw/x) for x in ('atlas_ne2000_cdc_mailbox.sv','atlas_native_office_open_witness_cdc.sv','atlas_native_office_open_witness_window.sv','tb_atlas_native_office_open_witness_window_cosim.sv')]],check=True)
@@ -31,7 +32,7 @@ def main():
                     if off==2:self.queries.append(value)
                     self.w.op(1,off,value);return 0
                 @CODE_PROOF
-                def code(_,rom,profile,epoch):return int(bytes(rom[:32]).hex()==ROM and profile==1 and epoch==self.epoch and self.enabled)
+                def code(_,rom,profile,epoch):return int(bytes(rom[:32]).hex()==expected_rom and profile==1 and epoch==self.epoch and self.enabled)
                 @STEP
                 def step(_,act,g,id,w,out):
                     assert act==0;st=out.contents;st.tag=self.g;st.id=self.id;st.armed=1;st.phase=3;st.cpu_words=st.host_words=282;return 0
@@ -42,7 +43,7 @@ def main():
                     v=self.w.op(9)[0];withdrawn=(v>>3)&1
                     out[0]=Lifetime(self.generation,(v>>1)&1,(v>>2)&1,withdrawn,((v>>4)&1)&withdrawn&int(self.fault!='not-fresh'));return 0
                 self.io=Io(None,read,write,code);self.transport=Transport(None,step,live);self.life=LifeIo(None,life)
-                self.c=l.atlas_office_open_witness_client_create_managed(C.byref(self.io),C.byref(self.transport),C.byref(self.life),C.byref(self.g),C.byref(rr),self.epoch,1,128)
+                self.c=factory(C.byref(self.io),C.byref(self.transport),C.byref(self.life),C.byref(self.g),C.byref(rr),self.epoch,1,128)
                 if fresh:assert self.c;self.p=Provider();assert l.atlas_office_open_witness_client_provider(self.c,C.byref(self.p))==0
                 else:assert not self.c
             def active(self):self.enabled=True;self.w.op(5,15)

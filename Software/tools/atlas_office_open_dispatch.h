@@ -1,0 +1,35 @@
+#ifndef ATLAS_OFFICE_OPEN_DISPATCH_H
+#define ATLAS_OFFICE_OPEN_DISPATCH_H
+#include "atlas_native_office_dialog_choice.h"
+#include "atlas_office_open_route.h"
+/* Source-only trusted serialized controller, no guest-callable entry.
+ * The observer independently qualifies exact ADPH1, original completed
+ * notice/ticket, rearm, active app and live separately bound grant.
+ * It must not simply echo the proposal or caller data. */
+typedef struct {
+    atlas_office_intent_notice notice;
+    uint32_t ticket;
+    atlas_fwr_ingress ingress;
+    atlas_fwr_receipt receipt;
+    uint32_t epoch,version;
+    uint16_t session,freeze;
+    uint8_t clean,result_closed,rearmed,notice_pending,grant_live;
+} atlas_office_open_dispatch_context;
+typedef struct {
+    void *context;
+    /* 1 coherent post-rearm proof; 0 independently known not ready;
+     * other values ambiguous. No side effect or callback recursion. */
+    int (*observe)(void *,const uint8_t rom_sha256[32],atlas_office_open_dispatch_context *);
+    /* Withdraw separately bound grant on ambiguity/failed launch. */
+    void (*revoke)(void *);
+} atlas_office_open_dispatch_io;
+typedef struct atlas_office_open_dispatch atlas_office_open_dispatch;
+/* Borrow existing choice binder and OPEN route; caller owns lifetimes. */
+atlas_office_open_dispatch *atlas_office_open_dispatch_create(atlas_office_dialog_choice *,atlas_office_open_route *,const atlas_office_open_dispatch_io *);
+/* Consumes binder result internally; no externally supplied name/plan. */
+uint16_t atlas_office_open_dispatch_resolve(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket);
+/* After independent proof only, spend retained plan and select actual
+ * existing OPEN job. ID derived from exact serial:ticket. */
+uint16_t atlas_office_open_dispatch_launch(atlas_office_open_dispatch *,uint32_t serial,uint32_t ticket,uint64_t *job_id);
+void atlas_office_open_dispatch_destroy(atlas_office_open_dispatch *);
+#endif

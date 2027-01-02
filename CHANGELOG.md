@@ -2346,3 +2346,8 @@ Unchanged ADPH1 image; no new physical map, grant or programming.
 2027-01-02 AOR1: exact independent native result CDC and relative C
 query, closed/drained then trusted ACK; three profiles and continuous
 nonces without reset verified. No new ROM words or file/board effect.
+
+2027-01-02 AOD1 source-only: exact combined-ROM cold OPEN receiver
+revalidated, separately pinned AOW3 C witness, guarded proposal to
+existing OPEN job; negative/replay/uncertainty checks. No physical
+access or file writes.

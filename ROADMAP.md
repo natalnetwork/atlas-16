@@ -3155,3 +3155,11 @@ cold OPEN on the identical ADPH1 combined ROM (no arbitrary pin);
 bind the exact guarded proposal to independently granted job/ingress
 and native receiver. Explicitly refuse unconfirmed overwrite,
 preserve UI/error and physical production gates.
+
+AOD1: verified exact ADPH1 cold OPEN receiver, explicit AOW3 source
+fixture pin and guarded one-shot proposal-to-job controller. Next
+unify native modal/ordinary app restoration and cold receiver in
+one continuous actual CPU run, with independently qualified result
+closure and file grant; then integrate native SAVE new-name,
+explicit overwrite/refusal, bounded visible errors and production
+map/board acceptance. No user storage action implied.

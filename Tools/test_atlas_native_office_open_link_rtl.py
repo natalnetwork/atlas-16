@@ -24,11 +24,16 @@ def main():
     for x in ('sheet','db','db2'):p.add_argument(x,type=Path)
     p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path)
     p.add_argument('--profile',type=int,choices=(1,2,3),default=1);p.add_argument('--gui',action='store_true');p.add_argument('--timer-irqs',action='store_true')
-    p.add_argument('--cdc',action='store_true');p.add_argument('--repeat',action='store_true');p.add_argument('--case',choices=('normal','bad-crc','witness-loss','post-commit-scrub'),default='normal')
+    p.add_argument('--hot-fixture',action='store_true');p.add_argument('--cdc',action='store_true');p.add_argument('--repeat',action='store_true');p.add_argument('--case',choices=('normal','bad-crc','witness-loss','post-commit-scrub'),default='normal')
     a=p.parse_args();pr=a.profile;assert a.case!='post-commit-scrub' or a.cdc;assert not a.repeat or (a.cdc and a.case=='normal' and a.gui)
     _,image,state,payload,kind=list(samples((a.sheet,a.db,a.db2)))[pr-1]
-    _,new=build(a.font);raw,_,labels,_,_=new;rom=struct.unpack('<90112H',raw)
-    assert hashlib.sha256(raw).hexdigest()=='07d551942327dc7a998f78cbc0df73733c4eaf343799f13027c44e70c3d4b57a'
+    if a.hot_fixture:
+        from atlas_native_office_dialog_hot_link import build as hot_build
+        _,new=hot_build(a.font)
+    else:_,new=build(a.font)
+    raw,_,labels,_,_=new;rom=struct.unpack('<90112H',raw)
+    expected_pin='8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02' if a.hot_fixture else '07d551942327dc7a998f78cbc0df73733c4eaf343799f13027c44e70c3d4b57a'
+    assert hashlib.sha256(raw).hexdigest()==expected_pin
     if a.gui:
         from atlas_graphics_font import import_font
         m,_=gui_cpu(image,raw,labels,import_font(a.font,size=14,codepoints=range(32,127)),pr)
@@ -102,7 +107,8 @@ def main():
             @CODE_PROOF
             def proof(_,pinptr,profile,epoch):return int(bytes(pinptr[:32])==bytes(pin) and profile==pr and epoch==ep.value and c.a.enabled)
             io=Io(None,read,write,proof)
-            lib.atlas_office_open_witness_client_create.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];lib.atlas_office_open_witness_client_create.restype=C.c_void_p
+            factory=getattr(lib,'atlas_office_open_witness_client_create_hot_fixture' if a.hot_fixture else 'atlas_office_open_witness_client_create')
+            factory.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];factory.restype=C.c_void_p
             lib.atlas_office_open_witness_client_provider.argtypes=[C.c_void_p,C.POINTER(Provider)];lib.atlas_office_open_witness_client_provider.restype=C.c_int
             lib.atlas_office_open_witness_client_destroy.argtypes=[C.c_void_p];lib.atlas_office_open_witness_client_destroy.restype=None
             if a.repeat:
@@ -113,10 +119,11 @@ def main():
                         out[0]=Lifetime(1,(v>>1)&1,(v>>2)&1,withdrawn,((v>>4)&1)&withdrawn);return 0
                     except Exception as e:errors.append(e);return -1
                 lifeio=LifeIo(None,life);c.a.enabled=False
-                lib.atlas_office_open_witness_client_create_managed.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(LifeIo),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];lib.atlas_office_open_witness_client_create_managed.restype=C.c_void_p
+                managed_factory=getattr(lib,'atlas_office_open_witness_client_create_managed_hot_fixture' if a.hot_fixture else 'atlas_office_open_witness_client_create_managed')
+                managed_factory.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(LifeIo),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32,C.c_uint8,C.c_uint];managed_factory.restype=C.c_void_p
                 lib.atlas_office_open_witness_client_rebind.argtypes=[C.c_void_p,C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint32];lib.atlas_office_open_witness_client_rebind.restype=C.c_int
-                client=lib.atlas_office_open_witness_client_create_managed(C.byref(io),C.byref(c.a.transport),C.byref(lifeio),C.byref(g),C.byref(rr),expected_epoch,pr,128);assert client
-            else:client=lib.atlas_office_open_witness_client_create(C.byref(io),C.byref(c.a.transport),C.byref(g),C.byref(rr),expected_epoch,pr,128);assert client
+                client=managed_factory(C.byref(io),C.byref(c.a.transport),C.byref(lifeio),C.byref(g),C.byref(rr),expected_epoch,pr,128);assert client
+            else:client=factory(C.byref(io),C.byref(c.a.transport),C.byref(g),C.byref(rr),expected_epoch,pr,128);assert client
             provider=Provider();assert lib.atlas_office_open_witness_client_provider(client,C.byref(provider))==0
         route=lib.atlas_office_open_route_create(pr,pin,image,len(image),store,C.byref(provider));assert route
         try:

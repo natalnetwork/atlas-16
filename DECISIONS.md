@@ -2354,3 +2354,10 @@ acknowledgement and file authority. Exact serial AND ticket bound to
 independent epoch/app context; result C high-water spends denied
 identity too. Make host closure and drain a single independently
 synchronized witness before native ACK. No production physical map.
+
+AOD1 uses explicit opt-in exact ADPH1 AOW3 witness factories,
+never arbitrary ROM repinning. One-shot private OPEN proposal
+may only select a route already bound to independently proven
+matching grant and receipt after completed exact native rearm.
+Failure revokes and never retries job creation. Serial:ticket ID
+is derived, not externally chosen.

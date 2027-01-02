@@ -5565,3 +5565,16 @@ profile; separate native terminal ACK only after closed joint drain.
 Original result context and exact ADPH1 ROM unchanged; no physical
 MMIO/Quartus or file operation. Next exact cold OPEN receiver
 revalidation and one-shot separately authorized file job binding.
+
+## 2027-01-02 — AOD1 native selection to guarded OPEN (source-only)
+ADPH1 exact cold OPEN actual CPU/AFSB/C/AOW3 revalidated, two jobs per
+profile, 90 queries/205 timer IRQs total; old pin preserved and three
+fault cases pass. One-shot trusted proposal-to-bound-job controller:
+3 component OPEN jobs, 18 AFSB frames, 24 invalid proof/replay cases,
+7 mutants rejected. Actual native AOR dialog now chains into that
+same guarded C file route, on the very same synthetic volume, after
+actual rearm and separate fixture grant: 3 real selected read-only
+jobs/18 frames, 3 refused existing SAVE, 4,876,043 checks/5,293,159
+retires. Cold receiver witness is modeled in the chained fixture,
+exact native cold CPU separately verified; continuous CPU handoff,
+production control/physical I/O and native SAVE remain open.
