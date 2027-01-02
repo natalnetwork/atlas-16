@@ -9425,3 +9425,15 @@ revocation checked. Four compiling sender mutants rejected.
 exact x86/ARM QEMU 33 response frames; same image SHA
 e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
 No actual native scheduler freeze or physical board/transport.
+
+OfficeFreezeN1: 35 ordinary real CPU/bridge/window events (7/14/14),
+exact +4 guard retirements. Six cold projections, 3,072 checked
+words, 54 complete actual stream chunks, 6 frozen loader and 6
+event denials, 6 active-thaw denials, three real delayed state
+read fault fail-stops. Stale marker/active phase/shape/metadata
+refused; six compiling weaknesses rejected. Three final actual
+streams -> C durable x86/ARM fixture, exact 33 frames, unchanged
+expected image SHA e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
+Exact protected GUI build pin unchanged. 1,243 isolated routine
+words/profile; gate/relocation/conflicting RAM and physical
+qualification outstanding.

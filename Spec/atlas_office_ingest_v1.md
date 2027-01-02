@@ -110,3 +110,52 @@ cannot become exposed via an ordinary guest or generic memory read.
 Target boot identity, HPS lease/receipt, device access and physical
 qualification remain separate gates. Actual native SAVE/OPEN UI
 remains unimplemented.
+
+## OfficeFreezeN1 isolated linked loader/event exclusion
+The test-only linked ROM now obtains the state projection from
+the actual committed bank using the real delayed bank bridge/window,
+not a supplied state array. An exclusive native fixture lock blocks
+both actual split loader and event entry before they modify state.
+The ordinary event paths each cost exactly four extra instruction
+retirements; this is reported rather than called unchanged.
+
+Freeze admission checks positive monotonic epoch, loader-valid,
+the exact supported image instruction count and heap size, no
+preexisting marker/active session, current owner, version and mode.
+The native cold projection retains existing write-protected
+committed-bank reads and selector restore, clears discarded scratch
+and never reads other banks. Native BEGIN validates its projected
+length/owner/version/mode/bank metadata, rather than a fixture
+clearing the marker. Sender uses the native sequence/ACK gate above.
+Thaw requires no active sender/ready chunk and scrubs projection
+before releasing lock; actual normal event processing then resumes.
+Fault on first protected state read stops the CPU before publication.
+
+Actual isolated CPU/bridge/window: 35 ordinary events
+(7 Sheet, 14 DB01, 14 DB02), each exact prior retirement count +4,
+six successful cold projections (3,072 checked staging words),
+54 exact staged chunks and six blocked-loader plus six blocked-event
+attempts; six active-thaw denials. Three real delayed backend read
+faults fail closed. Stale marker, active phase, invalid shape and
+stale projection metadata denied. Six compiling mutations caught.
+The final three streams feed the existing C durable ARM/x86 test
+service: 33 byte-identical responses, same image bytes. This fixture
+routine is 1,243 words per fixed profile (not all profiles linked).
+
+Important: loader and event lock tests qualify only these two
+native entry points in this isolated linked candidate. They do
+not prove the real integrated dispatcher, IRQ/other writers,
+HPS DMA/boot authority or physical memory isolation. The addresses
+covered here reuse fixture RAM and overlap other integrated OS
+features; no production RAM region has been reserved.
+
+A fresh source build of the exact previously pinned protected GUI
+image (SHA256 d1f77b9b0105e1320947875d13d2dfe4bce39af182d27948eac9778df856ff9e)
+measured common 23,746/24,576 words, pages 0..7 respectively
+7,269 / 7,276 / 3,523 / 7,846 / 2,953 / 6,201 / 7,551 / 6,950
+of 8,192 words each. Page 7 has 1,242 free and cannot hold this
+1,243-word routine alone, before a gate/relocation. Page 2, 4
+or 5 arithmetic headroom is greater; this is not a linked
+placement proof. A single shared, shape-bounded routine is
+preferable to triplicating 1,243 words, with actual RAM-lifetime
+and overlay gate integration still required.

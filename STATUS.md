@@ -5367,3 +5367,11 @@ profiles; 27 chunks collected from actual CPU staging and
 persisted through host/ARM C test service. Actual loader/source
 freeze enforcement, real HPS transport and guest SAVE/OPEN
 not yet integrated.
+
+OfficeFreezeN1: actual isolated banked loader/event exclusion
+during cold committed projection + private sequential sender,
+native metadata handoff and thaw. 35 ordinary events incur
+exact +4 retires, six full cold streams, three delayed read
+faults fail closed, durable host/ARM 33 matching frames.
+1,243 words per profile, source GUI ROM pages measured; no
+actual production overlay/RAM allocation or physical gate.
