@@ -11,7 +11,7 @@ P=H+'/'+H
 ETR=re.compile('Atlas16 R11 ETR (before-config|after-config) rc=(-?[0-9]+) clk='+P+' mpu='+P+
  ' misc='+P+' cid='+('/'.join([H]*4))+':'+('/'.join([H]*4))+' id='+P+
  ' xid='+P+' cap='+P+' sts='+P+'; no bridge release')
-def review(raw):
+def review(raw,*,reset_review_fn=reset_review):
  issues=[];rows=[];removed=set();guards=[];kr=[]
  lines=raw.replace('\r\n','\n').replace('\r','\n').splitlines()
  plain=[re.sub(r'^\[\s*\d+\.\d+\]\s*','',l.strip()) for l in lines]
@@ -44,7 +44,7 @@ def review(raw):
    else:
     guards.append((phase,15));removed.update(range(start,i))
   removed.add(i)
- out=reset_review('\n'.join(l for i,l in enumerate(lines) if i not in removed));issues+=out['issues']
+ out=reset_review_fn('\n'.join(l for i,l in enumerate(lines) if i not in removed));issues+=out['issues']
  manager=[i for i,l in enumerate(plain) if M.fullmatch(l)];ob=[i for i,l in enumerate(plain) if l==OBS_RESULT]
  if len(rows)!=2 or [x[1] for x in rows]!=['before-config','after-config'] or len(kr)!=2 or len(manager)!=1 or len(ob)!=1:
   issues.append('missing or ambiguous ETR witnesses')

@@ -5,18 +5,29 @@ from pathlib import Path
 from build_atlas_isolated_uboot_candidate import environment
 from atlas_r8_isolated_sd_image import verify_sfp
 from prepare_atlas_r10_uboot_boot import EXACT,CONFIG_PIN
-from prepare_atlas_r12_operator_uboot import BASE,DTB
+from prepare_atlas_r12_operator_uboot import BASE,DTB,plan
+from build_atlas_r12_aperture_preflight import SUPERVISED_PROFILE
 from atlas_r12_fixture_pins import KERNEL,KERNEL_SIZE
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def require(ok,msg):
  if not ok:raise ValueError(msg)
-def build(src,cross,host,out):
+def build(src,cross,host,out,supervised_kernel_build=None,supervised_kernel_source=None,fixture_kernel_source=None,parent_uboot_source=None,dtb=None):
  src,cross,host,out=map(Path.resolve,(src,cross,host,out))
  require(not out.exists(),'fresh output required')
  mf=src/'atlas-r12-fixture-boot-stage.json'
- require(sha(mf)=='8d2e6bfeaf10f545080361560ebe22cd163c70982d8081d2fd655d6458b4acc0','exact fixture source manifest')
- m=json.loads(mf.read_text());require(m['profile']=='R12-LW-CONTROL-FIXTURE-NOT-FOR-BOOT' and m['parent_sha256']==BASE and
-  m['kernel_sha256']==KERNEL and m['kernel_size']==KERNEL_SIZE and m['dtb_sha256']==DTB and not m['physical_access_allowed'] and not m['operator_setup_qualified'],'fixture profile')
+ supplied=(supervised_kernel_build,supervised_kernel_source,fixture_kernel_source,parent_uboot_source,dtb)
+ supervised=any(v is not None for v in supplied)
+ require(not supervised or all(v is not None for v in supplied),'incomplete supervised source evidence')
+ m=json.loads(mf.read_text())
+ profile='R12-LW-CONTROL-FIXTURE-NOT-FOR-BOOT';kernel=KERNEL;ksize=KERNEL_SIZE
+ if supervised:
+  _,expected=plan(parent_uboot_source,supervised_kernel_build,dtb,supervised_kernel_source,fixture_kernel_source)
+  require(m==expected,'candidate U-Boot source stage mismatch')
+  profile=SUPERVISED_PROFILE;kernel=m['kernel_sha256'];ksize=m['kernel_size']
+ else:require(sha(mf)=='8d2e6bfeaf10f545080361560ebe22cd163c70982d8081d2fd655d6458b4acc0','exact fixture source manifest')
+ require(m['profile']==profile and m['parent_sha256']==BASE and m['kernel_sha256']==kernel and
+   m['kernel_size']==ksize and m['dtb_sha256']==DTB and m['physical_access_allowed'] is False and
+   m['operator_setup_qualified'] is False,'fixture/candidate profile')
  require(sha(src/'atlas-r11-boot-stage.json')==BASE,'R11 boot stage mismatch')
  prior=json.loads((src/'atlas-r11-boot-stage.json').read_text())
  older=json.loads((src/'atlas-r10-boot-stage.json').read_text())
@@ -43,11 +54,19 @@ def build(src,cross,host,out):
  require(all(x in gate for x in ('<atlas_r12_token_byte>','<atlas_r12_boot_receipt_make>','<getc>')),'missing bounded token path')
  require(not any(x in gate for x in ('<fpga_load>','<socfpga_bridges_reset>','<fs_write>','<run_command>')),'operator gate contains alternate effect')
  (out/'r12-fixture-launch.disasm').write_text(dis);(out/'r12-fixture-operator.disasm').write_text(gate)
+ if supervised:
+  mh=re.fullmatch(rb'#define ATLAS_R12_TEST_TOKEN "([A-F0-9]{16})"\n',(src/'common/atlas_r12_test_token.h').read_bytes())
+  require(mh is not None,'invalid candidate U-Boot challenge')
+  token=mh[1]+b'\0'
+  require(token!=b'278A4E6C98B1DF30\0' and elf.read_bytes().count(token)==1 and
+   sfp.read_bytes().count(token)==1 and b'278A4E6C98B1DF30\0' not in sfp.read_bytes(),'U-Boot challenge payload mismatch')
  structure=verify_sfp(sfp.read_bytes(),(sfp.stat().st_size,sha(sfp)))
- r={'profile':'R12-LW-CONTROL-FIXTURE-NOT-FOR-BOOT','stage_sha256':sha(mf),'kernel_sha256':KERNEL,'dtb_sha256':DTB,
+ r={'profile':profile,'stage_sha256':sha(mf),'kernel_sha256':kernel,'dtb_sha256':DTB,
     'sfp_sha256':sha(sfp),'sfp_size':sfp.stat().st_size,'sfp_structure':structure,'operator_setup_qualified':False,'physical_access_allowed':False}
+ if supervised:r.update(challenge_header_sha256=m['challenge_header_sha256'],candidate_kernel_source_manifest_sha256=m['candidate_kernel_source_manifest_sha256'],kernel_build_record_sha256=sha(supervised_kernel_build/'atlas16-r12-aperture-build.json'))
  (out/'atlas-r12-fixture-boot-build.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n');print(json.dumps(r,sort_keys=True,indent=2))
 if __name__=='__main__':
  p=argparse.ArgumentParser()
  for n in ('source','cross','host','out'):p.add_argument(n,type=Path)
+ for n in ('supervised-kernel-build','supervised-kernel-source','fixture-kernel-source','parent-uboot-source','dtb'):p.add_argument('--'+n,type=Path)
  a=p.parse_args();build(*vars(a).values())

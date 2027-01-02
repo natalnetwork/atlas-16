@@ -8,7 +8,7 @@ SPL=re.compile(r'Atlas16 R11 SPL CPU1 reset=([0-9a-f]{8})/([0-9a-f]{8}) status=(
 UB=re.compile(r'Atlas16 R11 U-Boot CPU1 reset=([0-9a-f]{8})/([0-9a-f]{8}) status=([0-9a-f]{8})')
 S='Atlas16 R11 isolated CPU1-reset preflight; no command shell'
 V='Atlas16 R11: pinned Linux/DTB verified; SDMMC isolated; no FPGA load'
-def review(raw):
+def review(raw,*,r10_review_fn=r10_review):
  if not isinstance(raw,str) or not 0<len(raw)<=2_000_000:raise ValueError('bounded UART required')
  lines=raw.replace('\r\n','\n').replace('\r','\n').splitlines()
  plain=[re.sub(r'^\[\s*\d+\.\d+\]\s*','',l.strip()) for l in lines]
@@ -42,7 +42,7 @@ def review(raw):
  else:
   if not spl[0][0]<start[0]<ub[0][0]<rb[0]<ub[1][0]<rb[1]<ub[2][0]<rb[2]<verified[0]<kr[0][0]<kr[1][0]:
    problems.append('wrong R11 witness order')
- base=r10_review('\n'.join(normalized))
+ base=r10_review_fn('\n'.join(normalized))
  problems+=base['issues']
  return dict(base,issues=problems,r10_preflight_observed=False,r11_cpu1_reset_observed=not problems,
    spl_cpu1_rows=spl,uboot_cpu1_rows=ub,kernel_cpu1_rows=kr,

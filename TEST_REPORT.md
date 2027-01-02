@@ -9196,3 +9196,17 @@ test repeated twice (second via exact stored test runner):
 all seven examples plus CLI-compiled WELT.BAS PASS, original
 and copy immutable, no page errors, external requests or
 unmodeled accesses. See Spec/atlas_basic_compiler06_testkit_v1.md.
+
+R12 UART parser offline PASS: synthetic minimum 197 observations
+and valid extra poll groups, exact bridge scopes 7/5/7 and ETR
+guard row counts, 19 corruptions plus invalid poll count rejected.
+R10 nine, R11 CPU1 eight, and R11 ETR twelve existing synthetic
+corruption checks still pass; actual R10/R11 captures still pass.
+No physical R12 run or permission.
+
+R12 supervised candidate offline PASS: nine source substitutions,
+five exact LZ4 payload/ELF mutations and 45 image receipt corruptions
+refused; earlier fixture U-Boot manifest unchanged. Actual linked
+candidate ARM zImage/SFP and regular-file image exact pins in
+Spec/atlas_r12_lw_control_v1.md; six structural mutations refused.
+No operator qualification, physical boot or hardware access.

@@ -121,3 +121,61 @@ fixture, SHA-256 `c5332078a4154f0d42b8ea2463dcce04c79c201c1795f443c28c62626f4066
 Four identical SPL copies, exact kernel/DTB FAT readback, fsck
 exit 0, six image-structure and all metadata mutations refused.
 Filename requires NOT-FOR-BOOT; no media accessed.
+
+## Offline transcript review
+
+`Tools/review_atlas_r12_uart.py` validates the supervised candidate scoped
+control transcript without granting physical authority. It checks
+the single operator receipt and fourth U-Boot CPU1/isolation
+witness, both empty-aperture walk results, exact cold manager and
+first-config checks, exactly one open and close, end scope 2, ETR
+idle observations and raw reset triples (BRGMODRST=7, then 5, then
+7; only LW changes). The pure no-stale-ACK callback counts are
+49/97/49; each effect adapter performs one extra observation,
+and one initial collect precedes the one-shot. Thus minimum ETR
+rows are 51/98/49 and total reported observations 197 + any
+bounded repeated-poll groups of four. Every collect emits six
+reset triples, and successful callback observations an additional
+triple. A successful transcript must retain all rows, exact
+counts and order, and no failure markers. The independent
+R11/R10 boot/reset checks are reused with the passive first-config
+base; no R9 GP success evidence is fabricated.
+
+Synthetic construction using a supplied R11 log passes with
+minimum counts and valid additional polls; 19 corruptions plus
+invalid poll count are rejected. Existing R11 and R10 synthetic
+tests and actual captures remain unchanged. This does not
+prove a physical R12 result; only a future supervised run will
+supply actual evidence.
+
+## Fresh supervised candidate (not authorized to boot)
+
+A distinct per-image challenge was bound to a separate staged
+source, leaving the frozen fixture untouched. The candidate source
+validator permits exactly the challenge-header delta against the
+canonical fixture; the source, metadata and compressed payload tests
+refuse fixture reuse, mismatched token, unrelated source edits,
+unqualified metadata changes and corrupt compressed image. In
+particular the pinned LZ4 decompressor validates the exact embedded
+payload byte-for-byte against Image, and the fresh token occurs
+exactly once in both Image and vmlinux. U-Boot's source pin rows
+bind the exact candidate zImage and fixed placeholder DTB; the
+linked ELF and SFP independently contain the matching token and not
+the fixture token. Candidate-specific U-Boot start marker is
+"Atlas16 R12 supervised LW candidate; no command shell".
+
+Four-core source build and link completed for the controlled candidate:
+zImage 7,376,360 bytes SHA-256
+`e7e3ee9a7bc1b430c57a0b535a182363156e6b295d7e269081b40d1d8d7e5111`.
+SFP 463,669 bytes SHA-256
+`18d1f48b8a24013646a445e2218bcb4522a29ad6dbd87149015cb581c8cccaf2`.
+The regular-file SD candidate is 70,254,592 bytes SHA-256
+`b52b225c6f938c32a21e0e1ba8f46d02b6a5a11be14ca374d5bccec0f65dbf3a`.
+fsck read-only and both FAT readbacks exact; four redundant SPL
+copies and six rejected structural mutations. Fifteen build
+artifacts retained with hashes. Source plan independently replayed;
+the prior fixed fixture manifest and prior physical R11 review
+remain unchanged. Nine source, five payload and 45 metadata
+corruptions refused. Neither the candidate, the token, nor the
+transcript reviewer authorizes a physical test. Actual operator
+conditions and separate supervised approval remain pending.

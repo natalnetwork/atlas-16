@@ -5218,3 +5218,9 @@ with preserved SDK32 emulator and seven compiled programs.
 Actual Chrome guest ran five successes, two safe faults and a
 freshly compiled WELT.BAS added to a new disk copy. No FPGA
 operation or device/media write.
+
+Fresh distinct-challenge R12 supervised candidate linked offline:
+ARM Linux, SPL/U-Boot, exact regular-file SD image and payload
+verification PASS. Fixture remains frozen. No authorization, no
+physical media/bridge operation. Await supervised cold cycle and
+external DAP disconnect before any test.

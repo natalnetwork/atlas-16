@@ -22,7 +22,7 @@ def valid_reset(v,sd):
 def mmc_idle(v,enabled):
     ctrl,status,ids,cmd,bmod=v
     return not (status&(0x3ffe0000|0x6f8)) and bool(status&4) and not(ids&(0x1fe00|32|16|4)) and not(ctrl&(7|32|0xfc0)) and not(cmd&((1<<31)|0x0f000000)) and not(bmod&1) and bool(ctrl&(1<<25))==bool(bmod&128)==enabled
-def review(raw):
+def review(raw,*,base_review=gp_review,expect_gp=True):
     if not isinstance(raw,str) or not 0<len(raw)<=2_000_000:raise ValueError('bounded UART required')
     lines=raw.replace('\r\n','\n').replace('\r','\n').splitlines()
     plain=[re.sub(r'^\[\s*\d+\.\d+\]\s*','',l.strip()) for l in lines]
@@ -80,8 +80,8 @@ def review(raw):
     for i,l in enumerate(lines):
         if i in removed:continue
         normalized.append(START if plain[i]==NEW_START else VERIFIED if plain[i]==NEW_VERIFIED else l)
-    base=gp_review('\n'.join(normalized));issues+=base['issues']
-    if base.get('gp_flags')!=[0x6fb]*3:issues.append('not exact R9 held GP profile')
+    base=base_review('\n'.join(normalized));issues+=base['issues']
+    if expect_gp and base.get('gp_flags')!=[0x6fb]*3:issues.append('not exact R9 held GP profile')
     return dict(base,issues=issues,r10_preflight_observed=not issues,
                 mmc_dma_was_enabled=enabled,final_reset_samples=[v for _,k,v in events if k=='r'],
                 kernel_reset_samples=kexpected,physical_origin_proven=False,
