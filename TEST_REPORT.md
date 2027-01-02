@@ -9722,3 +9722,11 @@ callbacks and 108,261 checks each, lost ACK 187 callbacks and 106,492
 checks each; exact host/ARM transcript SHA256
 403d0392c1f9e76eaa4000c78d35f5cfbdfba6a0f48f992a4f24345e4cd1fe86 /
 1ff29e7c937df1317d815d2a2f91f099a51fea1020c3eba92f1f7472a0b3ab01.
+
+### ADR1 lifecycle supervisor
+106 unit checks; seven actual render/retirement traces (three ADPH1
+ordinary positives, four ADPC1 refusal/revocation) into combined
+admission/choice/supervisor: 4,238 events / 7,479 checks. Early or
+ambiguous ACK/rearm denied; two synthetic sessions without reset. Stage
+release/drain and intent-clear are modeled in this trace replay; actual
+physical and integrated repeated lifecycle remain unverified.

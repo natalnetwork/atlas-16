@@ -5525,3 +5525,9 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   change. Repeated lifecycle, user-visible failure and file dispatch remain.
 The three ADPH1 native selection results also reach the guarded C proposal
 binder (OPEN plan / SAVE-existing refusal / cancel), no file mutation.
+
+- ADR1 source-only lifecycle supervisor: release, actual native cleanup,
+  choice ACK, exact intent ACK and scope rearm independently ordered.
+  106 unit + 7,479 actual functional trace replay checks. Two clean
+  synthetic lifecycles preserve serial/ticket high-water. Actual repeated
+  key with all scopes rearmed remains to integrate.

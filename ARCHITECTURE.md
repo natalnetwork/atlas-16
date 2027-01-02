@@ -2588,3 +2588,10 @@ capture and native GUI validator. Expected metadata is independent of
 page bytes. After capture, persistent ADM1 provenance binds decision
 until exact native scrub and result ACK. The separate file authority
 and dispatch are not implicit. See Spec/atlas_native_office_dialog_hot_v1.md.
+
+ADR1 source-only lifecycle supervisor: actual capture+modal admission
+allow one stage release, then verified native cleanup and accepted
+choice result precede exact intent ACK; joint transport drain and
+observed notice clear precede scope rearm. The supervisor keeps
+serial/ticket high-water; no guest rearm. Integration of the control
+pulse with actual capture/hot/admission reset/rearm remains open.

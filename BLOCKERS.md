@@ -2374,3 +2374,8 @@ metadata verified. Remaining: full production context and canonical
 MMIO/TimeQuest, coordinated repeat/rearm without replay, explicit
 user-visible timeout/refusal, guarded file dispatch and physical board
 tests. Common ROM has zero spare words in this candidate.
+
+ADR1 supervisor exists; actual clean rearm of hot/capture/admission scope
+states and test of repeated ordinary dialogs across the full C/RTL chain
+remain open. Clean pre-catalog refusal/timeout and fault recovery require
+separate coordinated path; no production control or file grant yet.

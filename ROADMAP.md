@@ -3130,3 +3130,8 @@ ADPH1: ordinary GUI F6/F7 source-only key-to-parser chain and functional
 selection tested. Next coordinated clean rearm (notice, stage, capture,
 modal provenance), exact proposal/guard and real file dispatch, then
 production map/integration and actual board evidence.
+
+ADR1: standalone clean-rearm supervisor and render trace coupling tested.
+Next connect actual stage release acceptance and post-clean rearm to
+capture/hot/admission scopes while preserving monotone state, verify
+repeat key/notice/catalog/choice in one actual integrated session.
