@@ -38,7 +38,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Source-only mutually exclusive document service; never select
     // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
     parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0, FILE_DOCUMENT_SECTOR_STORE=0,
-    parameter integer SYSTEM_CLOCK_HZ=50_000_000, TYPED_HID=0) (
+    parameter integer SYSTEM_CLOCK_HZ=50_000_000, TYPED_HID=0,
+    // Source-only Classic ATC1 conduit; default fitted profiles unchanged.
+    parameter integer CLASSIC_OVERLAY_CANDIDATE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -178,12 +180,23 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     input logic [15:0] HID_KEY,
     input logic [31:0] HID_MOUSE_PACKED,
     input logic [13:0] HID_MOUSE_SEQUENCE,
-    input logic HID_MOUSE_VALID
+    input logic HID_MOUSE_VALID,
+    // Separate trusted Classic-only conduit, same system clock. No physical
+    // address or authority is allocated by this core. Drive loader only
+    // from the ATC1 transport; never from the native file service or guest.
+    input logic CLASSIC_HOST_HOLD,CLASSIC_ROM_TRUSTED,
+    input logic [4:0] CLASSIC_LOAD_CMD,
+    input logic [3:0] CLASSIC_LOAD_PAGES,
+    input logic [16:0] CLASSIC_LOAD_ADDR,
+    input logic [15:0] CLASSIC_LOAD_DATA,CLASSIC_HID_KEY,
+    input logic CLASSIC_HID_VALID
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
     localparam integer OVERLAY_PW=$clog2(OVERLAY_MAX_PAGES+1);
     localparam integer OVERLAY_BW=$clog2(OVERLAY_MAX_PAGES);
+    localparam bit CLASSIC_ENABLED=CLASSIC_OVERLAY_CANDIDATE==1&&
+        INSTRUCTION_OVERLAY==1&&OVERLAY_MAX_PAGES==8&&TYPED_HID==1;
     // =========================================================================
     // Globale Signale
     // =========================================================================
@@ -204,6 +217,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
                             .hack_plus(hack_plus), .system_rst(rst));
     assign ext_rst = rst | !hack_plus;
+    wire protected_classic_mode=CLASSIC_ENABLED&&!hack_plus;
 
     // VGA-Pixeltakt: 50 MHz / 2 = 25 MHz (vereinfacht)
     // Für genaues 25,175 MHz: PLL verwenden (in Quartus konfigurieren)
@@ -291,7 +305,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
     assign FILE_ACTUAL_SERVICE_RESET=rst;
     assign FILE_ACTUAL_CPU_RESET=cpu_rst_combined;
-    assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
+    // Classic ATC1 owns CPU hold; legacy mailbox reset/HALT does not.
+    wire legacy_cpu_stop=!protected_classic_mode&&(hps_cpu_rst||hps_cpu_halt);
+    assign cpu_rst_combined = rst | legacy_cpu_stop |
         ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0 || FILE_DOCUMENT_READ_PIPELINE!=0 || FILE_DOCUMENT_SECTOR_STORE!=0) && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
@@ -530,7 +546,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     generate if(INSTRUCTION_OVERLAY)begin:instruction_overlay_candidate
         // This address remains a linker fixture; never bind it to a new
         // physical MMIO aperture without separate review. An invalid
-        // parameter or Classic selection holds the CPU fail-closed.
+        // parameter or Classic selection without its separate candidate
+        // conduit holds the CPU fail-closed.
         localparam bit FIXTURE_VALID=(OVERLAY_MAX_PAGES==4 || OVERLAY_MAX_PAGES==8) &&
                                     (FILE_SERVICE_CANDIDATE==0 || FILE_CONFIG_VALID) &&
                                     OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
@@ -539,24 +556,32 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
                                       OVERLAY_SELECTOR_FIXTURE>=16'h6600 &&
                                       OVERLAY_SELECTOR_FIXTURE<=16'h6607);
         wire store_blocked,irq_forward;
-        wire external_cpu_reset=rst||hps_cpu_rst||hps_cpu_halt;
-        wire store_hold=OVERLAY_HOST_HOLD&&hack_plus&&FIXTURE_VALID;
+        wire external_cpu_reset=rst||legacy_cpu_stop;
+        wire classic_selected=protected_classic_mode;
+        wire selected_hold=classic_selected?CLASSIC_HOST_HOLD:OVERLAY_HOST_HOLD;
+        wire classic_proof=classic_selected&&CLASSIC_ROM_TRUSTED;
+        wire store_hold=FIXTURE_VALID&&(classic_selected?
+            (selected_hold||!classic_proof):(selected_hold&&hack_plus));
+        wire [4:0] selected_cmd=classic_selected?CLASSIC_LOAD_CMD:OVERLAY_LOAD_CMD;
+        wire [OVERLAY_PW-1:0] selected_pages=classic_selected?OVERLAY_PW'(CLASSIC_LOAD_PAGES):OVERLAY_LOAD_PAGES;
+        wire [OVERLAY_AW-1:0] selected_addr=classic_selected?OVERLAY_AW'(CLASSIC_LOAD_ADDR):OVERLAY_LOAD_ADDR;
+        wire [15:0] selected_data=classic_selected?CLASSIC_LOAD_DATA:OVERLAY_LOAD_DATA;
         assign overlay_selector_access=hack_plus&&FIXTURE_VALID&&
                                       cpu_mem_addr==OVERLAY_SELECTOR_FIXTURE;
         assign OVERLAY_CPU_BLOCKED=store_blocked||external_cpu_reset||
-                                    !hack_plus||!FIXTURE_VALID||OVERLAY_TRAP;
+                                    (!hack_plus&&(!classic_selected||!classic_proof))||!FIXTURE_VALID||OVERLAY_TRAP;
         assign irq_valid=irq_forward&&!OVERLAY_TRAP;
         // A bad selector or noncommon IRQ vector stops the processor. The
         // trap survives the resulting CPU reset and is cleared by trusted
         // board/host reset or an explicit held recovery, not by guest code.
         always_ff @(posedge clk)begin
-            if(rst||OVERLAY_HOST_HOLD||hps_cpu_rst||hps_cpu_halt)OVERLAY_TRAP<=0;
+            if(rst||selected_hold||legacy_cpu_stop)OVERLAY_TRAP<=0;
             else if(OVERLAY_SELECTOR_FAULT||OVERLAY_IRQ_FAULT)OVERLAY_TRAP<=1;
         end
-        atlas_instruction_overlay #(.MAX_PAGES(OVERLAY_MAX_PAGES)) store(
+        atlas_instruction_overlay #(.MAX_PAGES(OVERLAY_MAX_PAGES),.ALLOW_CLASSIC_FLAT(CLASSIC_ENABLED)) store(
             .clk(clk),.rst(rst),.cpu_reset(external_cpu_reset),.hack_plus(hack_plus&&FIXTURE_VALID),
-            .host_hold(store_hold),.load_cmd(OVERLAY_LOAD_CMD),.load_pages(OVERLAY_LOAD_PAGES),
-            .load_addr(OVERLAY_LOAD_ADDR),.load_data(OVERLAY_LOAD_DATA),.image_ready(OVERLAY_IMAGE_READY),
+            .host_hold(store_hold),.load_cmd(selected_cmd),.load_pages(selected_pages),
+            .load_addr(selected_addr),.load_data(selected_data),.image_ready(OVERLAY_IMAGE_READY),
             .cpu_blocked(store_blocked),.load_active(OVERLAY_LOAD_ACTIVE),.verify_pending(OVERLAY_VERIFY_PENDING),
             .loader_fault(OVERLAY_LOADER_FAULT),.written_words(OVERLAY_WRITTEN_WORDS),
             .verified_words(OVERLAY_VERIFIED_WORDS),.verified_read_data(OVERLAY_VERIFIED_DATA),.published_pages(OVERLAY_PUBLISHED_PAGES),
@@ -931,8 +956,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .rst        (rst),
         .hps_addr   (HPS_LW_ADDR),
         .hps_wdata  (HPS_LW_WDATA),
-        .hps_write  (HPS_LW_WRITE && !hps_storage_sel),
-        .hps_read   (HPS_LW_READ && !hps_storage_sel),
+        .hps_write  (HPS_LW_WRITE && !hps_storage_sel && !protected_classic_mode),
+        .hps_read   (HPS_LW_READ && !hps_storage_sel && !protected_classic_mode),
         .hps_rdata  (hps_legacy_rdata),
         .cpu_rst    (hps_cpu_rst),
         .cpu_halt   (hps_cpu_halt),
@@ -956,11 +981,17 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .cmd_done   (1'b1)  // vereinfacht: sofort quittieren
     );
     generate if(TYPED_HID==1)begin:protected_hid_source
+    wire [15:0] native_key,native_x,native_y,native_buttons,native_meta;
     atlas_hid_guest_mux #(.TYPED_HID(1)) select_hid(
         .cpu_reset(cpu_rst_combined||ext_rst),.legacy_key(legacy_kbd_key),.legacy_x(legacy_mouse_x),.legacy_y(legacy_mouse_y),
         .legacy_buttons(legacy_mouse_btn),.legacy_meta(legacy_mouse_meta),.typed_key(HID_KEY),.typed_mouse_packed(HID_MOUSE_PACKED),
-        .typed_mouse_sequence(HID_MOUSE_SEQUENCE),.typed_mouse_valid(HID_MOUSE_VALID),.key(hps_kbd_key),.x(hps_mouse_x),.y(hps_mouse_y),
-        .buttons(hps_mouse_btn),.meta(hps_mouse_meta));
+        .typed_mouse_sequence(HID_MOUSE_SEQUENCE),.typed_mouse_valid(HID_MOUSE_VALID),.key(native_key),.x(native_x),.y(native_y),
+        .buttons(native_buttons),.meta(native_meta));
+    wire classic_input=protected_classic_mode;
+    assign hps_kbd_key=classic_input?
+        ((!cpu_rst_combined&&CLASSIC_HID_VALID)?CLASSIC_HID_KEY:16'd0):native_key;
+    assign {hps_mouse_x,hps_mouse_y,hps_mouse_btn,hps_mouse_meta}=classic_input?
+        64'd0:{native_x,native_y,native_buttons,native_meta};
     end else begin:legacy_hid_source
         assign {hps_kbd_key,hps_mouse_x,hps_mouse_y,hps_mouse_btn,hps_mouse_meta}=
           {legacy_kbd_key,legacy_mouse_x,legacy_mouse_y,legacy_mouse_btn,legacy_mouse_meta};

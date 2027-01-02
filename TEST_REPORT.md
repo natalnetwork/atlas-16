@@ -9063,3 +9063,16 @@ store + real CPU 721,057 checks / 131,088 typed responses /
 13 retirements. Same wrong legal word on both passes fails hash.
 Eight compiling unsafe mutations rejected; original ATO2 source
 unchanged. No board or HPS I/O.
+
+Classic full-core opt-in `Tools/test_atlas_classic_top.py`:
+RED missing parameter and raw mailbox HALT; GREEN 328,025
+checks / 65,540 typed commands / 101 real CPU retirements.
+Classic KBD/Screen, extension isolation, native loader
+ignore, reset-latched SW0, revoke and native mode begin/write/
+abort. Default and opt-in `test_atlas_hid_guest_native.py`
+40-check native typed HID fixture PASS. Icarus emits existing
+timer initial-X/constant-select notices, no assertion failures.
+
+Complete generic `Tools/test_hack_rtl.py` regression after the
+full-core Classic opt-in changes: exit 0 through 13,158-check
+blitter DMA fixture; no behavioral regression reported.

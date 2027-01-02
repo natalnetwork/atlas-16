@@ -5128,3 +5128,8 @@ Classic RC1 ATC1 isolated protected transport PASS 721,057
 checks / 131,088 commands; exact original ROM executes on
 CPU after full SHA readback, wrong payload rejected. Actual
 board supervisor/typed HID and full mode routing still open.
+
+Classic RC1 full core opt-in RTL PASS: 328,025 checks and 101
+retirements; SW0 reset selection, ATC1, Classic keyboard/Screen,
+native isolation. Native HID guest also PASS with opt-in.
+Current fitted R9 remains diagnostic only; no HPS/FPGA changes.

@@ -143,3 +143,41 @@ unchanged, no separate real hardware instantiation or resource
 claims; the future integrated profile should avoid duplicate SHA
 engines by sharing the logical transport with a mode selector.
 No HPS mapping, native file grant or physical authorization.
+
+## Full-core source candidate, separate mode conduits
+
+`atlas16_top` now has `CLASSIC_OVERLAY_CANDIDATE=0` by
+default. Only the explicit eight-page overlay + typed HID
+profile can activate it. SW0 is still selected only after
+board reset. In Classic the shared physical instruction store
+is driven by the independent ATC1 command/hold/proof inputs;
+the native ATO2/AFSM loader inputs and old raw mailbox
+read/write and CPU HALT/RESET are not accepted. CPU release
+also requires ATC1 proof; absence of proof holds store and
+CPU. This is a trust-boundary port, not a physical host
+authorization. The Classic keyboard has a separate trusted
+valid/data input; invalid returns zero instead of native
+fallback. Native mouse fields and all extension selects are zero
+in Classic. Native mode selects only the original loader/HID,
+ignores Classic abort/key signals. Board selection, separate
+provider leases, common SHA-engine arbitration and physical
+addresses remain to be integrated and qualified.
+
+`Tools/test_atlas_classic_top.py`: original assembled .hack
+digest 88ad1199b50929f4d58dd3af6c15f65d93d3fbf1d043c7fb5eff52ff77605d71,
+actual ATC1 + real complete Atlas-16 core with document/sector/
+native 720p/typed-HID parameters; 328,025 checks, 65,540
+commands, 101 actual retirements. Independent Classic keyboard
+into RAM and Screen; reads/writes at mouse and selector
+addresses inert; audio, IRQ and native file authority inactive;
+old raw mailbox HALT and native loader cannot enter Classic;
+SW0 change without reset ignored, lease withdrawal revokes
+image, reset selects Hack+, native eight-page begin/write/abort
+works despite Classic transport abort. RED missing parameter,
+separate RED raw legacy HALT accepted before gating, GREEN.
+Native Hack+ real HID guest 40 checks with Classic opt-in and
+hostile inactive Classic conduit; previous default test also
+passed. Simulation-only Icarus compatibility alias for existing
+CPU struct input, unchanged CPU HDL. Screen backing RAM checked;
+independent 720p Classic scanout test remains the separate pixel
+oracle. No claim of new FPGA fit or physical operation.
