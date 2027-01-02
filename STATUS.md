@@ -5123,3 +5123,8 @@ Classic RC1: original .hack offline ROM builder PASS, canonical
 32K-word zero-padded payload and SHA-256; generated program
 executes in real opt-in CPU/store RTL, not yet in fitted board.
 See Spec/atlas_classic_mode_rc1_gate_v1.md.
+
+Classic RC1 ATC1 isolated protected transport PASS 721,057
+checks / 131,088 commands; exact original ROM executes on
+CPU after full SHA readback, wrong payload rejected. Actual
+board supervisor/typed HID and full mode routing still open.

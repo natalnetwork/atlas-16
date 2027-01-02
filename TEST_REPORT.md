@@ -9056,3 +9056,10 @@ assembled and packed fixture: SHA-256
 98,356 Classic checks/13 retirements, 270,568 Hack+ checks/105
 retirements incl. IRQ, six compiling mutants rejected. Source
 only; no physical authorization.
+
+Classic ATC1: `python3 Tools/test_atlas_classic_transport.py`
+RED missing ATC1 wrapper, GREEN actual ATO2 SHA engine + opt-in
+store + real CPU 721,057 checks / 131,088 typed responses /
+13 retirements. Same wrong legal word on both passes fails hash.
+Eight compiling unsafe mutations rejected; original ATO2 source
+unchanged. No board or HPS I/O.

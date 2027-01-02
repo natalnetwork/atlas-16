@@ -113,3 +113,33 @@ mutation fixtures also pass. Four builder test groups exhaust all
 65,536 possible instruction prefixes, bounds, exact payload,
 wrong digest and malformed input. This is an offline package;
 protected host transport and board acceptance remain open.
+
+## Isolated ATC1 transport candidate
+
+`atlas_classic_transport` wraps the unchanged ATO2 engine and
+uses its real SHA-256 readback. It has a distinct ATC1 capability,
+a one-page-only contract, and a trusted Classic-only lease with
+an independently supplied digest. The untrusted BEGIN digest must
+match the bound digest; writes reject extension instruction
+prefixes. No request is accepted on cold reset with a stale high
+lease. A sampled low lease followed by a fresh assertion in
+Classic is required; a mode or digest change immediately blocks
+execution and cancels pending responses, and restoring the old
+mode or digest cannot revive that lease. An independently
+validated user-selected digest may be supplied by a future
+trusted host supervisor; its provenance is not proven by this
+fixture, and a candidate's JSON is never authority.
+
+The exact assembled .hack payload is staged and checked through
+the real ATC1, original SHA engine, shared 8-page instruction
+store in Classic mode and actual synchronous CPU. 721,057
+checks, 131,088 typed transactions, 13 actual retirements.
+A legal-prefix but changed ROM word supplied identically on
+write and check is rejected at the computed SHA, no publication.
+Eight compiling mutations exercise cold lease, extent, digest,
+encoding, pin/mode withdrawal, stale reactivation and zero
+pin (two deliberately redundant guards). Existing ATO2 source
+unchanged, no separate real hardware instantiation or resource
+claims; the future integrated profile should avoid duplicate SHA
+engines by sharing the logical transport with a mode selector.
+No HPS mapping, native file grant or physical authorization.
