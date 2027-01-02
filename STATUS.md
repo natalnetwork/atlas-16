@@ -5406,3 +5406,11 @@ existing durable store. 963 wire exchanges, exact host/ARM/Python,
 93 actual RTL mailbox results incl replace/error/recovery; no
 automatic replay or ordinary guest AFW. Native frame sender and
 integrated privileged witness remain open; no board/media access.
+
+OfficeNativeWireN1: isolated native Hack+ assembler emits exact
+ADC1-v2 requests through actual CPU/AFSB guest frontend RTL and
+validates replies. Retired scope witness differentiates release ACK
+from actual delivered return; real C supervisor and durable test
+store wait for the latter. All fixture addresses and ROM PC bindings
+remain test-only. Native GUI ROM integration, inverse OPEN wire,
+physical HPS CDC and real board/file system qualification remain open.

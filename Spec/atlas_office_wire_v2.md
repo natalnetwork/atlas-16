@@ -113,3 +113,44 @@ format, no raw guest reads.
   provider remains a test fixture, not actual board qualification.
 No production ROM integration, native frame builder or hardware
 witness has been linked. Source-only test is not release permission.
+
+## OfficeNativeWireN1 synchronous CPU proof
+
+An isolated assembler wrapper (`Tools/atlas_native_office_wire.py`)
+now binds the existing native freeze/chunk/ack loop to the actual
+retired AFSB guest port. It builds each 564-byte ADC1 frame and
+checks the 124-byte ADR1 reply, including CRC, exact progress,
+phase, identity and final digest/receipt continuity. The protected
+source bank is read through the actual bank-window model, not a
+synthetic guest file API. A final 768-word zero readback is required
+before release; on rejection the wrapper stops and the outer
+supervisor must revoke. Nothing is written to real media.
+
+The separate retired witness (`Hardware/atlas_native_office_wire_scope.sv`)
+observes pinned ROM entry/exit/transport PCs, retired owner/mode/bank
+accesses, marker/freeze/cursor/ready fields, exact mailbox submit/ACK
+and the ordered zero readback. It exposes CAPTURE, RELEASE, DRAINING
+and DELIVERED; DELIVERED is not inferred from reply publication or
+mailbox ACK alone. The live bench exposes these actual witness fields
+to the C route provider in the same simulation clock domain. It pins
+the exact full fixture ROM and supplies independent simulated owner,
+profile, and grant. This is **not** an independent physical trust
+root, CDC implementation, board port map, or production ROM link.
+All three profiles pass native-to-C durable SAVE (30 actual frames,
+10,320 request/reply word checks) with the prior generation retained.
+Live reply CRC corruption and witness loss abort before writing. Native
+wrong-offset and wrong-release-digest compiling mutants are rejected.
+Even removal of native scrub readback leaves the independent witness
+blocking the release of a deliberately dirty stage.
+The three successful paths take about 6.64–6.67 million modeled clocks;
+roughly 148 ms in an ideal 45 MHz clock-only calculation, not a measured
+board or file-system latency.
+
+The wrapper occupies 1,996 isolated words; the combined freeze/restore
+and wire span is 3,637 words. These numbers are not an allocation.
+Several fixture local addresses overlap real OS features. Integrating
+requires a single protected GUI ROM layout with nonoverlapping live
+state, authoritative IRQ/ownership handling, a coherent HPS witness
+crossing, and independent physical qualification. User-facing OPEN
+still needs its protected inverse transport. No release/promote or
+programming authorization follows from this proof.

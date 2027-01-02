@@ -9486,3 +9486,23 @@ persistent sector IO known unchanged, wrong/no job, ordinary AFW
 blocked, lost release revoked, UNKNOWN retained through recovery
 and no replay; seven compiling route mutations caught. Independent
 native witness provider is a synthetic fixture; no actual device.
+
+OfficeNativeWireN1: actual native assembler sends 564-byte ADC1-v2
+and receives 124-byte ADR1 replies through CPU/AFSB guest frontend
+RTL. Three source profiles with independent expected frames, corrupted
+CRC, semantic offset/digest errors and nonzero scrub injection.
+Witness monitor observes exact retired source/owner/phase/ACK and
+768 zero reads, distinct draining/delivered states. Live C supervisor
+and durable regular-file store: no save before native delivered
+return, exact successful Sheet and both Database payloads (three
+10-frame live transfers, 3,440 word checks and 23 witness reads each;
+6,644,165 / 6,649,664 / 6,669,478 modeled clocks respectively).
+Corrupt reply and witness loss preserve prior file generation. Two
+compiling native weakenings (offset and release digest) are caught.
+When native scrub readback is removed, the independent retired
+witness still blocks release and the injected nonzero stage case
+fails closed (9 frames, no release).
+Full 32K-word fixture SHA256
+2f3733ef752476bbf0e7b92968ba29b0ac7b518e7ad0814a10ba3a8207920e7a. No physical trust root, common
+ROM allocation, or actual media; modeled cycles exclude real HPS
+computation and arbitrary I/O delay.
