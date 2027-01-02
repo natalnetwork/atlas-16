@@ -9320,3 +9320,9 @@ reserved fields, invalid image/layout/cache/flags/refs refused.
 Independent ZIP/XML inspection checks stored mimetype, manifest,
 all nine ODS values and formulas across row boundaries. Official
 schema and actual office open remain untested.
+
+SheetX2: real native snapshot -> existing durable C FWR storage
+in regular-file fixtures; 3 committed files, duplicate commit
+idempotent, exact generation contents/receipt and prior retained,
+existing name and blocked sector refused without mutation. No
+guest file-save API, physical media or actual office test.

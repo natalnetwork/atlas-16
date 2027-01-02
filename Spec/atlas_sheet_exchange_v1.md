@@ -58,3 +58,12 @@ formulas, manifest and uncompressed mimetype. Official schema
 validation and actual office application opening are not yet
 available in this environment; guest file service and physical
 HPS/FPGA work remain open.
+
+SheetX2 integration fixture: actual native ATX3 committed snapshot
+feeds the real C durable FWR protocol on disposable regular-file
+stores. Three commits (SHEET.ASH, SHEET.ODS and CYCLE.ASH),
+exact content readback, journal/receipt agreement, duplicate
+COMMIT result, retained original, existing filename refusal.
+Unresolved ODS produces no bytes; injected blocked data sector
+leaves the earlier worksheet and receipt unchanged. No new
+production service or physical media access.
