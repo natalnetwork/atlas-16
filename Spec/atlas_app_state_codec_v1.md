@@ -51,3 +51,35 @@ Tools/test_atlas_app_state_codec_mutations.py; cross arguments
 are the ARM cross GCC root, ARM OpenSSL root and qemu-arm
 executable. Guest file command, authenticated lifetime and
 physical acceptance remain separate.
+
+## AppStateC2 – existing owner-bound capture and durable file path
+
+A status-only check on the existing private document capture
+applies its unchanged sticky ingress/receipt validation. The
+typed host adapter checks independently supplied current scope
+before decoding the model; even a malformed payload from a
+stale scope permanently revokes the capture. Invalid model
+produces no ticket, existing busy snapshot is not modified.
+A successful exact codec output is copied to the original
+begin/append/seal interface and only an existing typed seal is
+returned, with no raw state. Current source buffers can change
+after the call without changing the captured canonical bytes.
+Cleanup releases the new ticket or revokes on fault. A digest
+engine failure maps to a distinct HASH_FAULT and revokes, not
+a data-format error. No existing app or media privilege expands.
+
+Actual native Sheet/DB/DB2 active state -> C exact typed codec
+-> real C owner/receipt-bound immutable capture -> real durable
+C FWR journal into disposable regular-file stores. Three exact
+files plus retained prior generation, wrong ticket, busy,
+malformed state/identity and boot/lease/owner/generation drift
+refused. Host and Cortex-A9 QEMU linker-level codec hash,
+allocation, append, seal hash failures verified: no partial
+seal, sticky failures, retry only after release. Existing
+generic document capture 16,450 checks, 4 MiB immutable
+readback and real synthetic image SAVE still pass. Four
+compiling adapter mutations caught by scope and fault tests.
+
+The adapter is not a native capture service and trusts the
+independent current authority provider and coherent state.
+No actual board/HPS MMIO or guest command integration.

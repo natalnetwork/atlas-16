@@ -60,6 +60,10 @@ static uint16_t live(atlas_doc_capture *s,const atlas_fwr_ingress *g,const atlas
     }
     return FWR_OK;
 }
+uint16_t atlas_doc_capture_check_live(atlas_doc_capture *s,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
+{
+    return live(s,g,r);
+}
 static uint16_t match(atlas_doc_capture *s,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,uint64_t ticket)
 {
     uint16_t code=live(s,g,r);

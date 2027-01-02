@@ -5333,3 +5333,9 @@ AppStateC1: portable C typed conversion of committed Sheet/DB
 snapshots to ASH1/ADB1, independently checked on x86 and ARM
 Cortex-A9 QEMU. Exact layout/hash/semantic admission; no RAM
 capture, media or guest file authority.
+
+AppStateC2: typed validated app bytes flow through existing
+owner/generation-bound immutable capture and durable C file
+fixture. Actual native source model, exact three saved files,
+sticky authority and fault behavior tested, host/ARM fault
+fixtures. No new native RAM or device authorization.

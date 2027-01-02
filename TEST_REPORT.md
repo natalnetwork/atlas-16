@@ -9380,3 +9380,11 @@ cases (921 valid canonical outputs, 1,470 refused; zero output
 on errors). Six compiling C weakening variants rejected:
 executable, literal pool, formula status/cache, missing
 parent and absent-child preservation. No actual HPS I/O.
+
+AppStateC2: three actual native source snapshots sealed via
+existing real C owner/receipt lifetime and journaled FWR
+regular-file storage, prior retained. Stale scope rejected
+even malformed input, immutable captures and ticket/busy
+handling; codec/append/alloc/seal failure injection on host
+and ARM QEMU, four compiling admission/cleanup mutants
+rejected. Existing 16,450 capture checks/4 MiB and FWR pass.
