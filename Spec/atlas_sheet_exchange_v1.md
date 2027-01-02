@@ -122,5 +122,6 @@ publish mechanism and measured board duration remain open.
 The combined independent four-state test first exceeded the
 300-second host test timeout (no design assertion reported);
 the stage-only invocation therefore has a 600-second host budget.
-Its rerun is pending at this checkpoint. The banked RTL and both
+Its rerun passed: 2 images, 74 events, 56,671,412 retired
+instructions including loads/trampolines. The banked RTL and both
 native functional event sequences above completed.

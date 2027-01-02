@@ -9338,4 +9338,16 @@ native guest (54/17 keys, 44,718,118/11,760,356 instructions).
 Banked synchronous RTL cyclic: 18 events, 25,121,606 clocks,
 12,508,790 retires, 3,398 reads and 7,044 writes. Combined
 four-state test reached host 300-second timeout; 600-second
-stage-only rerun pending. No physical timing claim.
+stage-only rerun passed: 2 images, 74 events, 56,671,412 retires.
+No physical timing claim.
+
+AtlasDB 0.1/DBX1: native 1,016-instruction ATX3 image, 62 actual
+functional events and 5,373,332 instructions; independent
+four-state RTL 62 events/5,467,371 retires, synchronous banked
+62 events/12,061,144 clocks/5,909,182 retires, 9,869 external
+reads and 14,617 writes. Exact immutable kit JS runtime
+16,313,461 CPU steps with committed native front surface,
+TEXT/GUI mouse and join results. 1,000 model roundtrips and
+independent filtered joins; 3 file commits through real C
+journal fixture, prior retained, invalid foreign key refused.
+No guest save/open, general SQL, ODB, physical or DOM claim.

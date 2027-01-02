@@ -3079,3 +3079,9 @@ or ownership grant, no RC1 promotion.
   TEXT/GUI with BASIC compiler optimizations verified in CPU
   simulation. Next: bounded verified worksheet persistence/ODS
   exchange, and eventual physical native app acceptance.
+
+- AtlasDB 0.1: native fixed-key two-table CRUD/foreign-key
+  restriction/inner join prototype, host filtered query and
+  CSV/ADB1 exchange. Next: generic table types/query UI,
+  shared protected app storage and physical qualification;
+  not ODB or SQL compatibility.

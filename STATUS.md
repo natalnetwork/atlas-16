@@ -5308,5 +5308,12 @@ not qualified.
 SheetX4: offline fresh private staged worksheet reconstruction
 via existing native edit events; both functional cases and
 banked RTL cyclic case passed. Combined four-state long fixture
-rerun pending after host timeout. No existing worksheet altered,
+rerun passed after host timeout (74 events, 56,671,412 retires). No existing worksheet altered,
 no guest file open/save API.
+
+AtlasDB 0.1 / DBX1: native two-table numeric fixed-key prototype,
+parent-key restriction, CRUD and live join; dual frontend test
+kit, pure bounded CSV and ADB1 exchange model, filtered host
+join and actual C regular-file journal store tested. Not a
+general database or guest save API; GUI/RTL and board limitations
+documented separately.
