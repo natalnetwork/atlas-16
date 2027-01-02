@@ -9332,3 +9332,10 @@ deflated XML, valid lexical formula prefix alias and pretty-print
 accepted. Invalid scope/namespace, CRC/deflate, archive count/
 duplicate/trailing data, malformed/oversize XML and unsupported
 cell/formula/cache refused. No general office or guest claim.
+
+SheetX4: exact ODS model and cyclic ASH1 reconstructed from fresh
+native guest (54/17 keys, 44,718,118/11,760,356 instructions).
+Banked synchronous RTL cyclic: 18 events, 25,121,606 clocks,
+12,508,790 retires, 3,398 reads and 7,044 writes. Combined
+four-state test reached host 300-second timeout; 600-second
+stage-only rerun pending. No physical timing claim.

@@ -297,3 +297,46 @@ def import_ods(raw):
     model=Sheet(tuple(cells))
     require(model.values==tuple(cached),"ODS formula result or Atlas range mismatch")
     return model
+
+def stage_keys(model):
+    """Bounded edit sequence exclusively for a newly started, blank Sheet."""
+    check(model)
+    keys=[];position=0
+    for i,c in enumerate(model.cells):
+        if c.kind==0 and c.literal==0:
+            continue
+        keys.extend("N"*(i-position));position=i
+        if c.kind:
+            op="+" if c.kind==1 else "-"
+            keys.extend("="+chr(65+c.left)+op+chr(65+c.right)+"\n")
+        else:
+            keys.extend("E"+str(c.literal)+"\n")
+    keys.extend("P"*position)
+    require(len(keys)<=70,"worksheet restore event budget")
+    return tuple(map(ord,keys))
+
+def stage_reference(image,model,mode):
+    """Fresh private functional guest; no mutation of any running guest.
+
+    The result is eligible for *reference* use only after complete
+    validation; callers must not replay these ordinary edits into a
+    live worksheet as a transactional import mechanism.
+    """
+    from atlas_app import AppMachine,AppError,TEXT,GUI
+    require(type(image) is bytes and hashlib.sha256(image).hexdigest()==IMAGE_SHA256,
+            "unrecognized worksheet executable")
+    require(type(mode) is int and mode in (TEXT,GUI),"invalid worksheet mode")
+    keys=stage_keys(model)
+    try:
+        fresh=AppMachine(image,TEXT)
+        for k in keys:
+            fresh.key(k)
+        if mode==GUI:
+            fresh.switch(GUI)
+    except AppError as e:
+        raise SheetError("worksheet restore event failed") from e
+    require(snapshot(image,fresh._locals+fresh.memory)==model,
+            "worksheet restore verification failed")
+    require(fresh.frame.mode==mode and fresh._locals[0]==0,
+            "worksheet restore mode/selection mismatch")
+    return fresh

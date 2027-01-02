@@ -7,7 +7,7 @@ from test_atx3_banked import BankNative,LOCAL,STATE_BANKS,FRAME_BANKS,assembled
 from test_atlas_basic_app import run_basic_cases,COUNTER,compile_app
 from atlas_atx3_banked import source,ROOT,first_pass,second_pass
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--sheet-only",action="store_true");args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument("--sheet-only",action="store_true");parser.add_argument("--sheet-stage",action="store_true");args=parser.parse_args();assert not (args.sheet_only and args.sheet_stage)
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
@@ -27,7 +27,10 @@ def main():
             num=super().event(kind,mode,value,expected,oracle)
             self.record(kind,mode,value,expected);return num
     r,l=assembled()
-    if args.sheet_only:
+    if args.sheet_stage:
+        from test_atlas_sheet_stage import run_cases as run_stage
+        run_stage(r,l,factory=Recorded,full=False)
+    elif args.sheet_only:
         from test_atlas_sheet_app import run_cases as run_sheet
         run_sheet(r,l,factory=Recorded,full=False)
     else:

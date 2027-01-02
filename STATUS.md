@@ -5304,3 +5304,9 @@ SheetX3: strict core ODS import complements offline export;
 200 seeded roundtrips and fail-closed archive/XML/formula checks.
 General LibreOffice re-save, native app open/save and board still
 not qualified.
+
+SheetX4: offline fresh private staged worksheet reconstruction
+via existing native edit events; both functional cases and
+banked RTL cyclic case passed. Combined four-state long fixture
+rerun pending after host timeout. No existing worksheet altered,
+no guest file open/save API.

@@ -96,3 +96,31 @@ This is not general ODS import; actual LibreOffice-produced
 packages commonly include extra elements which this first subset
 intentionally refuses. External office schema and re-save tests,
 native open/save and physical device qualification remain open.
+
+## SheetX4: fresh private worksheet reconstruction
+A validated model becomes a bounded sequence of at most 70 existing
+ordinary key events into an exclusively new, initially zero-valued
+guest: skip untouched zeros, edit positive or negative literal values,
+enter original formula references, then return selection to A.
+This deliberately does not replay into a live sheet; any caller
+must establish a fresh private guest and own its publish boundary.
+The functional reference initializes a new pinned Sheet image, runs
+all events, optionally selects GUI, and validates reconstructed
+complete model and selection before returning. ERROR/overflow
+semantics are retained by preserving formula definitions, not by
+writing cached values or native RAM. No new capture or load/save
+privilege, no guest filesystem change.
+
+Actual native CPU instruction oracle and independent AppMachine
+agree on 54 keys/44,718,118 instructions for ODS formula model and
+17 keys/11,760,356 instructions for cyclic ASH1 model. Fresh banked
+synchronous CPU/bridge/window separately verifies 18 events,
+25,121,606 clocks, 12,508,790 retires, 3,398 external reads,
+7,044 writes for the cyclic model. Actual physical/eventual guest
+publish mechanism and measured board duration remain open.
+
+The combined independent four-state test first exceeded the
+300-second host test timeout (no design assertion reported);
+the stage-only invocation therefore has a 600-second host budget.
+Its rerun is pending at this checkpoint. The banked RTL and both
+native functional event sequences above completed.
