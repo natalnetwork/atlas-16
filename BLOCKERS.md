@@ -2333,3 +2333,9 @@ qualification are still gates. No automatic file operation follows.
 OfficeSelection1 produces no storage capability: normal native file
 dialog interaction, independently bound choice/grant, exact combined
 ROM proof and physical HPS/FPGA qualification remain pending.
+
+OfficeDialog1 is visible in the functional ROM model, but page staging
+and gate ownership are separate trusted fixtures. Actual protected
+native HPS page transfer, independently observed choice, GUI paging/
+mouse/new-name/overwrite, grant binding, new ROM requalification and
+physical fit/test remain outstanding. Page0 capacity exhausted (1 free).

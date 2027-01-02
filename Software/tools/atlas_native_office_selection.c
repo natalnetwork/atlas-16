@@ -89,6 +89,50 @@ done:
     if(code!=FWR_OK)clear(s);
     s->busy=false;return code;
 }
+static void le16(uint8_t *b,unsigned i,uint16_t word)
+{
+    b[2u*i]=(uint8_t)word;b[2u*i+1]=(uint8_t)(word>>8);
+}
+static uint16_t rd16(const uint8_t *b,unsigned i)
+{
+    return (uint16_t)(b[2u*i]|((uint16_t)b[2u*i+1]<<8));
+}
+static void page_encode(const atlas_office_selection_view *v,uint16_t first,uint8_t out[ATLAS_OFFICE_DIALOG_BYTES])
+{
+    const atlas_office_intent_notice *n=&v->notice;
+    unsigned rows=v->count-first;if(rows>ATLAS_OFFICE_DIALOG_ROWS)rows=ATLAS_OFFICE_DIALOG_ROWS;
+    memset(out,0,ATLAS_OFFICE_DIALOG_BYTES);
+    le16(out,0,0x5044);le16(out,1,1);le16(out,2,(uint16_t)n->serial);le16(out,3,(uint16_t)(n->serial>>16));
+    le16(out,4,n->owner);le16(out,5,n->profile);le16(out,6,n->mode);le16(out,7,n->bank);le16(out,8,n->save);le16(out,9,n->key_sequence);
+    le16(out,10,v->count);le16(out,11,first);le16(out,12,(uint16_t)rows);
+    for(unsigned i=0;i<4;i++)le16(out,13+i,(uint16_t)(v->receipt.generation>>(16u*i)));
+    for(unsigned i=0;i<16;i++)le16(out,17+i,(uint16_t)(v->receipt.digest[2*i]|((uint16_t)v->receipt.digest[2*i+1]<<8)));
+    le16(out,33,(uint16_t)v->receipt.sectors);le16(out,34,(uint16_t)(v->receipt.sectors>>16));
+    for(unsigned i=0;i<rows;i++)for(unsigned j=0;j<17;j++)le16(out,36+17*i+j,(uint8_t)v->names[first+i][j]);
+    uint16_t sum=0;for(unsigned i=0;i<ATLAS_OFFICE_DIALOG_WORDS;i++)sum=(uint16_t)(sum+rd16(out,i));
+    le16(out,35,(uint16_t)(0u-sum));
+}
+uint16_t atlas_office_selection_page(atlas_office_selection *s,uint32_t serial,uint16_t first,void *out,size_t size)
+{
+    if(!out||size!=ATLAS_OFFICE_DIALOG_BYTES)return FWR_BAD_LENGTH;
+    memset(out,0,size);
+    if(!s||s->dead||s->busy||!s->active||s->view.notice.serial!=serial)return FWR_STALE_GRANT;
+    if(first%ATLAS_OFFICE_DIALOG_ROWS||(s->view.count?first>=s->view.count:first!=0))return FWR_BAD_OFFSET;
+    s->busy=true;uint16_t code=proof(s,&s->view.notice);
+    if(code==FWR_OK){
+        atlas_office_selection_view *fresh=calloc(1,sizeof *fresh);
+        if(!fresh)code=FWR_ALLOC;
+        else{
+            code=catalog(s,&s->view.receipt,s->view.notice.profile,fresh);
+            if(code==FWR_OK&&(fresh->count!=s->view.count||memcmp(fresh->names,s->view.names,sizeof fresh->names)))code=FWR_STALE_GENERATION;
+            free(fresh);
+        }
+    }
+    if(code==FWR_OK)code=proof(s,&s->view.notice);
+    if(code==FWR_OK)page_encode(&s->view,first,out);
+    else clear(s);
+    s->busy=false;return code;
+}
 uint16_t atlas_office_selection_choose(atlas_office_selection *s,uint32_t serial,const char *name,int replace,atlas_office_selection_plan *out)
 {
     if(!out)return FWR_INVALID_REQUEST;

@@ -26,6 +26,11 @@ atlas_office_selection *atlas_office_selection_create(atlas_store *,const atlas_
 /* Exact notice discovery + guarded filtered catalog; no document payload exposed.
  * A new view spends the notice serial, even if canceled or stale. */
 uint16_t atlas_office_selection_begin(atlas_office_selection *,const atlas_fwr_receipt *,atlas_office_selection_view *);
+/* Four-row, 104-word canonical little-endian private catalog page.
+ * Each page is independently receipt/notice checked; no document bytes,
+ * arbitrary addresses, permission or job creation. Exact output length. */
+enum { ATLAS_OFFICE_DIALOG_ROWS=4,ATLAS_OFFICE_DIALOG_WORDS=104,ATLAS_OFFICE_DIALOG_BYTES=208 };
+uint16_t atlas_office_selection_page(atlas_office_selection *,uint32_t serial,uint16_t first,void *out,size_t size);
 /* Trusted user-choice entry, NOT guest-callable. Existing SAVE requires
  * explicit replace=1; OPEN and new SAVE require replace=0. Output is
  * a one-shot plan only; no grant, file read/write or native job launch.

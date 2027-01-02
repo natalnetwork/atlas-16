@@ -3107,3 +3107,8 @@ or ownership grant, no RC1 promotion.
 - OfficeSelection1 guarded catalog and one-shot choice proposal complete
   in offline RTL/C chain. Next native dialog rendering with choice
   authority, fresh proposal-to-grant binding and native dispatch.
+
+- OfficeDialog1: actual native keyboard-controlled four-row graphical
+  chooser experiment. Next independent retired choice/abort proof,
+  protected HPS paged transfer, native paging/name/overwrite dialog,
+  trusted selection/admission and actual dispatch.

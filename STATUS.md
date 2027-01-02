@@ -5478,3 +5478,9 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   choice proposal with explicit overwrite confirmation. Full-ROM keyboard
   through AOI1/C and actual disposable image tested in three profiles.
   No actual file operation, native dialog or target hardware test.
+
+- OfficeDialog1: real native ROM GUI file chooser rendered from guarded
+  four-row catalog fixture, three Office profiles, independent pixel
+  oracle and keyboard/restore tests. Common 24,546, page0 8,191 words.
+  No native HPS page delivery, actual file action or hardware test.
+  See Spec/atlas_native_office_dialog_v1.md.

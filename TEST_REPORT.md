@@ -9650,3 +9650,15 @@ pass. Real complete ROM + keyboard + retired source + independent
 AOI1/window/C + guarded AtlasFS catalog + trusted choice: all three
 profiles 107,057 checks each, 321,171 total; immutable on-disk image.
 The human-choice/admission sources are explicitly test fixtures.
+
+### OfficeDialog1
+196 guarded pager cases, 151 exact byte-vector matches; 97 Python/x86/
+Cortex-A9 QEMU page matches (portable pinned-FD guard fixture, not target
+mount authority). Native validator 1,823 cases, 2,297,217 retires;
+full synchronous protected overlay actual validator 36 cases,
+702,465 checks, 70,460 retires, 411,373 clocks. Actual complete-ROM
+functional native visual file chooser with real C guarded page and
+independent RGB332 oracle for sheet/DB1/DB2, held keyboard, selection,
+empty, SAVE cancel, malformed/unowned/owner-loss and closing-loss cases.
+Exact app restoration, unchanged bank/data and no TEXT fallback.
+Distinct experimental ROM, page0 8,191/8,192; no actual device or job.

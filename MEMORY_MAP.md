@@ -1696,3 +1696,10 @@ AOI1 experimental relative HPS-only notice window (not physical mapping):
 cap 0=0x31494f41, status 1, nonce GO 2, serial staging 3, echo 4,
 coherent 210-bit sample words 5–11, transport-only ACK 12.
 No file commands or CPU notice acknowledgment.
+
+OfficeDialog1 104-word private page fixture RAM3616..3719,
+expected serial/first/profile 3720..3723, validator/renderer state
+3724..3731. Gate16/event32 tested only as exclusive injected modal
+fixture; overlaps existing file control/capture and cannot coexist
+with file authority. Scrub/readback before releasing. No new MMIO
+or production RAM allocation. Common ROM 24,546; page0 8,191.
