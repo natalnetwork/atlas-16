@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.2: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.3: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -15,7 +15,7 @@ class BasicError(ValueError):
 
 TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
-                   r'(?P<symbol><=|>=|<>|[<>=()+,-])', re.ASCII)
+                   r'(?P<symbol><=|>=|<>|[<>=()+,*-])', re.ASCII)
 GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
 RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU'))
 
@@ -33,9 +33,27 @@ def tokenize(line):
         at=match.end()
     return tokens
 
+class BatchProgram(AtlasProgram):
+    def mul(self):
+        """Modulo-word multiplication, bounded to sixteen shift/add rounds.
+
+        Operands are fully evaluated before private slots are touched.
+        Slots 57..60 do not overlap numeric print's slots 61..63.
+        """
+        a,b,mask,result=57,58,59,60
+        self.store(b);self.store(a)
+        self.push(1);self.store(mask);self.push(0);self.store(result)
+        start=self.position()
+        self.load(b);self.load(mask);self.bit_and();skip=self.jump_if_zero()
+        self.load(result);self.load(a);self.add();self.store(result);self.patch(skip)
+        for loc in (a,mask):
+            self.load(loc);self.dup();self.add();self.store(loc)
+        self.load(mask);done=self.jump_if_zero()
+        self.jump(start);self.patch(done);self.load(result)
+
 class _Line:
-    def __init__(self,tokens,program,variables,graphics=False,depth=0):
-        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics;self.depth=depth
+    def __init__(self,tokens,program,variables,graphics=False,depth=0,variable_limit=64):
+        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics;self.depth=depth;self.variable_limit=variable_limit
     def peek(self):
         return self.tokens[self.at] if self.at<len(self.tokens) else ('end','')
     def take(self):
@@ -51,10 +69,14 @@ class _Line:
     def end(self):
         if self.peek()[0]!='end':raise BasicError('unexpected trailing token')
     def expression(self,depth=0):
-        self.factor(depth)
+        self.term(depth)
         while self.peek() in (('symbol','+'),('symbol','-')):
-            op=self.take()[1];self.factor(depth)
+            op=self.take()[1];self.term(depth)
             (self.p.add if op=='+' else self.p.sub)()
+    def term(self,depth):
+        self.factor(depth)
+        while self.accept('symbol','*'):
+            self.factor(depth);self.p.mul()
     def factor(self,depth):
         if depth>48:raise BasicError('expression nesting limit')
         if self.accept('symbol','-'):
@@ -111,7 +133,7 @@ class _Line:
             self.require('symbol','=');self.expression();self.end()
             if name not in self.variables:
                 if self.depth:raise BasicError('initialize variables before control blocks')
-                if len(self.variables)==64:raise BasicError('local variable capacity')
+                if len(self.variables)>=self.variable_limit:raise BasicError('local variable capacity')
                 self.variables[name]=len(self.variables)
             self.p.store(self.variables[name])
         return False
@@ -120,7 +142,7 @@ def compile_source(source, *, graphics=False):
     if (not isinstance(source,str) or len(source)>16384 or
         any(not(c in '\t\r\n' or 32<=ord(c)<=126) for c in source)):
         raise BasicError('source must be ASCII text, at most 16384 bytes')
-    program=AtlasProgram(graphics=graphics);variables={};ended=False;token_count=0;lines=[]
+    program=BatchProgram(graphics=graphics);variables={};ended=False;token_count=0;lines=[]
     for number,line in enumerate(source.splitlines(),1):
         line=line.strip(' \t')
         if not line or line.startswith("'") or re.match(r'^REM(?:[ \t]|$)',line,re.IGNORECASE):continue
@@ -129,6 +151,7 @@ def compile_source(source, *, graphics=False):
             if token_count>4096:raise BasicError('source complexity limit')
             lines.append((number,tokens))
         except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
+    variable_limit=57 if any(('symbol','*') in tokens for _,tokens in lines) else 64
     def block(pos,depth=0,stops=()):
         nonlocal ended
         if depth>32:raise BasicError('control nesting limit')
@@ -140,7 +163,7 @@ def compile_source(source, *, graphics=False):
                 return pos,marker
             try:
                 if ended:raise BasicError('no statements after EXIT')
-                parser=_Line(tokens,program,variables,graphics,depth)
+                parser=_Line(tokens,program,variables,graphics,depth,variable_limit)
                 if parser.accept('name','IF'):
                     parser.condition();parser.require('name','THEN');parser.end()
                     skip=program.jump_if_zero()

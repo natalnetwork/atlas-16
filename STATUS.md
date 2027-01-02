@@ -5191,3 +5191,8 @@ authority implemented, tested and linked in pinned ARM Linux
 and SPL/U-Boot. The fixture is explicitly not for boot;
 operator conditions and distinct physical challenge pending.
 No FPGA, bridge or media change. See Spec/atlas_r12_lw_control_v1.md.
+
+BASIC batch crosscompiler 0.3 candidate: word multiplication now
+supported, including the existing COUNT.BAS example. Baseline
+native guest and CPU RTL tested; no new ROM opcode or platform
+change. PC crosscompiler only, not yet a native BASIC compiler.

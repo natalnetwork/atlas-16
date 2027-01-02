@@ -9153,3 +9153,13 @@ for exact scope/launch ordering. Final hashes and sizes in
 Spec/atlas_r12_lw_control_v1.md. Existing 795 LW and 104 GP epoch
 groups also passed both architectures; twelve further mutations
 rejected. Fixture is NOT-FOR-BOOT, no physical authorization.
+
+Atlas BASIC batch crosscompiler 0.3 multiplication PASS. Ten
+host tests (including 256 seeded word cases); five previously
+accepted SDK batch sources byte-identical. Actual guest and
+CPU RTL 231 cases each; 1,777,485 retired RTL instructions.
+Separate 16-case RTL cycle report reproduced byte-identically
+(418,995 instructions), with six multiplication profiles.
+Existing OS SDK, APP, APP case/compare/concat/conversion/MOD/
+slices/strings, control flow, numeric print, graphics API and
+Jack regressions passed. Existing ROM and interpreter unchanged.

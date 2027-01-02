@@ -1,0 +1,71 @@
+{
+  "domain": "actual hack_cpu RTL with asynchronous RAM/ROM, no bus holds; entry trampoline to KEY_POLL; not synchronous whole-system or physical timing",
+  "rows": [
+    {
+      "case": 0,
+      "source": "EXIT 2+3*4",
+      "value": 14,
+      "output": "",
+      "atx_instructions": 31,
+      "atx_sha256": "37b7f1c5381a9a5237be64beb7e4fdbf2000781999fc39297386eb51b9f11815",
+      "fixture_cpu_clocks": 38750,
+      "retired_instructions": 38750,
+      "atx_steps": 255
+    },
+    {
+      "case": 1,
+      "source": "EXIT 65535*65535",
+      "value": 1,
+      "output": "",
+      "atx_instructions": 29,
+      "atx_sha256": "a6b34be607c3e965104a671266d309c1a569af7b28460fa04ede4b5884c2ecb3",
+      "fixture_cpu_clocks": 47556,
+      "retired_instructions": 47556,
+      "atx_steps": 313
+    },
+    {
+      "case": 2,
+      "source": "EXIT 32768*2",
+      "value": 0,
+      "output": "",
+      "atx_instructions": 29,
+      "atx_sha256": "90990150c75f3f6040a15db6285fb07aa874bbfca92cd27afc0b60a5e659b554",
+      "fixture_cpu_clocks": 38451,
+      "retired_instructions": 38451,
+      "atx_steps": 253
+    },
+    {
+      "case": 3,
+      "source": "EXIT 3*(2*7)",
+      "value": 42,
+      "output": "",
+      "atx_instructions": 56,
+      "atx_sha256": "60eb0dd79c6f5c7dccd80c623702dfc431789323da89c30ab9ed30565a23795a",
+      "fixture_cpu_clocks": 78237,
+      "retired_instructions": 78237,
+      "atx_steps": 520
+    },
+    {
+      "case": 4,
+      "source": "PRINT -6*7\nEXIT 42",
+      "value": 42,
+      "output": "-42\n",
+      "atx_instructions": 183,
+      "atx_sha256": "e3a783d6ccd98e9477be30e43c4c0e4dc0f0afc9e06ed32de42f4e65906cc6e1",
+      "fixture_cpu_clocks": 73129,
+      "retired_instructions": 73129,
+      "atx_steps": 448
+    },
+    {
+      "case": 5,
+      "source": "REM Atlas BASIC native source program (BASIC COUNT.BAS)\nLET A = 0\nWHILE A < 5\n  IF A = 3 THEN\n    PRINT A * 10\n  ELSE\n    PRINT A\n  ENDIF\n  A = A + 1\nWEND\nEXIT 42\n",
+      "value": 42,
+      "output": "0\n1\n2\n30\n4\n",
+      "atx_instructions": 349,
+      "atx_sha256": "8ab5184fd4c25504f03f4be3dbd4e83565104415a3143b4c0df65d00dd54f87c",
+      "fixture_cpu_clocks": 141363,
+      "retired_instructions": 141363,
+      "atx_steps": 880
+    }
+  ]
+}

@@ -19,6 +19,12 @@ def cases():
         ('PRINT "A ""QUOTE""!"\n\' comment',0,b'A "QUOTE"!\n'),
         ('EXIT 65535 + 2 - 3',65534,b''),
         ('',0,b''),
+        ('EXIT 2+3*4',14,b''),
+        ('EXIT 65535*65535',1,b''),
+        ('EXIT 32768*2',0,b''),
+        ('EXIT 3*(2*7)',42,b''),
+        ('PRINT -6*7\nEXIT 42',42,b'-42\n'),
+        ((ROOT/'Software/sdk/COUNT.BAS').read_text(),42,b'0\n1\n2\n30\n4\n'),
         ('PRINT "'+'A'*255+'"\nEXIT 42',42,b'A'*255+b'\n'),
     ]
 
@@ -39,7 +45,7 @@ class BasicTests(unittest.TestCase):
     def test_invalid_is_a_diagnostic(self):
         for source in ['PRINT TRUE','PRINT "Ä"','PRINT "unclosed','PRINT "x";','PRINT "x":EXIT 0',
                        'LET X=Y','LET PRINT=1','OSVERSION=1','X=65536','EXIT 1\nEXIT 2',
-                       'EXIT OSVERSION(1)','EXIT ABS(1)','EXIT 2*3','X=0xFF','10 PRINT "X"',
+                       'EXIT OSVERSION(1)','EXIT ABS(1)','EXIT 2*','X=0xFF','10 PRINT "X"',
                        'FOR I=1 TO 5','OPEN "anything"','X=__import__("os")','EXIT (1+2',
                        'EXIT 1)','EXIT','EXIT 1 +','LET X=','LET 1=2','X=1\x00',
                        'PRINT "'+'A'*256+'"','EXIT '+'('*65+'1'+')'*65,
@@ -58,6 +64,32 @@ class BasicTests(unittest.TestCase):
             source.write_text('EXIT 99')
             self.assertEqual(subprocess.run(command,capture_output=True).returncode,2)
             self.assertEqual(out.read_bytes(),old)
+    def test_word_multiplication(self):
+        import random
+        rng=random.Random(1603)
+        for _ in range(256):
+            a,b=(rng.randrange(65536) for _ in range(2))
+            r=run(compile_source(f'EXIT {a}*{b}'),api=True)
+            self.assertEqual(r.value,a*b&0xffff)
+            self.assertLess(r.steps,360)
+        for a,b in [(0,65535),(1,65535),(32768,2),(65535,65535),(123,456),(32767,32767)]:
+            with self.subTest(a=a,b=b):
+                r=run(compile_source(f'A={a}\nB={b}\nEXIT A*B'),api=True)
+                self.assertEqual(r.value,a*b&0xffff)
+        for expression,target in [('2+3*4',14),('(2+3)*4',20),('3*-2',65530),('3*(2*7)',42),('2*3*7',42),('9-2*3',3)]:
+            with self.subTest(expression=expression):
+                self.assertEqual(run(compile_source('EXIT '+expression),api=True).value,target)
+    def test_multiply_reserved_slots_do_not_alias_print_or_user(self):
+        source='\n'.join(f'V{i}={i}' for i in range(57))
+        r=run(compile_source(source+'\nPRINT 6*7\nEXIT V56'),api=True)
+        self.assertEqual((r.value,r.output),(56,b'42\n'))
+        with self.assertRaisesRegex(BasicError,'local variable capacity'):
+            compile_source(source+'\nV57=1\nEXIT V57*V56')
+        self.assertEqual(run(compile_source(source+'\nV57=1\nEXIT V57'),api=True).value,1)
+    def test_count_example_compiles_and_runs(self):
+        source=(ROOT/'Software/sdk/COUNT.BAS').read_text()
+        r=run(compile_source(source),api=True)
+        self.assertEqual((r.value,r.output),(42,b'0\n1\n2\n30\n4\n'))
     def test_comments_after_exit_are_inert(self):
         self.assertEqual(run(compile_source('EXIT 7\nREM harmless\n\' another'),api=True).value,7)
     def test_variable_case_and_expression_associativity(self):
