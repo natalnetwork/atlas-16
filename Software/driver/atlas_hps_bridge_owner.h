@@ -18,6 +18,7 @@ struct atlas_bridge_owner {
     struct fpga_bridge *bridge[4];
     struct task_struct *worker;
     __u32 handoff_pin;
+    bool lw_diag_hold; /* experimental diagnostic owner must not retire on loss */
     struct atlas_r8_bridge_session r8_session;
     struct atlas_r8_bridge_authority r8_authority;
 };

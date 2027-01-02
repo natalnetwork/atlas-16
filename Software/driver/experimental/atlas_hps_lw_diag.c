@@ -20,13 +20,14 @@ static int fail(struct atlas_lw_diag *d){
     return -1;
 }
 int atlas_lw_diag_once(struct atlas_lw_diag *d,const struct atlas_lw_diag_ops *o){
+    struct atlas_gp_ops g;
     if(!d||d->used)return -1;
     d->used=1;
     if(!o||!o->context||!o->observe||!o->effect||!o->fence||
        o->gp.context!=o->context||!o->gp.safe||!o->gp.read_gpi||
        !o->gp.read_gpo||!o->gp.write_gpo||!o->gp.pause){d->failed=1;return -1;}
     d->ops=*o;d->scope=AB_R8_ISOLATED_BITS;
-    struct atlas_gp_ops g={d,gp_safe,gp_out,gp_in,gp_write,gp_pause};
+    g=(struct atlas_gp_ops){d,gp_safe,gp_out,gp_in,gp_write,gp_pause};
     if(!observed(d)||atlas_gp_epoch_begin(&d->epoch,&g)||!observed(d))
         return fail(d);
     if(d->ops.effect(d->ops.context,ATLAS_LW_DIAG_OPEN))return fail(d);

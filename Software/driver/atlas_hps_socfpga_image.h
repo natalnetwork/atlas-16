@@ -13,6 +13,7 @@ struct atlas_socfpga_image {
     struct fpga_image_info *load_info; /* ephemeral, allocated before guarded effect */
     struct atlas_image_core policy;
     bool configured;
+    bool lw_diag_hold; /* retain exclusive manager ownership on uncertainty */
     int (*check_safe)(void *);
     void *safe_context;
 };

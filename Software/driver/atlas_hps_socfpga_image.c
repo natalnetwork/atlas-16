@@ -58,7 +58,7 @@ static struct atlas_image_ops manager_ops(struct atlas_socfpga_image *s)
 int atlas_socfpga_acquire(struct atlas_socfpga_image *s,struct device *dev,struct device_node *node,const __u8 pin[32],size_t size)
 {
     struct fpga_manager *m;int rc;
-    if(!s||s->manager||!dev||!node||!(current->flags&PF_KTHREAD)||
+    if(!s||s->manager||s->lw_diag_hold||!dev||!node||!(current->flags&PF_KTHREAD)||
        !of_device_is_compatible(node,"altr,socfpga-fpga-mgr"))return -EINVAL;
     if(atlas_image_init(&s->policy,pin,size))return -EINVAL;
     m=of_fpga_mgr_get(node);
@@ -77,7 +77,7 @@ clear:
 int atlas_socfpga_program(struct atlas_socfpga_image *s,const __u8 *bytes,size_t size,int (*check_safe)(void *),void *context)
 {
     __u8 *private;struct atlas_image_ops ops;int rc;
-    if(!atlas_socfpga_worker(s)||s->configured||!check_safe||!bytes||!size||size>ATLAS_RBF_MAX||
+    if(!atlas_socfpga_worker(s)||s->lw_diag_hold||s->configured||!check_safe||!bytes||!size||size>ATLAS_RBF_MAX||
        size!=s->policy.size){atlas_socfpga_fence(s);return -EINVAL;}
     private=kvmalloc(size,GFP_KERNEL);if(!private){atlas_socfpga_fence(s);return -ENOMEM;}
     /* The same kernel-owned, aligned copy is hashed, passed to the manager,
@@ -102,7 +102,7 @@ int atlas_socfpga_witness(struct atlas_socfpga_image *s,struct atlas_lifetime_ev
 }
 void atlas_socfpga_release(struct atlas_socfpga_image *s)
 {
-    if(!atlas_socfpga_worker(s))return;
+    if(!atlas_socfpga_worker(s)||s->lw_diag_hold)return;
     fpga_mgr_unlock(s->manager);fpga_mgr_put(s->manager);put_task_struct(s->worker);
     memset(s,0,sizeof *s);
 }

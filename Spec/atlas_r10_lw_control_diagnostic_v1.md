@@ -48,3 +48,51 @@ weaknesses rejected. Original full R8 bridge transition fixture
 passed unchanged. R9 physical image and its source remain
 unchanged. No real bridge or aperture action, no target boot
 candidate, no M10 or RC1 release.
+
+## Separate restricted DTB and source-only target adapter
+
+The exact R9 DTB (SHA-256
+42d81b1cd74482d2c9a7f44e3009346ea3348c00c30b8006d3c997b271c78209)
+supplies a separate candidate metadata tree. The existing manager,
+all four bridge nodes, HPS clocks/resets, UART0, watchdog, reserved
+memory and disabled provider node are unchanged. Disable optional
+Linux nodes including both working MMC and Ethernet interfaces,
+the AMBA DMA controller subtree, USB, GPIO, I2C, UART1, ECC and
+LED nodes, leaving only the necessary control/boot infrastructure.
+This intentionally leaves the boot loader free to read its pinned
+kernel/DTB from SD before Linux starts. It does not prove that
+an alternate physical master is idle or incapable of issuing any
+transaction. All original nodes/properties compared, except the exact
+15 status changes and an isolated diagnostic marker; original FDT
+memory-reservation table preserved (0x0, 4 KiB). The candidate
+digest is 4efb9809857307f2136c5d4e9e15ca6ab2e545c6cf953cdf405454e0d47e87a2.
+Twelve mutated trees rejected, including reenabled provider and
+DMA/USB/Ethernet/MMC, bridge auto-release, altered memory reservation,
+unexpected resource and changed boot arguments.
+
+The source-only kernel adapter requires an explicit opt-in
+`CONFIG_ATLAS16_R10_LW_CONTROL_DIAG` (not currently linked by Kconfig).
+It checks the exact fitted R9 image digest/size, same-thread owned
+manager and bridge handles, pinned handoff, boot marker, compiled
+restrictions and disabled nodes at every observation. Six external
+independent prerequisites remain mandatory; the caller providing
+these facts does not yet exist. No raw fabric aperture access.
+The only bridge effects are `fpga_bridge_enable(owner->bridge[0])`
+and `fpga_bridge_disable(owner->bridge[0])` on the exact observed
+LW bridge, using the existing driver. On any uncertainty both
+manager and bridge hold flags remain asserted; their ordinary
+release and full transition APIs refuse until separately qualified
+retirement. No automatic reset, close or retry after failure.
+
+Actual ARM objects were compiled with the pinned 5.15.1 R9 kernel
+configuration headers and cross compiler; the separate opt-in
+object has exactly one direct call reference to each bridge
+operation using the zero-offset bridge pointer, hard GP functions,
+and no ioremap, readl/writel, firmware load or provider calls.
+Default build without the opt-in compiled an inert object with
+no bridge or GP effect references. This is an object-only build,
+not a linked kernel, an actual boot authorization, a qualified
+no-other-master fact or a physical transition. Full previous R9
+image and its source stage remain preserved. The same 795-group
+portable diagnostic and six compiling mutations passed after
+the target-source changes.

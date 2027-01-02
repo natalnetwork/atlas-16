@@ -24,7 +24,7 @@ static void release_refs(struct atlas_bridge_owner *o)
 int atlas_bridge_owner_acquire(struct atlas_bridge_owner *o,struct device_node *const nodes[4],__u32 pin)
 {
     unsigned i,j;int rc;struct atlas_bridge_readback check[4];
-    if(!o||o->worker||!nodes||!pin||(pin&~AB_F2S_MASK)||!(current->flags&PF_KTHREAD))
+    if(!o||o->worker||o->lw_diag_hold||!nodes||!pin||(pin&~AB_F2S_MASK)||!(current->flags&PF_KTHREAD))
         return -EINVAL;
     for(i=0;i<4;++i){
         if(o->bridge[i]||!nodes[i]||!of_device_is_compatible(nodes[i],compat[i])||
@@ -97,7 +97,7 @@ int atlas_bridge_owner_begin_r8(struct atlas_bridge_owner *o,const struct atlas_
 {
     struct atlas_r8_bridge_ops ops={o,r8_observe,r8_effect,r8_fence};
     int rc;
-    if(!worker(o)||o->handoff_pin!=0x1ff||o->r8_session.initialized||
+    if(!worker(o)||o->lw_diag_hold||o->handoff_pin!=0x1ff||o->r8_session.initialized||
        !a||!a->context||!a->facts||!a->fence)return -EPERM;
     o->r8_authority=*a;
     rc=atlas_r8_bridge_begin(&o->r8_session,&ops);
@@ -106,12 +106,13 @@ int atlas_bridge_owner_begin_r8(struct atlas_bridge_owner *o,const struct atlas_
 }
 int atlas_bridge_owner_step_r8(struct atlas_bridge_owner *o,enum atlas_r8_bridge_scope next)
 {
-    if(!worker(o))return -EPERM;
+    if(!worker(o)||o->lw_diag_hold)return -EPERM;
     return atlas_r8_bridge_step(&o->r8_session,next)?-EPERM:0;
 }
 int atlas_bridge_owner_release(struct atlas_bridge_owner *o)
 {
     if(!worker(o))return -EPERM;
+    if(o->lw_diag_hold)return -EBUSY;
     /* Do not drop ownership while a bridge is open or uncertain.
      * Fenced retirement requires a separately qualified withdrawal. */
     if(o->r8_session.initialized){
