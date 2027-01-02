@@ -154,3 +154,48 @@ state, authoritative IRQ/ownership handling, a coherent HPS witness
 crossing, and independent physical qualification. User-facing OPEN
 still needs its protected inverse transport. No release/promote or
 programming authorization follows from this proof.
+
+## Protected GUI integration inventory (no placement or RAM reservation)
+
+The read-only audit `Tools/audit_atlas_native_office_integration.py`
+rebuilds and pins the existing protected GUI image
+`d1f77b9b0105e1320947875d13d2dfe4bce39af182d27948eac9778df856ff9e`.
+There are 830 common words free and 5,239 words free on page 4;
+page 5 has only 1,991 words free. A 3,637-word Office span therefore
+fits page 4 arithmetically, not yet with verified dispatch gates.
+The existing Writer gate (busy 10 / event 22) is the candidate for
+exclusive staging; the previous Writer protocol must remain valid.
+
+| Local address range | Direct references | Direct writes |
+| --- | ---: | ---: |
+| 3732–3851 Office metadata | 581 | 306 |
+| 4096–4377 request | 970 | 438 |
+| 4380–4441 reply | 531 | 55 |
+| 4500–4519 CRC scratch | 479 | 289 |
+| 5500–6011 original cold stage | 826 | 424 |
+| 6012–6267 old chunk | 66 | 0 |
+| 5650–5905 compact chunk | 617 | 269 |
+
+The audit deliberately counts direct numeric references, including
+constants, and undercounts indirect memory accesses. A zero count
+is not evidence of a free region. Existing BASIC, graphics, modal,
+loader, and Writer paths must all be phase-excluded before adopting
+an Office gate. The current witness has one-shot fixture lifetime;
+production requires an independently verified revoke/drain and fresh
+session transition, coherent HPS observation, actual owner/ROM/IRQ
+protection, and the inverse protected OPEN transport. No physical
+placement or ROM image is approved by this audit.
+
+### Compact staging variant
+
+The optional `--compact` path keeps the projection at 5500–5648,
+leaves word 5649 as a guard, and places the 256-word chunk at
+5650–5905. The remainder to word 6011 is zero. Complete final scrub
+and independent readback cover all 512 words (formerly 768).
+All three live CPU/AFSB/C route SAVE tests preserve exact request,
+reply and durable result; a deliberately dirty stage stops before
+release. This saves 256 RAM words (512 bytes) and 5,632 modeled
+clocks per successful save with no wire format changes. Current
+fixture SHA256: 5fb6c4fbfd7a3291db91acc3c37dcb0bde728e511c68776c118210feac46c68a.
+No extra RAM allocation is implied: it shares the existing cold
+stage and requires the lifetime proof described above.

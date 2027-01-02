@@ -5,7 +5,8 @@
 // model launch/key execution; boot trampoline and HPS ACK are fixtures.
 module tb_native_office_wire_rtl #(
  parameter integer P_ENTRY=-1,P_DONE=-1,P_STOP=-1,P_TX_START=-1,P_TX_END=-1,
- P_FAIL=-1,P_ECHO_START=-1,P_ECHO_END=-1,P_SCRUB_START=-1,P_SCRUB_READ=-1,P_SCRUB_END=-1
+ P_FAIL=-1,P_ECHO_START=-1,P_ECHO_END=-1,P_SCRUB_START=-1,P_SCRUB_READ=-1,P_SCRUB_END=-1,
+ parameter integer P_CHUNK_START=6012,P_STAGE_END=6268
 );
  logic clk=0,rst=1;
 
@@ -40,7 +41,7 @@ module tb_native_office_wire_rtl #(
  wire witness_marker,witness_frozen,witness_exclusive,witness_scrubbed;
  logic [7:0] trusted_profile;
  atlas_native_office_wire_scope #(.ENTRY_PC(P_ENTRY),.DONE_PC(P_DONE),.STOP_PC(P_STOP),.TX_START(P_TX_START),.TX_END(P_TX_END),
-   .FAIL_PC(P_FAIL),.ECHO_START(P_ECHO_START),.ECHO_END(P_ECHO_END),.SCRUB_START(P_SCRUB_START),.SCRUB_READ(P_SCRUB_READ),.SCRUB_END(P_SCRUB_END)) witness(
+   .FAIL_PC(P_FAIL),.ECHO_START(P_ECHO_START),.ECHO_END(P_ECHO_END),.SCRUB_START(P_SCRUB_START),.SCRUB_READ(P_SCRUB_READ),.SCRUB_END(P_SCRUB_END),.CHUNK_START(P_CHUNK_START),.STAGE_END(P_STAGE_END)) witness(
    .clk(clk),.reset(rst),.cpu_rst(1'b0),.rom_trusted(1'b1),.hack_plus(1'b1),.code_protected(1'b1),.owner_live(1'b1),.grant_active(echo_active),.irq_context(1'b0),
    .expected_owner(OWNER),.expected_profile(trusted_profile),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_mem_write(we),.bank_owned(owned),
    .cpu_addr(addr),.cpu_wdata(dout),.cpu_rdata(local_data),.cpu_pc(pc),
@@ -75,7 +76,7 @@ module tb_native_office_wire_rtl #(
   if(block_no==9)begin
     demand(witness_scrubbed&&!witness_marker&&!witness_frozen&&witness_exclusive,"verified release witness");
     demand(ram[3780]==0&&ram[3732]==0&&ram[3776]==0,"native scrub before release");
-    for(j=5500;j<6268;j++)demand(ram[j]===0,"release source scrub");
+    for(j=5500;j<P_STAGE_END;j++)demand(ram[j]===0,"release source scrub");
   end else begin demand(witness_marker&&witness_frozen&&witness_exclusive&&!witness_scrubbed,"verified held chunk witness");demand(ram[3780]==1&&ram[3732]==1&&ram[3776]!=0,"actual held native chunk");end
   command(1);
   for(j=0;j<282;j++)begin
@@ -102,7 +103,7 @@ module tb_native_office_wire_rtl #(
      if(we&&!owned)begin
        if(file_select)begin demand(service_active,"actual CPU file MMIO outside scope");end
        else begin
-         demand((addr>=3732&&addr<=3851)||(addr>=4096&&addr<4378)||(addr>=4380&&addr<4442)||(addr>=4500&&addr<4520)||(addr>=5500&&addr<=6267),"unexpected native private RAM write");
+         demand((addr>=3732&&addr<=3851)||(addr>=4096&&addr<4378)||(addr>=4380&&addr<4442)||(addr>=4500&&addr<4520)||(addr>=5500&&addr<P_STAGE_END),"unexpected native private RAM write");
          ram[addr]<=dout;
        end
      end
@@ -128,7 +129,7 @@ module tb_native_office_wire_rtl #(
      tick;steps++;
    end
    demand(pc==(kind==0?done_pc:stop_pc)&&!fault,"native complete/failstop");
-   for(j=5500;j<6268;j++)begin demand(ram[j]===0,"actual source/chunk scrub");word_checks++;end
+   for(j=5500;j<P_STAGE_END;j++)begin demand(ram[j]===0,"actual source/chunk scrub");word_checks++;end
    for(j=4096;j<4378;j++)begin demand(ram[j]===0,"actual request scrub");word_checks++;end
    for(j=4380;j<4442;j++)begin demand(ram[j]===0,"actual reply scrub");word_checks++;end
    for(j=3810;j<3852;j++)begin demand(ram[j]===0,"actual wire scratch scrub");word_checks++;end

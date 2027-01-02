@@ -94,7 +94,17 @@ def finish(mutation=None):
     s+=label(FAIL)+put(26304,4)+clear(3776,3738)+clear_span(5500,6268,'OFFW_FAIL_SOURCE')+clean('OFFW_FAIL_CLEAN')+clear(*range(OP,3852))+put(STATUS,2)+jump('OFFW_STOP')
     return s+label('OFFW_STOP')+jump('OFFW_STOP')+label('OFFW_SUCCESS')+jump('OFFW_SUCCESS')
 
-def source(mutation=None):
+def source(mutation=None,compact=False):
     # Explicit continuation only for the isolated synchronous wrapper.
     base=office().replace('@RETURN\n0;JMP\n','@OFFW_RETURN\n0;JMP\n')
-    return base+entry()+builder()+transport(mutation)+finish(mutation)
+    result=base+entry()+builder()+transport(mutation)+finish(mutation)
+    if compact:
+        # Max stored model: 149 words. Keep one guard word and place the
+        # 256-word chunk in the remaining part of the original cold stage.
+        # Do not change the captured projection or import/scrub boundaries.
+        for first,last,n in [('OFFICE_SLICE','SLICE_DONE',2),('SEND_SCRUB','SEND_DONE',1),('OFFW_COPY_SETUP','OFFW_CRC',1)]:
+            a=result.index('('+first+')');b=result.index('('+last+')',a)
+            piece=result[a:b];assert piece.count('@6012\n')==n
+            result=result[:a]+piece.replace('@6012\n','@5650\n').replace('@6268\n','@5906\n')+result[b:]
+        a=result.index('(OFFW_SCRUB_BEGIN)');result=result[:a]+result[a:].replace('@6268\n','@6012\n')
+    return result

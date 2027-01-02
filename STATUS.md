@@ -5414,3 +5414,9 @@ from actual delivered return; real C supervisor and durable test
 store wait for the latter. All fixture addresses and ROM PC bindings
 remain test-only. Native GUI ROM integration, inverse OPEN wire,
 physical HPS CDC and real board/file system qualification remain open.
+
+OfficeNativeCompactN1: optional 512-word exclusive stage candidate
+(previously 768) maintains exact live CPU/AFSB/C Office saves, with
+512 bytes less temporary RAM and 5,632 fewer modeled clocks. Exact
+protected GUI inventory documents the address collisions; page4 has
+arithmetic ROM headroom, not yet a gated link. No physical release.

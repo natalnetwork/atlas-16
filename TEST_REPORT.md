@@ -9506,3 +9506,12 @@ Full 32K-word fixture SHA256
 2f3733ef752476bbf0e7b92968ba29b0ac7b518e7ad0814a10ba3a8207920e7a. No physical trust root, common
 ROM allocation, or actual media; modeled cycles exclude real HPS
 computation and arbitrary I/O delay.
+
+OfficeNativeCompactN1: same 30 actual live request/reply frames,
+10,320 exact word checks, 69 independently observed witnesses and
+three durable typed results; modeled clocks 6,638,533 / 6,644,032 /
+6,663,846 (each 5,632 fewer). Nonzero scrub injection blocks release
+(9 frames, 6,030,264 clocks, 3,436 checks). Stage 512 words instead
+of 768, exact fixed transport unchanged. The pinned GUI inventory
+reports numeric references/obvious writes; not an actual lifetime
+or production allocation proof.

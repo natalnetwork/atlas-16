@@ -30,7 +30,7 @@ class Live(RTL):
         self.last=dict(zip(fields,vals));self.count+=1;return self.last
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('sheet',type=Path);p.add_argument('db',type=Path);p.add_argument('db2',type=Path);p.add_argument('--restore-dir',type=Path,required=True);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--profile',choices=('sheet','db','db2'),default='db');p.add_argument('--case',choices=('normal','bad-crc','witness-loss'),default='normal');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('sheet',type=Path);p.add_argument('db',type=Path);p.add_argument('db2',type=Path);p.add_argument('--restore-dir',type=Path,required=True);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--profile',choices=('sheet','db','db2'),default='db');p.add_argument('--case',choices=('normal','bad-crc','witness-loss'),default='normal');p.add_argument('--compact',action='store_true');a=p.parse_args()
     from atlas_native_office_wire import source
     profiles=('sheet','db','db2');index=profiles.index(a.profile);pnum=index+1
     name,image,state,payload,kind=list(samples((a.sheet,a.db,a.db2)))[index]
@@ -42,7 +42,7 @@ def main():
     local=n.m.ram[:]
     for i in range(3732,3852):local[i]=0
     local[155]=14;local[3527]=77;local[3529]=mode;local[3610]=local[3611]=77;local[3733]=7;local[3734]=0;local[3774]=5;local[3782]=pnum
-    asm=['@17767','D=A','@BANK_CTRL','M=D','@OFFW_ENTRY','0;JMP']+source().splitlines()+['(RETURN)','@RETURN','0;JMP']
+    asm=['@17767','D=A','@BANK_CTRL','M=D','@OFFW_ENTRY','0;JMP']+source(compact=a.compact).splitlines()+['(RETURN)','@RETURN','0;JMP']
     labels=first_pass(asm);sym=labels.copy();rom=[int(w,2) for w in second_pass(asm,sym)];assert sym==labels
     full=struct.pack('<32768H',*(rom+[0]*(32768-len(rom))));pin=(C.c_uint8*32).from_buffer_copy(hashlib.sha256(full).digest())
     with tempfile.TemporaryDirectory() as td:
@@ -52,7 +52,7 @@ def main():
         tool=a.iverilog_root.resolve();libs=tool/'lib/x86_64-linux-gnu/ivl';h=ROOT/'Hardware';top='tb_native_office_wire_live_cosim';exe=d/'rtl'
         params={'P_ENTRY':'OFFW_ENTRY','P_DONE':'OFFW_SUCCESS','P_STOP':'OFFW_STOP','P_TX_START':'OFFW_TX_BEGIN','P_TX_END':'OFFW_TX_END','P_FAIL':'OFFW_FAIL','P_ECHO_START':'OFFW_ECHO_BEGIN','P_ECHO_END':'OFFW_ECHO_END','P_SCRUB_START':'OFFW_SCRUB_BEGIN','P_SCRUB_READ':'OFFW_SCRUB_READ','P_SCRUB_END':'OFFW_SCRUB_END'}
         files=('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_grant_echo.sv','atlas_native_office_wire_scope.sv',top+'.sv')
-        subprocess.run([str(tool/'bin/iverilog'),'-B',str(libs),'-g2005-sv','-s',top,*(f'-P{top}.{k}={labels[v]}' for k,v in params.items()),'-o',str(exe),*(str(h/f) for f in files)],check=True)
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(libs),'-g2005-sv','-s',top,*(f'-P{top}.{k}={labels[v]}' for k,v in params.items()),*(['-P'+top+'.P_CHUNK_START=5650','-P'+top+'.P_STAGE_END=6012'] if a.compact else []),'-o',str(exe),*(str(h/f) for f in files)],check=True)
         cmd=[str(tool/'bin/vvp'),'-M',str(libs),str(exe),f'+rom={d/"rom"}',f'+fixture={d/"fixture"}',*(f'+{arg}={labels[k]}' for arg,k in [('entry','OFFW_ENTRY'),('done','OFFW_SUCCESS'),('stop','OFFW_STOP'),('scrub_begin','OFFW_SCRUB_BEGIN')])]
         live=Live(cmd,a.case);lib=library(d);c=Scenario(lib,d/'volume',live);g=Ingress(c.boot,1,77);rr=rcp(c.old.receipt);c.g=g;c.a.allow(g,c.old.receipt)
         ep=C.c_uint32();why=C.c_uint16();calls=[];errors=[]

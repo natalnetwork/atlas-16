@@ -5,7 +5,8 @@
 // coherent crossing into the protected HPS observation domain.
 module atlas_native_office_wire_scope #(
  parameter integer ENTRY_PC=-1,DONE_PC=-1,STOP_PC=-1,TX_START=-1,TX_END=-1,
- FAIL_PC=-1,ECHO_START=-1,ECHO_END=-1,SCRUB_START=-1,SCRUB_READ=-1,SCRUB_END=-1
+ FAIL_PC=-1,ECHO_START=-1,ECHO_END=-1,SCRUB_START=-1,SCRUB_READ=-1,SCRUB_END=-1,
+ parameter integer CHUNK_START=6012,STAGE_END=6268
 )(
  input logic clk,reset,cpu_rst,rom_trusted,hack_plus,code_protected,
  input logic owner_live,grant_active,irq_context,
@@ -27,7 +28,8 @@ module atlas_native_office_wire_scope #(
  output wire marker,frozen,exclusive,scrubbed
 );
  localparam [2:0] IDLE=0,FILL=1,QUEUED=2,READY=5;
- localparam bit CONFIGURED=ENTRY_PC>=0&&DONE_PC>=0&&STOP_PC>=0&&
+ localparam integer CHUNK_END=CHUNK_START+256,STAGE_WORDS=STAGE_END-5500;
+ localparam bit CONFIGURED=CHUNK_START>=5650&&CHUNK_END<=STAGE_END&&STAGE_END<=6268&&ENTRY_PC>=0&&DONE_PC>=0&&STOP_PC>=0&&
    TX_START>=0&&TX_END>TX_START&&FAIL_PC>=0&&STOP_PC>FAIL_PC&&
    ECHO_START>=0&&ECHO_END>ECHO_START&&SCRUB_START>=0&&SCRUB_READ>SCRUB_START&&SCRUB_END>SCRUB_READ&&
    DONE_PC<32768&&STOP_PC<32768&&TX_END<32768&&ECHO_END<32768&&SCRUB_END<32768;
@@ -126,19 +128,19 @@ module atlas_native_office_wire_scope #(
    if(started&&cpu_retire&&int'(cpu_pc)==STOP_PC)bad<=1;
    if(started&&identity&&!release_acked&&!same_identity)bad<=1;
    if(started&&wr&&lock_q==1&&((cpu_addr>=14752&&cpu_addr<16384)||(cpu_addr>=2368&&cpu_addr<2784)))bad<=1;
-   if(started&&wr&&ready_q!=0&&cpu_addr>=6012&&cpu_addr<6268)bad<=1;
-   if(started&&wr&&phase_q==1&&cpu_addr>=5500&&cpu_addr<6012)bad<=1;
-   if(started&&wr&&scrub_ok&&cpu_addr>=5500&&cpu_addr<6268)bad<=1;
+   if(started&&wr&&ready_q!=0&&cpu_addr>=CHUNK_START&&cpu_addr<CHUNK_END)bad<=1;
+   if(started&&wr&&phase_q==1&&cpu_addr>=5500&&cpu_addr<STAGE_END&&(cpu_addr<CHUNK_START||cpu_addr>=CHUNK_END))bad<=1;
+   if(started&&wr&&scrub_ok&&cpu_addr>=5500&&cpu_addr<STAGE_END)bad<=1;
    if(authorized&&started&&identity&&cpu_retire&&int'(cpu_pc)==SCRUB_START)begin
     if(lock_q==0&&freeze_q==0&&ready_q==0&&marker_q==0&&phase_q==2)begin scrub_started<=1;scrub_count<=0;scrub_ok<=0;end
     else bad<=1;
    end
    if(authorized&&scrub_started&&rd&&int'(cpu_pc)==SCRUB_READ)begin
-    if(scrub_count<768&&cpu_addr==16'd5500+{6'd0,scrub_count}&&cpu_rdata==0)scrub_count<=scrub_count+1'b1;
+    if(scrub_count<STAGE_WORDS&&cpu_addr==16'd5500+{6'd0,scrub_count}&&cpu_rdata==0)scrub_count<=scrub_count+1'b1;
     else bad<=1;
    end
    if(authorized&&started&&cpu_retire&&int'(cpu_pc)==SCRUB_END)begin
-    if(scrub_started&&scrub_count==768&&!bad)begin scrub_ok<=1;scrub_started<=0;end
+    if(scrub_started&&scrub_count==STAGE_WORDS&&!bad)begin scrub_ok<=1;scrub_started<=0;end
     else bad<=1;
    end
    if(mailbox_submit_accepted&&wr&&cpu_addr==26304&&cpu_wdata==2&&service_active&&in_transport&&mailbox_state==FILL&&mailbox_words==282)begin
