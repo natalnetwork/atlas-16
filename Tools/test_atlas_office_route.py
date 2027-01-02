@@ -16,9 +16,9 @@ class Job(C.Structure):
     _fields_=[('id',C.c_uint64),('ingress',Ingress),('prior',Rcp),('epoch',C.c_uint32),('version',C.c_uint32),
               ('session',C.c_uint16),('freeze_epoch',C.c_uint16),('profile',C.c_uint8),('name',C.c_char*17),
               ('replace',C.c_uint8),('result',Result)]
-def library(d):
+def library(d,extra=()):
     src=ROOT/'Software/tools';so=d/'route.so'
-    names=('atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_document_capture.c','atlas_app_state_codec.c','atlas_app_state_capture.c','atlas_office_ingest.c','atlas_office_wire.c','atlas_office_route.c','atlas_file_supervisor.c')
+    names=('atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_document_capture.c','atlas_app_state_codec.c','atlas_app_state_capture.c','atlas_office_ingest.c','atlas_office_wire.c','atlas_office_route.c','atlas_file_supervisor.c')+tuple(extra)
     subprocess.run(['cc','-O2','-std=c11','-Wall','-Wextra','-Werror','-pedantic','-fPIC','-shared','-pthread','-I',str(src),*[os.environ.get('ATLAS_OFFICE_ROUTE_SOURCE',str(src/x)) if x=='atlas_office_route.c' else str(src/x) for x in names],'-lcrypto','-o',str(so)],check=True)
     l=load(so)
     l.atlas_sup_create.argtypes=[P,C.POINTER(Backend),C.POINTER(Transport),C.c_uint32];l.atlas_sup_create.restype=P

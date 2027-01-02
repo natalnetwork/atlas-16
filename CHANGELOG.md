@@ -2329,3 +2329,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Linked and physically verified isolated R10 reset preflight
   with final SDMMC shutdown, kernel read-only reset witness
   and existing R9 GP probe. No LW effect caller.
+
+- OfficeLinkRTL/AOW2: exact full protected ROM overlay load/readback,
+  native cold SAVE and precise timer IRQ, typed C coherent witness,
+  relative dual-clock window and managed nonce lifetime tests.

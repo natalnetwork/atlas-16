@@ -2573,3 +2573,11 @@ R10 verified isolated boot chain: pinned RAM kernel/DTB,
 unused HPS masters held in early reset, final SDMMC DMA
 disable and reset, Linux read-only reset witness plus R9
 manager/GP evidence. All fabric bridges remain reset.
+
+OfficeLinkRTL/AOW2 separates the private Office v2 capture lifecycle
+from Writer ADW1: the cold gate uses 11/23 and a 512-word temporary
+stage; an independently retired witness is sampled through a separate
+coherent 12-word relative HPS interface. Exact captured code/data and
+owner/version/session/epoch are checked by the C provider and typed
+file service. Native ACK alone can never commit an Office document.
+No physical MMIO location is assigned to AOW2 at this stage.

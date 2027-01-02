@@ -5429,3 +5429,11 @@ actual owner revoke/relaunch verified against real C journal and
 RTL file mailbox. Exact GUI screen and old normal event counts
 preserved. No menu entry or real board access; linked retired RTL
 and coherent HPS observation, request path and inverse OPEN remain.
+
+OfficeLinkRTL/AOW2: actual exact 90,112-word linked image loaded and
+read back in 8-page overlay RTL; real CPU/AFSB and retired role monitor
+through a separate CPU/HPS clock-domain witness and compiled C provider.
+All three typed SAVE results exact; 100 precise timer IRQ returns in
+two GUI cases. Corrupt reply or witness access loss fences without
+writing. Physical HPS authority, address mapping and joint reset/drain
+observation, UI request and inverse OPEN remain separate.

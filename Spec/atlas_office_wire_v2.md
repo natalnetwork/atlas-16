@@ -239,3 +239,94 @@ and cannot return. Sixteen guard/exhaustion failures and unsupported
 Writer shape preserve stage; two compiling context/gate-busy weakenings
 fail before acquisition. The HPS provider in these tests observes the
 instruction model only; it is **not** a physical hardware witness.
+
+## OfficeLinkRTL / AOW2 independent coherent observation
+
+The linked cold-entry proof now uses the actual synchronous 8-page
+instruction-overlay RTL and transactionally writes and reads back
+all 90,112 words of the exact linked image. No image word is changed;
+the test fixture seeds only the already-committed app state and cold
+entry PC in the held CPU. The bank window restores its prior data
+selector; the instruction selector is restored through the real
+ROM overlay gate. Actual precise timer interrupts execute the native
+ISR during the save (which is restricted to the trusted timer-only
+IRQ vector); no guest or unknown IRQ handler is admitted. The linked
+retired monitor observes the distinct 11/23 gate token, saved/restored
+page, actual owner-version highwater and the remapped sender phase
+at word 3736. No storage submission occurs from the old 10/22 gate.
+The 512-word scrub and consumed ACK precede actual common return.
+
+AOW2 is a **relative, HPS-only** fixed-width witness query, not a
+physical address allocation. It is deliberately distinct from the
+existing ADW1 Writer window. Its async mailbox holds one coherent
+378-bit observation, plus echoed 32-bit query nonce and validity.
+Independent HPS and CPU grant contexts must agree on boot/lease,
+owner, mailbox request ID and installed transport epoch. Full-word
+GO is register 2, ACK is register 16; status is 1, nonce echo is 3,
+12 little-endian observation words are 4–15. Capability register 0
+is `0x32574f41` (AOW2). Six high padding bits must be zero. The
+client verifies the exact pinned source-only image and profile via
+its independent code callback, actual transport/receipt before/after,
+the exact nonce and two identical reads. No retry after ambiguous
+access or denied scope. A valid query is an observation, not authority.
+
+| Low bit | Width | Field |
+| ---: | ---: | --- |
+| 0 | 3 | Actual AFSB state |
+| 3 | 32 | Delivered request ID |
+| 35 | 4 | Scrubbed, exclusive, frozen, marker |
+| 39 | 16 | Valid byte count |
+| 55 | 16 | Byte offset |
+| 71 | 16 | Exact total by profile |
+| 87 | 16 | Freeze epoch |
+| 103 | 16 | Native session |
+| 119 | 8 | Profile |
+| 127 | 8 | Mode + 4 × state bank |
+| 135 | 3 | Native scope |
+| 138 | 32 | Native version |
+| 170 | 32 | Transport epoch |
+| 202 | 32 | Mailbox request ID |
+| 234 | 16 | Actual owner |
+| 250 | 64 | Actual lease |
+| 314 | 64 | Actual boot identity |
+
+The C client can also retain its nonce highwater across strictly
+newer leases and epochs in one independently witnessed reset
+lifetime. Both CDC endpoints and old/new grant withdrawal must be
+verified twice before rebind; reset drift or nonfresh creation cannot
+establish a client. The linked monitor can clear its completed witness
+only when the actual native gate has delivered, the query endpoint
+has drained, the mailbox is IDLE/unarmed/unfenced and the grant is
+withdrawn. A failed gate retains its fail-stop token and cannot be
+revived by a new grant. This still does not qualify a physical reset
+identity, bridge mapping, memory master or SD medium.
+
+### Ordinary operating-system entry still to be integrated
+
+The cold gate is not an application syscall. A real SAVE action must
+first resolve a target file through AtlasDOS and, when replacing,
+obtain explicit user policy. A native request intent can name the
+current owner/profile and request a dialog, but may never create a
+trusted grant, choose an arbitrary RAM address, or claim persistence.
+The protected HPS job supervisor must independently bind the exact
+owner, expected next version, canonical target, current receipt, and
+transport epoch and then authorize the cold entry at the foreground
+boundary. The ordinary app may report success only after the durable
+result, not merely after the native release ACK or gate return.
+An inverse OPEN is a distinct transport direction: typed canonical
+file validation, bounded inactive-bank staging under exclusive
+ownership, actual same-mode rendering/commit, and scrub before
+rejoining the normal UI. Neither interface has yet been mapped to
+physical HPS registers in this candidate.
+
+In the regression suite, the exact source-only image plus three
+native app states also exercises the compiled provider through AOW2
+and the actual dual-clock window. The 27 valid and 21 malformed
+packed observations agree on host C, Cortex-A9 QEMU and independent
+Python. This is emulated ARM execution; it is not a target bridge
+or filesystem test. The independently trusted profile mismatch
+cannot submit even the first actual AFSB request. Identical file
+replacement is intentionally a successful no-op in the durable
+store: no new generation is created, even though native version and
+transport epoch attest a fresh capture. The previous file remains
+unchanged rather than needlessly rewriting storage.

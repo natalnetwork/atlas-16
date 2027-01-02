@@ -9528,3 +9528,33 @@ Sixteen adverse entry contexts and unsupported Writer profile deny
 before touching stage; two compiling guard weakenings caught. Real
 reply CRC corruption fences after second frame, prior store unchanged.
 No physical ROM/hardware access, model witness is not the RTL proof.
+
+OfficeLinkRTL/AOW2: exact whole protected GUI ROM
+abb0e864761b57bd3c5ab82f65b7416ada54a15fe7b7846153810e1a31f206e3
+loaded/read back through actual overlay RTL, actual linked gate and
+bank/selector return, C provider through actual dual-clock AOW2.
+Three successful 10-frame tests (10,320 wire checks, 49,062 scrub and
+non-stage RAM checks, 69 independent coherent queries); DB TEXT
+6,648,083 modeled clocks, Sheet GUI 6,647,056, DB2 GUI 6,659,601.
+50 actual precise timer IRQ accept/return pairs each GUI case.
+Compared to direct CPU-domain observation, each coherent query set
+adds 3,801 modeled clocks. Corrupt reply and witness read loss abort
+and retain previous generation (4 and 3 queries respectively).
+Three unrelated CDC ratios × 672 directed checks = 2,016; actual
+C provider/window 78 observations including 30 fault classes, no
+retry, three compiling C weakenings (epoch, torn read, poisoned retry)
+and one compiling CDC epoch weakening caught. Cortex-A9 QEMU/host/
+independent Python decode agree on 48 exact AOW2 observations (27 valid,
+21 refused), SHA256 03fac7a8bd689b5f8ab0499e0de2322be1cbaeba61d4e34823955f69bd550faf.
+Not actual target execution. Linked RTL wrong independent profile is
+refused before any AFSB request or durable write. Managed actual-window
+lifetime tests preserve nonces across 3 leases and reject stale boot,
+lease/epoch, live grant, reset drift and nonfresh creation. No board
+or physical address/CDC timing report; prior RAM and independent
+owner/ROM/reset authority are explicit fixtures.
+The full managed repeat test reached exact durable result for a second
+same-owner native capture (epoch and version 2), then exposed a test
+oracle error: an identical replacement correctly keeps its old
+filesystem generation. The oracle is corrected; final repeat re-run
+is required to verify the second terminal ACK. This is not evidence
+of a second changed file or new sector generation.

@@ -2334,3 +2334,9 @@ Prefer detached read-only mount for external file selection/import: no namespace
   peripheral isolation as one independently measured
   prerequisite, never as proof of full master exclusion
   or as authority for physical LW transactions.
+
+OfficeLinkRTL/AOW2: reuse the fixed ADC1/ADR1 v2 mailbox sizes and
+existing protected GUI ROM overlay, but use distinct Office gate and
+witness capability. Preserve independent monotone nonce and transport
+epoch, require exact return and scrub before durable commit. No physical
+bridge authority is inferred from the new RTL or C tests.
