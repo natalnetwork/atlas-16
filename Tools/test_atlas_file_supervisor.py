@@ -70,8 +70,8 @@ class Adapter:
     def revoke(self):return self.rtl.op(8)
     def allow(self,g,r):self.identity=(g.boot,g.lease,g.owner);self.witness=r;self.enabled=True
 class Scenario:
-    def __init__(self,l,root,rtl,hook=None,adapter=Adapter):
-        root.mkdir();(root/'journal').mkdir(mode=0o700);self.store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));self.old=self.store.read()
+    def __init__(self,l,root,rtl,hook=None,adapter=Adapter,files=None):
+        root.mkdir();(root/'journal').mkdir(mode=0o700);self.store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'} if files is None else files));self.old=self.store.read()
         self.root=root;self.j=J(l,root/'journal',NEW);self.b=Store(l,root/'store',hook=hook);assert self.b.code==0
         self.a=adapter(rtl);self.l=l;self.s=l.atlas_sup_create(self.j.h,C.byref(self.b.backend),C.byref(self.a.transport),10000);assert self.s
         self.boot=self.j.snapshot()['boot'];self.g=Ingress(self.boot,1,7);self.epoch=0;self.t=0;self.frames=0;self.hash=hashlib.sha256()

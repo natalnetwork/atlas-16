@@ -5441,3 +5441,10 @@ Managed AOW2 repeat: actual same loaded ROM, native versions and grant
 epochs 1/1 and 2/2, exact terminal ACK and joint drain, 46 monotonic
 queries. Identical document replacement avoids a new filesystem
 generation, without treating native version as a storage generation.
+
+OfficeOpenWire1: private inverse ADC1/ADR1 v3 host direction, guarded
+canonical ASH1/ADB1 read and immutable typed state in five bounded chunks.
+Six read-only OPEN jobs exercised through actual synchronous RTL AFSB
+and C guarded regular-image store; volume generation unchanged. Native
+bank-switch, CRC and scrub witnesses still modeled, not actual CPU OPEN.
+Separate physical HPS, native receiver and ordinary UI remain outstanding.

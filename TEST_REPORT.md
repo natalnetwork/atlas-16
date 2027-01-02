@@ -9558,3 +9558,17 @@ terminal ACK and joint drain. 20 actual request/reply exchanges,
 46 monotonic coherent queries, 13,296,528 total modeled clocks.
 Identical replacement is a successful no-op: the first filesystem
 generation remains unchanged, as expected; no redundant sector write.
+
+### OfficeOpenWire1 (host inverse direction, 2027-01-02)
+
+- Exact three canonical Office projections from prior CPU/RTL SAVE tests:
+  666 ADC1-v3 wire exchanges; 198 rejected frames; independent witness
+  drift, invalid CRC, replay, staged cancellation and terminal state tested.
+- 58 actual synchronous AFSB RTL frames through the compiled C supervisor
+  and guarded dedicated regular-image store. Six read-only OPEN jobs
+  (two on each profile and independently rebound leases), exact payload,
+  unchanged volume and generation; real mailbox ACK required.
+- Missing/malformed files, unguarded store, wrong job version, wrong
+  wire version, guest AFW, lost reply, absent job, lost source guard and
+  incorrect native delivery rejected. Native commit/scrub/bank witness is
+  modeled at this level, not a CPU or physical-board acceptance test.
