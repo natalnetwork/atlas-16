@@ -5299,3 +5299,8 @@ SheetX1: offline committed Sheet 0.1 state decoder, canonical
 native/functional state agreement, independent graph calculation,
 rejection of corrupted state, unresolved ODS refusal. No guest
 save/open, office application verification or live capture yet.
+
+SheetX3: strict core ODS import complements offline export;
+200 seeded roundtrips and fail-closed archive/XML/formula checks.
+General LibreOffice re-save, native app open/save and board still
+not qualified.

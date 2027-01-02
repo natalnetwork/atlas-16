@@ -9326,3 +9326,9 @@ in regular-file fixtures; 3 committed files, duplicate commit
 idempotent, exact generation contents/receipt and prior retained,
 existing name and blocked sector refused without mutation. No
 guest file-save API, physical media or actual office test.
+
+SheetX3: bounded core ODS import; 200 seeded exact model roundtrips,
+deflated XML, valid lexical formula prefix alias and pretty-print
+accepted. Invalid scope/namespace, CRC/deflate, archive count/
+duplicate/trailing data, malformed/oversize XML and unsupported
+cell/formula/cache refused. No general office or guest claim.

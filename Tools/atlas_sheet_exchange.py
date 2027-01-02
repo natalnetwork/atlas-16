@@ -5,6 +5,7 @@ import io
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 
 IMAGE_SHA256 = "727d9f6da1305473e019a7c489de985de8e6f0634f204806c4d55641a87283b6"
 POOL = tuple(b"Sheet N/P E = QCellERROR")
@@ -172,3 +173,127 @@ def export_ods(model):
             info.compress_type=zipfile.ZIP_STORED
             archive.writestr(info,data)
     return out.getvalue()
+
+# Only the explicitly representable ODS subset, never a general office parser.
+MAX_ODS = 65536
+
+def _package(raw):
+    require(type(raw) is bytes and 0<len(raw)<=MAX_ODS and raw.startswith(b"PK\x03\x04"),
+            "ODS size or header")
+    require(len(raw)>=22,"ODS end record")
+    sig,disk,cd_disk,n_disk,n_all,cd_size,cd_offset,comment=struct.unpack_from("<4s4H2IH",raw,len(raw)-22)
+    require(sig==b"PK\x05\x06" and disk==cd_disk==comment==0 and n_disk==n_all==3
+            and cd_offset+cd_size==len(raw)-22,"unsupported ODS end record")
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            entries=z.infolist()
+            require(len(entries)==3 and entries[0].filename=="mimetype"
+                    and {i.filename for i in entries}=={"mimetype","content.xml","META-INF/manifest.xml"}
+                    and not z.comment and entries[0].header_offset==0,
+                    "unsupported ODS package members")
+            require(entries[0].compress_type==zipfile.ZIP_STORED and not entries[0].extra,
+                    "ODS mimetype must be first and stored")
+            require(sum(i.file_size for i in entries)<=MAX_ODS,
+                    "ODS expanded size")
+            for i in entries:
+                mode=(i.external_attr>>16)&0o170000
+                require(0<i.file_size<=MAX_ODS and not i.is_dir() and mode in (0,0o100000)
+                        and i.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+                        and not i.flag_bits & ~0x808,
+                        "unsupported ODS ZIP member")
+            result={i.filename:z.read(i) for i in entries}
+    except (zipfile.BadZipFile,OSError,RuntimeError,NotImplementedError,EOFError,ValueError,zlib.error) as exc:
+        if isinstance(exc,SheetError):
+            raise
+        raise SheetError("invalid ODS archive") from exc
+    require(result["mimetype"]==MIME,"not an ODF spreadsheet")
+    return result
+
+def _parse(data):
+    try:
+        text=data.decode("utf-8")
+        require("<!" not in text and text.count("<?")<=1 and
+                ("<?" not in text or text.startswith("<?xml ")),
+                "unsafe or unsupported XML construct")
+        declared={};pending={};stack=[];scopes={}
+        doc=ET.iterparse(io.StringIO(text),events=("start","end","start-ns"))
+        count=0
+        for kind,value in doc:
+            if kind=="start-ns":
+                prefix,uri=value
+                require(prefix not in declared or declared[prefix]==uri,
+                        "rebound XML namespace")
+                declared[prefix]=uri;pending[prefix]=uri
+            elif kind=="start":
+                count+=1
+                require(count<=64 and len(stack)<16 and len(declared)<=16,"ODS XML structure bound")
+                scope=dict(stack[-1]) if stack else {}
+                scope.update(pending);pending.clear()
+                stack.append(scope);scopes[value]=scope
+            else:
+                stack.pop()
+        root=doc.root
+        require(root is not None,"ODS XML root")
+        return root,scopes
+    except (UnicodeError,ET.ParseError,ValueError) as exc:
+        if isinstance(exc,SheetError):
+            raise
+        raise SheetError("invalid ODS XML") from exc
+
+def _shape(e,name,attributes,children=None,*,allow_text=False):
+    require(e.tag==q(name) and e.attrib=={q(k):v for k,v in attributes.items()},
+            "unsupported ODS element or properties: "+name)
+    require(not e.tail or not e.tail.strip(),"unsupported mixed XML content")
+    if not allow_text:
+        require(not e.text or not e.text.strip(),"unsupported XML text")
+    if children is not None:
+        require(len(e)==children,"unsupported child count: "+name)
+    return e
+
+def _number(text):
+    import re
+    require(type(text) is str and re.fullmatch(r"(?:0|-?[1-9][0-9]{0,3})",text),
+            "only canonical signed integer cells")
+    return int(text)
+
+def import_ods(raw):
+    """Import the narrowly documented 3x3 core package, no arbitrary ODS."""
+    import re
+    p=_package(raw)
+    manifest,_=_parse(p["META-INF/manifest.xml"])
+    _shape(manifest,"manifest:manifest",{"manifest:version":"1.2"},2)
+    _shape(manifest[0],"manifest:file-entry",{"manifest:full-path":"/",
+        "manifest:version":"1.2","manifest:media-type":MIME.decode("ascii")},0)
+    _shape(manifest[1],"manifest:file-entry",{"manifest:full-path":"content.xml",
+        "manifest:media-type":"text/xml"},0)
+    root,ns=_parse(p["content.xml"])
+    _shape(root,"office:document-content",{"office:version":"1.2"},1)
+    body=_shape(root[0],"office:body",{},1)
+    sheet=_shape(body[0],"office:spreadsheet",{},1)
+    table=_shape(sheet[0],"table:table",{"table:name":"Atlas Sheet"},4)
+    _shape(table[0],"table:table-column",{"table:number-columns-repeated":"3"},0)
+    cells=[];cached=[]
+    for row in list(table)[1:]:
+        _shape(row,"table:table-row",{},3)
+        for e in row:
+            require(e.tag==q("table:table-cell"),"only ordinary ODS cells")
+            val=e.get(q("office:value"))
+            value=_number(val)
+            attributes={"office:value-type":"float","office:value":val}
+            formula=e.get(q("table:formula"))
+            if formula is None:
+                c=Cell(literal=value)
+            else:
+                attributes["table:formula"]=formula
+                m=re.fullmatch(r"([A-Za-z_][A-Za-z0-9_.-]*):=\[\.([A-C][1-3])\]([+-])\[\.([A-C][1-3])\]",formula)
+                require(m is not None and ns[e].get(m.group(1))==OF,
+                        "only same-sheet addition/subtraction supported")
+                def idx(s):return (int(s[1])-1)*3+ord(s[0])-65
+                c=Cell(1 if m.group(3)=="+" else 2,0,idx(m.group(2)),idx(m.group(4)))
+            _shape(e,"table:table-cell",attributes,1)
+            shown=_shape(e[0],"text:p",{},0,allow_text=True)
+            require(shown.text==val,"ODS cell display/cache mismatch")
+            cells.append(c);cached.append(value)
+    model=Sheet(tuple(cells))
+    require(model.values==tuple(cached),"ODS formula result or Atlas range mismatch")
+    return model

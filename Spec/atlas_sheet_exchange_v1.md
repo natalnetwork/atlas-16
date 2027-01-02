@@ -67,3 +67,32 @@ COMMIT result, retained original, existing filename refusal.
 Unresolved ODS produces no bytes; injected blocked data sector
 leaves the earlier worksheet and receipt unchanged. No new
 production service or physical media access.
+
+## SheetX3: strict subset import
+A bounded, fail-closed host reference imports only the exact
+three-member core package emitted here (stored or deflated XML;
+first stored mimetype). Archive length and total expanded size
+are each at most 65,536 bytes. Reject additional members,
+duplicate names, multivolume/trailing archive data, unsupported
+compression/encryption, corrupt CRC/deflate, non-file entries,
+invalid manifest, DTD/entities, processing instructions and
+namespace rebindings. XML element/depth and namespace counts
+are bounded. Formula prefix must be in scope at the actual cell;
+similar text or a sibling declaration is not enough.
+
+Single Atlas Sheet table, exactly three ordinary rows of three
+ordinary cells, canonical integer literal/cache, same-sheet
+A1..C3 +/- formula only. No styles, repeated/covered cells,
+additional tables, arbitrary names or unknown attributes. Reject
+any displayed/cached value disagreeing with the independently
+recomputed model, including cycle/overflow. No partial model
+or file writes for an unsupported spreadsheet.
+
+200 deterministic supported-model roundtrips, ZIP deflate and
+valid formula namespace alias, XML indentation accepted;
+scope-confusion, corrupt archive, unsupported formula/feature,
+mismatched value/cache, malformed XML and oversized data refused.
+This is not general ODS import; actual LibreOffice-produced
+packages commonly include extra elements which this first subset
+intentionally refuses. External office schema and re-save tests,
+native open/save and physical device qualification remain open.
