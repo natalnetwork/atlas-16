@@ -9687,3 +9687,11 @@ Host and Cortex-A9 QEMU callbacks identical for full capture (4,209 each,
 108,303 RTL checks each) and an ambiguously lost ACK (146 each, 106,908
 checks each, no native copy/publish). No actual GUI presentation in this
 co-simulation; it stops at the native DRAW entry. Exact ROM pin 887d70af...
+
+### ADM1 admission scope
+440 unit checks; seven real functional OfficeDialog1 trace replays,
+4,508 events and 3,498 jointly wired choice/admission checks.
+ADPC1 normal trace scope alone passes (1,018 events/676 checks), but
+the full renderer's close/restore pixel assertion fails (90,077 pixels
+differ). Old OfficeDialog1 profile passes unchanged; restoring original
+gate locations in an isolated experiment did not cure the new failure.

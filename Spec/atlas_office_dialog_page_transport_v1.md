@@ -94,3 +94,36 @@ Host and Cortex-A9 QEMU: identical 4,209 callback events each, same
 ACK whose callback is lost gives identical 146 events each; no
 publication, no native copy, 106,908 RTL checks each. Only the exact
 fixture ROM was run, not a deployed or timing-qualified FPGA image.
+
+## ADM1 — native modal provenance lifetime (source-only)
+A once-verified page is no longer dependent on the transient stage's
+published flag. A dedicated admission scope observes the exact retired GUI
+entry and independently verified native capture. It allows a trusted
+stage-release acceptance only in that state. Thereafter the exact bound
+notice/context remains live until the independent retired choice witness
+produces a matching proposal and the actual GUI code clears/read-verifies
+all 115 consecutive words 3616..3730. A final trusted result ACK is gated
+until both scrub and gate relinquishment complete; a denied parser may
+scrub but cannot produce a proposal. Owner/context change, unexpected
+write, premature release or ACK, IRQ and trap revoke; no physical grant.
+The downstream witness's masked pending output is absent from the
+combinational page_verified cone, preventing a feedback loop.
+
+440 individual scope checks. Seven actual instruction-model renderer
+traces from the previously verified OfficeDialog1 profile replayed with
+both scopes jointly wired: 4,508 events, 3,498 checks. Three normal
+selection/cancel proposals survive table scrub and exact ACK; owner loss
+before/after choice and unowned entry fence; malformed page is refused
+and cleaned. Coverage begins at the cold fixture's GUI entry; the
+actual ADPC1 transport is proven separately through parser admission.
+
+**New blocker:** extending the previous full-render regression to ADPC1
+shows the chooser itself and the retirement/selection/scrub scopes work,
+but the initial app framebuffer is not restored pixel-identically after
+closing (90,077 pixels differ; app banks, storage requests, mode requests,
+and selector still match). The prior immutable OfficeDialog1 profile
+passes the same full regression. Preserving all old common gate addresses
+and page0 bytes in a separate local experiment did not remove the
+difference. ADPC1 is not a complete GUI release. Reproduce with
+`test_atlas_native_office_dialog_render.py --capture-profile --case normal`.
+Normal F6/F7 admission and production integration remain open.

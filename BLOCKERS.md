@@ -2357,3 +2357,9 @@ with actual HPS C/CDC and native parser. Remaining: ordinary F6/F7 trusted
 entry, independently delivered expected metadata, post-capture modal proof
 lifetime including cleanup and ambiguity recovery, selected row grant and
 actual dispatch, production MMIO/Quartus/board evidence.
+
+ADM1: persistent admission source/retired scope tested with previously
+verified GUI traces. ADPC1 full functional renderer close/restore
+regression fails only pixel equality; 90,077 differing pixels, banks
+and known mode/file side effects invariant. Requires root-cause analysis;
+no normal UI release or board test. Old GUI profile still passes.

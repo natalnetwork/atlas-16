@@ -33,15 +33,22 @@ def expected(font,names,selected,save):
         text(220,y,s)
     return bytes(p)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--screenshot',type=Path);p.add_argument('--trace',type=Path);p.add_argument('--profile',type=int,choices=(1,2,3),default=1);p.add_argument('--case',choices=('normal','empty','bad','owner','save','save-choose','close-owner','unowned'),default='normal');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--screenshot',type=Path);p.add_argument('--trace',type=Path);p.add_argument('--capture-profile',action='store_true');p.add_argument('--admission-trace',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);p.add_argument('--case',choices=('normal','empty','bad','owner','save','save-choose','close-owner','unowned'),default='normal');a=p.parse_args()
     from atlas_native_office_dialog_link import build
+    if a.capture_profile:
+        from atlas_native_office_dialog_capture_link import build
     old,new=build(a.font);rom,labels=new[0],new[2];font=import_font(a.font,size=14,codepoints=range(32,127));name=('sheet','db','db2')[a.profile-1]
     m,_=gui_cpu(expected_image(name),rom,labels,font,a.profile)
-    before=pixels(m);banks={k:v[:] for k,v in m.banks.items()};requests=m.requests[:];writes=m.mode_requests[:];sel=m.sel
+    before=pixels(m);initial_front=m.front;initial_regs={i:m.ram[i] for i in (13722,13744,13746,13747,2804,2785,2805,2806)};banks={k:v[:] for k,v in m.banks.items()};requests=m.requests[:];writes=m.mode_requests[:];sel=m.sel
     assert sel==0 and m.ram[155]==14
     # Existing common and pages1..7 bit-identical; page0 original initialized
     # prefix untouched except the unreachable trailing two-word guard.
-    prior=old[0];original_page0=old[3]['page0_words'];assert rom[:2*(24576+original_page0-2)]==prior[:2*(24576+original_page0-2)] and rom[65536:]==prior[65536:]
+    prior=old[0];original_page0=old[3]['page0_words']
+    if a.capture_profile:
+        before=struct.unpack("<90112H",prior);after=struct.unpack("<90112H",rom);old_gates={v[1]:k for k,v in old[2].items() if k.startswith("OVERLAY_GATE_")}
+        assert all(before[i]==after[i] or (before[i] in old_gates and new[2][old_gates[before[i]]][1]==after[i]) for i in range(24576,32768))
+        assert new[3]["common_linked_words"]==old[3]["common_linked_words"]+16
+    else:assert rom[:2*(24576+original_page0-2)]==prior[:2*(24576+original_page0-2)] and rom[65536:]==prior[65536:]
     # Without active file authority. Explicit test-only modal ownership;
     # the actual page source/authorization is a separate integration gate.
     for k in (3521,3527,3528,3529,3254,3341):m.ram[k]=0
@@ -55,7 +62,7 @@ def main():
     trace=None
     if a.trace:
         from atlas_native_office_dialog_trace import Trace
-        trace=Trace(m,n,len(names),rom,a.trace)
+        trace=Trace(m,n,len(names),rom,a.trace,capture_profile=a.capture_profile or a.admission_trace)
     def finish_trace():
         if trace:trace.close()
     def step_until(wanted,limit=4_000_000):
@@ -113,6 +120,6 @@ def main():
         if m.ram[155]==14:break
         m.poll()
     assert m.ram[155]==14 and not any(m.ram[BASE:END]) and m.ram[3525]==m.ram[3526]==0
-    assert pixels(m)==before and m.banks==banks and m.requests==requests and m.mode_requests[:len(writes)]==writes and all(v==1 for v in m.mode_requests[len(writes):]) and m.sel==sel
+    assert pixels(m)==before and m.banks==banks and m.requests==requests and m.mode_requests[:len(writes)]==writes and all(v==1 for v in m.mode_requests[len(writes):]) and m.sel==sel, (pixels(m)==before,m.banks==banks,m.requests==requests,m.mode_requests[:len(writes)]==writes,all(v==1 for v in m.mode_requests[len(writes):]),m.sel,sel,m.pc,initial_front,m.front,initial_regs,{i:m.ram[i] for i in initial_regs},sum(a!=b for a,b in zip(pixels(m),before)))
     print('PASS actual native modal',name,a.case,'open/close retired',opening,closing,'ROM',hashlib.sha256(rom).hexdigest(),'visible RGB332 SHA',viewhash,'common/page0',new[3]['common_linked_words'],new[3]['page0_words'])
 if __name__=='__main__':main()

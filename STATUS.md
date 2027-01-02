@@ -5503,3 +5503,10 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   writes, owner loss, IRQ and timeout. Host/ARM QEMU parity passed. Normal
   F6/F7 admission, live metadata, modal lifetime and physical integration
   remain open; no RC or physical image change.
+
+- ADM1: persistent native-page proof survives stage scrub until actual
+  native cleanup and exact result ACK. Seven prior verified renderer
+  traces jointly replayed, 3,498 checks plus 440 unit checks.
+  New ADPC1 full-render regression caught non-identical restoration
+  after closing (90,077 differing pixels), while prior OfficeDialog1
+  passes; investigate before accepting the new profile. No physical test.
