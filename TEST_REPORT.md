@@ -9475,3 +9475,14 @@ One unpadded ROM SHA
 82a77352527d6a0c244c0c458668988bb2eb807c4caacc42bd39e7d50df54709.
 3,989 isolated linked words, office span 1,641. No production
 RAM/ROM allocation, actual UI command or physical I/O.
+
+OfficeWire2/Route2: 963 ADC1-v2 wire exchanges from actual native
+round-trip streams, eight compiling wire weakenings rejected.
+Exact host/Cortex-A9-QEMU/Python 30 replies/3 typed results SHA
+45ca8249398e1652663adf52ebf1e37b6d34aad147facc60d9af6c4ad1a04d89.
+Real synchronous RTL AFSB + C supervisor regular-file durable
+fixture 93 results, three exact Office saves, rebind/replace,
+persistent sector IO known unchanged, wrong/no job, ordinary AFW
+blocked, lost release revoked, UNKNOWN retained through recovery
+and no replay; seven compiling route mutations caught. Independent
+native witness provider is a synthetic fixture; no actual device.

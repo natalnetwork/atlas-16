@@ -5399,3 +5399,10 @@ round-trip. Six successful restores and six complete streams,
 Both opposing staging ownership attempts rejected. Shared
 office span 1,641 words. Production command/UI, protected
 transport and staging allocation/physical board remain open.
+
+OfficeWire2/Route2: private ADC1-v2 frames on existing AFSB and
+job-only route on actual C supervisor, typed canonical SAVE via
+existing durable store. 963 wire exchanges, exact host/ARM/Python,
+93 actual RTL mailbox results incl replace/error/recovery; no
+automatic replay or ordinary guest AFW. Native frame sender and
+integrated privileged witness remain open; no board/media access.
