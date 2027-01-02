@@ -5293,3 +5293,9 @@ dependency/cycle/error handling, common TEXT/GUI state. Native
 oracle, four-state CPU RTL, banked synchronous RTL and exact
 offline JS core kit tested; volatile worksheet only. Persistence,
 ODS import/export, browser DOM and physical qualification open.
+
+SheetX1: offline committed Sheet 0.1 state decoder, canonical
+62-byte ASH1 worksheet model and bounded ODS export. Exact
+native/functional state agreement, independent graph calculation,
+rejection of corrupted state, unresolved ODS refusal. No guest
+save/open, office application verification or live capture yet.

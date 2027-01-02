@@ -9312,3 +9312,11 @@ native GUI value pixels verified, immutable disk/no unmodeled
 accesses. Five compiling bounds/shared-draw weaknesses refused;
 12 previous app images and earlier kits remain byte-identical.
 No real browser or FPGA claim.
+
+SheetX1: actual native ATX3 active state with signed formula,
+cycle, stale-cache exclusion and recovery; 3,000 seeded graph
+models matched fixed-point oracle. All binary prefix truncations,
+reserved fields, invalid image/layout/cache/flags/refs refused.
+Independent ZIP/XML inspection checks stored mimetype, manifest,
+all nine ODS values and formulas across row boundaries. Official
+schema and actual office open remain untested.
