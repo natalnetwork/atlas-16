@@ -9143,3 +9143,13 @@ parser (12 synthetic corruptions), CPU1 reset=2 at every
 witness, ETR status=0x0c/capture=0, 30 exact extra bridge
 reset rows, 47 GP snapshots, 3 held-profile flags=0x6fb.
 No bridge release, no provider or RC1 qualification.
+
+R12 offline PASS: 16,415 aperture checks, 303,700 short-description
+walk cases, 299 receipt cases, 89 independent authority cases,
+and 27 compiling mutations rejected; native and Cortex-A9 outputs
+equal. Actual ARM mapping hooks, walk, receipt/control adapter and
+fixture kernel linked; actual pinned SPL/U-Boot linked and checked
+for exact scope/launch ordering. Final hashes and sizes in
+Spec/atlas_r12_lw_control_v1.md. Existing 795 LW and 104 GP epoch
+groups also passed both architectures; twelve further mutations
+rejected. Fixture is NOT-FOR-BOOT, no physical authorization.

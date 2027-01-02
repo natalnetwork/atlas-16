@@ -1,0 +1,4 @@
+"""Exact R12 linked control fixture, never a physical approval."""
+KERNEL='81d33d648896d4f93b86116ac4481ca108773fb4f04eb8689014dfdcac03536d'
+KERNEL_SIZE=7376424
+CONFIG='329e07b42c32b1d199651bf93df4b47f917f6c4237640a1bb24fa1ba42d79c10'

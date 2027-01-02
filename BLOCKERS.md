@@ -2297,3 +2297,9 @@ R10 clears physical isolated boot and peripheral-master reset
 preflight. Still no qualified alternate-master proof for
 ETR/DAP/MPU, no aperture or cold-empty LW authority, no actual
 bridge control test. Do not promote preflight to RC1.
+
+R11 physical CPU1 and ETR observations pass. R12 linked fixture
+does not qualify physical DAP disconnect/cold-cycle or same-boot
+authority. Fresh candidate and supervised operator receipt
+remain mandatory before strictly LW-only open/close; no access
+to mapped fabric data, DDR, HID or filesystem under this scope.

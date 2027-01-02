@@ -3044,3 +3044,9 @@ R10 physical preflight PASS: pinned isolated boot, MMC idle/
 disable/reset and all three GP acknowledgements verified.
 Next independent debug/MPU and cold-empty LW/no-aperture
 witnesses, then separately qualified LW-only control test.
+
+R11 physical CPU1/ETR preflight PASS. R12 no-aperture
+mapping guard, independent walk, receipt and scoped LW
+authority offline linked fixture PASS. Next supervised,
+cold-cycle per-image qualified candidate; no aperture data
+or ownership grant, no RC1 promotion.

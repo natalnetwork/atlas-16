@@ -5184,3 +5184,10 @@ R11 physical CPU1/ETR isolated preflight PASS on DE10-Nano;
 actual UART independent replay zero issues, 47 GP guard
 snapshots and 30 ETR reset measurements. CPU1 held, ETR
 disabled/drained. No actual LW transition or provider.
+
+R12 linked offline fixture: seven mapping hooks, independent
+ARM short-descriptor walk, scoped boot receipt and one-shot
+authority implemented, tested and linked in pinned ARM Linux
+and SPL/U-Boot. The fixture is explicitly not for boot;
+operator conditions and distinct physical challenge pending.
+No FPGA, bridge or media change. See Spec/atlas_r12_lw_control_v1.md.
