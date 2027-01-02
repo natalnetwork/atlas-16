@@ -5375,3 +5375,12 @@ exact +4 retires, six full cold streams, three delayed read
 faults fail closed, durable host/ARM 33 matching frames.
 1,243 words per profile, source GUI ROM pages measured; no
 actual production overlay/RAM allocation or physical gate.
+
+OfficeSharedN1: single 1,381-word shared freeze/sender fixture
+plus 60 loader words; exact same ROM across all three Office apps.
+Load-time shape latch prevents current-header reselection; active
+shape drift revokes. Actual cold RTL -> durable ARM/x86 repeated.
+Typed import: ASH1/ADB1 -> validated candidate native state,
+2,730 host/ARM/Python cases (1,224 valid), prior export regression
+unchanged. Actual native OPEN publication and production transport
+still open.

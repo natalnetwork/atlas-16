@@ -2,14 +2,14 @@
 Actual loader/event entry freeze checks; no claim of production scheduler,
 interrupt, memory master, HPS transport, addresses or physical authority.
 """
-import argparse,struct,subprocess,tempfile
+import argparse,struct,subprocess,tempfile,hashlib
 from pathlib import Path
 from atlas_atx3_banked import ROOT,first_pass,second_pass,assembled,STATE_BANKS,FRAME_BANKS
 from atlas_app import AppMachine,TEXT,GUI,START,KEY,MODE
 from test_atx3_banked import BankNative
 from atlas_native_office_identity import expected_image,PROFILES
 
-def modify_tb(s,mutation=None):
+def modify_tb(s,mutation=None,shared=False):
     def once(a,b):
         nonlocal s
         assert s.count(a)==1,a;s=s.replace(a,b,1)
@@ -17,7 +17,7 @@ def modify_tb(s,mutation=None):
     once('if(SNAPSHOT_TEST && (!$value$plusargs("snapshot_pc=%d",snapshot_pc)||!$value$plusargs("snapshot_end_pc=%d",snapshot_end_pc)))$fatal(1,"missing snapshot entry");','''if(SNAPSHOT_TEST && (!$value$plusargs("snapshot_pc=%d",snapshot_pc)||!$value$plusargs("snapshot_end_pc=%d",snapshot_end_pc)||!$value$plusargs("send_pc=%d",send_pc)||!$value$plusargs("thaw_pc=%d",thaw_pc)||!$value$plusargs("stream=%s",rawfile)))$fatal(1,"missing snapshot entry");
     raw_stream=$fopen(rawfile,"w");if(!raw_stream)$fatal;''')
     once('localram[4096+j]=wordval;end','localram[4096+j]=wordval;expected_code[j]=wordval;end')
-    once('localram[20]=2;localram[44]=12;', '''for(j=3760;j<=3781;j=j+1)localram[j]=0;
+    once('localram[20]=2;localram[44]=12;', '''for(j=3760;j<=3785;j=j+1)localram[j]=0;
       localram[3732]=0;localram[20]=2;localram[44]=12;''')
     once('localram[3732]=1;localram[3733]=k+1;','localram[3732]=0;localram[3733]=k+1;')
     once('if(SNAPSHOT_COLD && snapshot_exec && (mw || banknum!=208+active || !window.write_protect))','if(SNAPSHOT_COLD && snapshot_exec && (mw || banknum!=208+active || !window.write_protect || ma[11:0]<70 || ma[11:0]>=64+mem))')
@@ -85,11 +85,38 @@ def modify_tb(s,mutation=None):
             localram[143]=event_pc;
           end else if(SNAPSHOT_COLD && snapshot_capture==3)begin''')
     once('    $fclose(f);if(snapshot_dump)$fclose(snapshot_dump);','    $fclose(f);$fclose(raw_stream);if(snapshot_dump)$fclose(snapshot_dump);')
+    if shared:
+        once('addr==3781||(localram[3780]==1&&addr==2784)','addr==3781||(loading&&code_address(addr))||(localram[3780]==1&&addr==2784)')
+        once('(addr>=3732&&addr<=3781)||code_address(addr)','(addr>=3732&&addr<=3785)||code_address(addr)')
+        once('(addr==3781)||(snapshot_exec && ((addr>=3732&&addr<=3781)', '(addr==3781)||(loading&&addr==3782)||(snapshot_exec && ((addr>=3732&&addr<=3785)')
+        once("localram[14760]=16'(mem);",'''localram[14760]=16'(mem);
+              // The current header can impersonate another supported shape;
+              // the load-time profile must not be replaced by that shape.
+              localram[14756]=(mem==85)?1016:1018;localram[14760]=(mem==85)?66:85;run;
+              if(localram[3781]!==0||localram[3780]!==0||reads!=frozen_reads||writes!=frozen_writes)$fatal(1,"alternate executable shape admitted");
+              localram[14756]=expected_code[4];localram[14760]=expected_code[8];''')
+
+        once('localram[143]=thaw_pc;run;\n            if(localram[3781]!==2',"""// Withdraw actual loaded shape during an active stream.
+            localram[14760]=16'(mem+1);localram[3760]=2;run;
+            if(localram[3764]!==4||localram[3765]!==3||localram[3776]!==0)$fatal(1,"midstream shape drift admitted");
+            localram[14760]=16'(mem);run;
+            if(localram[3764]!==4||localram[3776]!==0)$fatal(1,"revoked shape revived");
+            localram[143]=thaw_pc;run;if(localram[3780]!==0)$fatal;
+            localram[143]=snapshot_pc;run;
+            if(localram[3738]!==1||localram[3780]!==1||localram[3781]!==1)$fatal(1,"fresh freeze rejected");
+            localram[3760]=1;localram[3761]=localram[3774];localram[143]=send_pc;run;
+            if(localram[3764]!==0||localram[3765]!==1||localram[3776]!==0)$fatal(1,"fresh begin rejected");
+            frozen_writes=writes;frozen_reads=reads;
+            localram[143]=thaw_pc;run;
+            if(localram[3781]!==2""")
     return s
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--profile',choices=tuple(PROFILES),required=True);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--dump',type=Path);p.add_argument('--stream-out',type=Path);p.add_argument('--mutation',choices=('drop-load','drop-event','drop-thaw','drop-stale','drop-handoff','drop-shape'));a=p.parse_args()
-    from atlas_native_office_frozen_sender import source
+    p=argparse.ArgumentParser();p.add_argument('--profile',choices=tuple(PROFILES),required=True);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--dump',type=Path);p.add_argument('--stream-out',type=Path);p.add_argument('--shared',action='store_true');p.add_argument('--mutation',choices=('drop-load','drop-event','drop-thaw','drop-stale','drop-handoff','drop-shape','drop-profile-latch','drop-shape-runtime'));a=p.parse_args()
+    if a.shared:
+        from atlas_native_office_shared_sender import source
+    else:
+        from atlas_native_office_frozen_sender import source
     r,l=assembled();raw=expected_image(a.profile);n=BankNative(r,l,raw);app=AppMachine(raw,TEXT);events=[]
     def event(kind,mode,val,capture=0):
         c=n.event(kind,mode,val,1,app)+3;bank=n.m.ram[2806]
@@ -104,7 +131,7 @@ def main():
     # Genuine post-thaw event to verify state transition/return.
     app.key(ord('Q'));event(KEY,GUI,ord('Q'),0)
     app.key(ord('Q'));event(KEY,GUI,ord('Q'),3)
-    body=source(a.profile,a.mutation)
+    body=source(a.mutation) if a.shared else source(a.profile,a.mutation)
     asm=['@143','A=M','0;JMP']+body.splitlines()+['(RETURN)','@RETURN','0;JMP']
     labels=first_pass(asm);symbols=labels.copy();rom=[int(w,2) for w in second_pass(asm,symbols)];assert symbols==labels
     with tempfile.TemporaryDirectory() as td:
@@ -114,7 +141,7 @@ def main():
             f.write(f'1\n{len(raw)//2} {n.m.mem} {len(events)}\n'+hexwords(struct.unpack('<'+'H'*(len(raw)//2),raw)))
             for hdr,state,frame,capture,expected,c in events:
                 f.write(' '.join(map(str,hdr))+'\n'+f'{capture} {c}\n'+hexwords(state)+hexwords(frame)+hexwords(expected))
-        hw=ROOT/'Hardware';tb=t/'tb.sv';tb.write_text(modify_tb((hw/'tb_atx3_banked.sv').read_text(),a.mutation))
+        hw=ROOT/'Hardware';tb=t/'tb.sv';tb.write_text(modify_tb((hw/'tb_atx3_banked.sv').read_text(),a.mutation,a.shared))
         tool=a.iverilog_root.resolve();libs=tool/'lib/x86_64-linux-gnu/ivl'
         files=['hack_cpu.sv','hack_rom.sv','atlas_cpu_bank.sv','atlas_bank_window.sv']
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(libs),'-g2005-sv','-s','tb_atx3_banked','-Ptb_atx3_banked.SNAPSHOT_TEST=1','-Ptb_atx3_banked.SNAPSHOT_COLD=1','-o',str(t/'tb'),*(str(hw/x) for x in files),str(tb)],check=True)
@@ -132,5 +159,5 @@ def main():
             with a.stream_out.open('xb') as out:out.write(struct.pack('<'+'H'*len(actual),*actual))
         if a.dump:
             with a.dump.open('xb') as out:out.write((t/'dump').read_bytes())
-    print('PASS',a.profile,len(events),'ordinary events,',len(wanted),'actual frozen full streams; fixture routine ROM',labels['RETURN']-labels['OFFICE_FREEZE'],'words')
+    print('PASS',a.profile,'shared' if a.shared else 'fixed',len(events),'ordinary events,',len(wanted),'actual frozen full streams; fixture routine ROM',labels['RETURN']-labels['OFFICE_FREEZE'],'words; full ROM SHA256',hashlib.sha256(struct.pack('<'+'H'*len(rom),*rom)).hexdigest())
 if __name__=='__main__':main()

@@ -9437,3 +9437,17 @@ expected image SHA e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8c
 Exact protected GUI build pin unchanged. 1,243 isolated routine
 words/profile; gate/relocation/conflicting RAM and physical
 qualification outstanding.
+
+OfficeSharedN1: shared unpadded ROM SHA256
+7d2bd4cff1492c4e2ff561860d910ec790922d615d32d4982abd60c0dbbaa0ce,
+1,381 shared routine words plus 60 loader classifier words.
+35 actual ordinary events exact +4 guard retires, six full streams,
+six active shape-drift revoke/restart and three delayed state read
+faults. Two compiling shared gate mutants rejected. Final three
+actual streams repeated exact 33 C durable host/ARM wire responses.
+
+Typed restore codec: 2,730 canonical/malformed file and image cases
+on host/ARM/Python; 1,224 canonical candidate states, 1,506 refused,
+all valid re-encode exactly, all errors zero output except status.
+Four compiling import mutants rejected. Existing export 2,391 cases
+(921 accepted) exact host/ARM match. No actual native OPEN publication.

@@ -24,4 +24,16 @@ typedef struct {
  */
 atlas_app_state_result atlas_app_state_encode(const void *image,size_t image_size,
                                              const void *state,size_t state_size);
+
+/* Canonical file -> candidate typed state. No publication, capture or
+ * authority to write guest memory. Scratch/locals are zeroed; formulas
+ * are independently re-evaluated. Exact known image selects the
+ * profile and literal pool. On failure all bytes except status zero. */
+typedef struct {
+    uint8_t status,kind;
+    uint16_t length;
+    uint8_t data[298];
+} atlas_app_restore_result;
+atlas_app_restore_result atlas_app_state_decode(const void *image,size_t image_size,
+                                               const void *payload,size_t payload_size);
 #endif

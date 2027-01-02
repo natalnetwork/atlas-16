@@ -159,3 +159,44 @@ or 5 arithmetic headroom is greater; this is not a linked
 placement proof. A single shared, shape-bounded routine is
 preferable to triplicating 1,243 words, with actual RAM-lifetime
 and overlay gate integration still required.
+
+## OfficeSharedN1 and typed file import
+A single shared candidate selects one of the three bounded shapes
+through a profile ordinal recorded at the actual successful split
+loader. Unknown shapes receive no office profile. At freeze, the
+current header must match that stored ordinal and one exact literal
+length pair; the current header cannot reselect a different shape.
+The shape is rechecked before every slice operation and after copy;
+a change revokes the session even if subsequently restored.
+
+One byte-identical linked fixture ROM across all three apps:
+SHA256 7d2bd4cff1492c4e2ff561860d910ec790922d615d32d4982abd60c0dbbaa0ce
+of the unpadded little-endian words. Shared freeze/sender 1,381
+words plus 60 additional loader classification words, versus three
+1,243-word fixed routines. All three real CPU/bridge tests passed
+35 ordinary events with exact +4 freeze guard retirements, six
+successful full streams, six active-session shape-drift revocations
+and fresh frozen restart, six blocked loader/event pairs, and three
+injected delayed read fault fail-stops. Two compiling shared
+weakening mutations were rejected. The final actual stream of
+each profile again produced 33 exact durable x86/ARM response frames.
+
+In the exact measured protected GUI candidate, page 5 has 1,991
+free words; this 1,381-word shared routine has an arithmetic margin
+of 610 before gate/relocation costs. Page 2 and page 4 have more
+space. No change to any physical ROM or RAM allocation. These
+numbers are not a linked production placement or timing result.
+
+The pure C reverse codec now validates exact pinned executable
+and canonical ASH1/ADB1 input and constructs a candidate native
+typed state with zeroed locals/scratch, checked literal pool and
+fresh worksheet formula/cache evaluation. Database parent/child
+relations and absent records are checked; no generic file-to-RAM
+write, untrusted cache or raw guest memory authority. Errors return
+zero output apart from status. Valid import re-encodes exactly
+to the input; Python independent materialization and real x86/
+Cortex-A9 QEMU matched 2,730 cases, 1,224 accepted, 1,506 denied.
+Four compiling import weaknesses rejected; prior export regression
+2,391 cases unchanged. This is a validated candidate state, not a
+native OPEN transaction. Native atomic event/state/frame commit,
+file-owner authority, physical transport and UI integration remain.
