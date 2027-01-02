@@ -5437,3 +5437,7 @@ All three typed SAVE results exact; 100 precise timer IRQ returns in
 two GUI cases. Corrupt reply or witness access loss fences without
 writing. Physical HPS authority, address mapping and joint reset/drain
 observation, UI request and inverse OPEN remain separate.
+Managed AOW2 repeat: actual same loaded ROM, native versions and grant
+epochs 1/1 and 2/2, exact terminal ACK and joint drain, 46 monotonic
+queries. Identical document replacement avoids a new filesystem
+generation, without treating native version as a storage generation.

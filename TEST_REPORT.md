@@ -9552,9 +9552,9 @@ lifetime tests preserve nonces across 3 leases and reject stale boot,
 lease/epoch, live grant, reset drift and nonfresh creation. No board
 or physical address/CDC timing report; prior RAM and independent
 owner/ROM/reset authority are explicit fixtures.
-The full managed repeat test reached exact durable result for a second
-same-owner native capture (epoch and version 2), then exposed a test
-oracle error: an identical replacement correctly keeps its old
-filesystem generation. The oracle is corrected; final repeat re-run
-is required to verify the second terminal ACK. This is not evidence
-of a second changed file or new sector generation.
+Final full managed repeat passes: the same actual loaded ROM and
+CPU complete two captures, version/epoch 1/1 and 2/2, with exact
+terminal ACK and joint drain. 20 actual request/reply exchanges,
+46 monotonic coherent queries, 13,296,528 total modeled clocks.
+Identical replacement is a successful no-op: the first filesystem
+generation remains unchanged, as expected; no redundant sector write.
