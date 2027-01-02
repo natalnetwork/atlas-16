@@ -1,0 +1,104 @@
+{
+  "domain": "actual hack_cpu RTL with asynchronous RAM/ROM, no bus holds; entry trampoline to KEY_POLL; not synchronous whole-system or physical timing",
+  "rows": [
+    {
+      "case": 0,
+      "source": "EXIT 9 / 2",
+      "value": 4,
+      "output": "",
+      "atx_instructions": 118,
+      "atx_sha256": "c2c87ad303eff7380f9f5588b61ff0b63249bd66c00a71c979c139f1c8828cbe",
+      "fixture_cpu_clocks": 87645,
+      "retired_instructions": 87645,
+      "atx_steps": 585
+    },
+    {
+      "case": 1,
+      "source": "EXIT -9 / 2",
+      "value": 65532,
+      "output": "",
+      "atx_instructions": 120,
+      "atx_sha256": "6beb422baafbe426ee82af17969493c3ed007998b4069ff1959f2b75f88b83e2",
+      "fixture_cpu_clocks": 89243,
+      "retired_instructions": 89243,
+      "atx_steps": 597
+    },
+    {
+      "case": 2,
+      "source": "EXIT 32768 / 65535",
+      "value": 32768,
+      "output": "",
+      "atx_instructions": 118,
+      "atx_sha256": "f8b35e7657abd2213a29fb3c48968d5fac0319a43e84319d1cbc5315bc62fdf6",
+      "fixture_cpu_clocks": 88977,
+      "retired_instructions": 88977,
+      "atx_steps": 595
+    },
+    {
+      "case": 3,
+      "source": "EXIT 32768 MOD 65535",
+      "value": 0,
+      "output": "",
+      "atx_instructions": 118,
+      "atx_sha256": "42964ca2c67553f9a0aaa0e30fd7dbf8db6ba4c16a69bf1488ec8c98d1fa1b3a",
+      "fixture_cpu_clocks": 89624,
+      "retired_instructions": 89624,
+      "atx_steps": 600
+    },
+    {
+      "case": 4,
+      "source": "MOD=11\nEXIT MOD MOD 3",
+      "value": 2,
+      "output": "",
+      "atx_instructions": 120,
+      "atx_sha256": "0ce866cd579d3e2a9e719af1846a343683e6186a6dbd3c5b81ca474d673d4d59",
+      "fixture_cpu_clocks": 89878,
+      "retired_instructions": 89878,
+      "atx_steps": 600
+    },
+    {
+      "case": 5,
+      "source": "EXIT 14 / (5 MOD 3)",
+      "value": 7,
+      "output": "",
+      "atx_instructions": 127,
+      "atx_sha256": "05b0764f9fb4b3c219a3a5c74a0d7b6fc93e637c79e73f020b85326d020dd285",
+      "fixture_cpu_clocks": 171473,
+      "retired_instructions": 171473,
+      "atx_steps": 1192
+    },
+    {
+      "case": 6,
+      "source": "IF 1 THEN\nEXIT 42\nENDIF\nEXIT 0",
+      "value": 42,
+      "output": "",
+      "atx_instructions": 7,
+      "atx_sha256": "52e5c440fd03e9d234f144d6d5fe5a1702b12f820c2d99b1d013891655716e0e",
+      "fixture_cpu_clocks": 1691,
+      "retired_instructions": 1691,
+      "atx_steps": 5
+    },
+    {
+      "case": 7,
+      "source": "REM Atlas BASIC native numeric interpreter, signed integer division.\nPRINT 9 / 2\nPRINT -9 / 2\nPRINT 1 + 12 / 3 * 2\nIF 20 / 3 / 2 = 3 THEN\n EXIT 42\nENDIF\nEXIT 0\n",
+      "value": 42,
+      "output": "4\n-4\n9\n",
+      "atx_instructions": 622,
+      "atx_sha256": "a273933b11fcf10afa38e760570a13d94c92791a1ebf570b67b7fc958a158674",
+      "fixture_cpu_clocks": 513136,
+      "retired_instructions": 513136,
+      "atx_steps": 3498
+    },
+    {
+      "case": 8,
+      "source": "PRINT 7 MOD 3\nPRINT -7 MOD 3\nPRINT 7 MOD -3\nPRINT 2+10 MOD 4\nPRINT 10 MOD 4*3\nEXIT 42\n",
+      "value": 42,
+      "output": "1\n-1\n1\n4\n6\n",
+      "atx_instructions": 926,
+      "atx_sha256": "0925336ff33f071ab6337470823f483dbc2adb33bf0b03d6e9d16e9ce9ba710f",
+      "fixture_cpu_clocks": 543655,
+      "retired_instructions": 543655,
+      "atx_steps": 3599
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.4: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.5: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -15,7 +15,7 @@ class BasicError(ValueError):
 
 TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
-                   r'(?P<symbol><=|>=|<>|[<>=()+,*-])', re.ASCII)
+                   r'(?P<symbol><=|>=|<>|[<>=()+,*/-])', re.ASCII)
 GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
 RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU'))
 
@@ -28,7 +28,9 @@ def tokenize(line):
         if not match:
             raise BasicError(f'invalid token at column {at+1}')
         kind=match.lastgroup;value=match.group()
-        tokens.append((kind,value.upper() if kind=='name' else value))
+        if kind=='name' and value.upper()=='MOD' and at>0 and line[at-1] in ' \t' and match.end()<len(line) and line[match.end()] in ' \t':
+            kind='modword'
+        tokens.append((kind,value.upper() if kind in ('name','modword') else value))
         if len(tokens)>4096:raise BasicError('source complexity limit')
         at=match.end()
     return tokens
@@ -38,6 +40,7 @@ class BatchProgram(AtlasProgram):
         super().__init__(graphics=graphics)
         if type(optimize_mul) is not bool:raise BasicError('optimize_mul must be boolean')
         self.optimize_mul=optimize_mul
+        self.div_calls=[];self.exit_calls=[];self.end_branch=None
     def _mul_literal(self):
         # Only adjacent PUSH instructions can be replaced. Never erase a
         # branch target, even if a future parser emits one into an expression.
@@ -78,6 +81,67 @@ class BatchProgram(AtlasProgram):
         self.load(mask);done=self.jump_if_zero()
         self.jump(start);self.patch(done);self.load(result)
 
+
+    def div(self,remainder=False):
+        """Consume two stacked words using one bounded shared divider."""
+        ident=len(self.div_calls)+1+(0x8000 if remainder else 0)
+        self.push(ident);self.store(54);branch=self.jump()
+        self.div_calls.append((branch,ident,self.position()))
+    def _emit_divider(self):
+        """Sixteen restoring rounds; exact quotient/remainder sign policy."""
+        for branch,_,_ in self.div_calls:self.patch(branch)
+        ret,dividend,divisor,rem,quo,mask,signs=54,55,56,57,58,59,60
+        def double(i):self.load(i);self.dup();self.add();self.store(i)
+        def negate(i):self.push(0);self.load(i);self.sub();self.store(i)
+        self.store(divisor);self.store(dividend)
+        self.load(divisor);zero=self.jump_if_zero();ready=self.jump()
+        self.patch(zero)
+        # Existing ATX2 VM's transaction fails on underflow; no buffered
+        # output survives division by zero, including nested expressions.
+        trap=self.position();self.drop();self.jump(trap);self.patch(ready)
+        self.push(0);self.store(signs)
+        self.load(dividend);self.push(0x8000);self.bit_and();positive=self.jump_if_zero()
+        negate(dividend);self.push(3);self.store(signs);self.patch(positive)
+        self.load(divisor);self.push(0x8000);self.bit_and();positive=self.jump_if_zero()
+        negate(divisor);self.load(signs);self.push(1);self.xor();self.store(signs);self.patch(positive)
+        self.push(0);self.store(rem);self.push(0);self.store(quo)
+        self.push(1);self.store(mask)
+        start=self.position()
+        double(rem);double(quo)
+        self.load(dividend);self.push(0x8000);self.bit_and();skip=self.jump_if_zero()
+        self.load(rem);self.push(1);self.add();self.store(rem);self.patch(skip)
+        double(dividend)
+        # Order unsigned magnitudes using the VM's signed comparison.
+        self.load(divisor);self.push(0x8000);self.xor()
+        self.load(rem);self.push(0x8000);self.xor()
+        self.compare('<=');skip=self.jump_if_zero()
+        self.load(rem);self.load(divisor);self.sub();self.store(rem)
+        self.load(quo);self.push(1);self.add();self.store(quo);self.patch(skip)
+        double(mask);self.load(mask);done=self.jump_if_zero();self.jump(start);self.patch(done)
+        self.load(ret);self.push(0x8000);self.bit_and();quotient=self.jump_if_zero()
+        self.load(signs);self.push(2);self.bit_and();positive=self.jump_if_zero()
+        negate(rem);self.patch(positive);self.load(rem);dispatch=self.jump()
+        self.patch(quotient)
+        self.load(signs);self.push(1);self.bit_and();positive=self.jump_if_zero()
+        negate(quo);self.patch(positive);self.load(quo);self.patch(dispatch)
+        # Return only to an exact emitted call site; invalid dispatch traps.
+        for _,ident,target in self.div_calls:
+            self.load(ret);self.push(ident);self.compare('==');skip=self.jump_if_zero()
+            self.jump(target);self.patch(skip)
+        self.jump(trap)
+    def conditional_exit(self):
+        self.exit_calls.append(self.jump())
+    def halt(self):
+        if self.div_calls or self.exit_calls:self.end_branch=self.jump()
+        else:super().halt()
+    def finish_batch(self):
+        if self.end_branch is not None:
+            if self.div_calls:self._emit_divider()
+            self.patch(self.end_branch)
+            for branch in self.exit_calls:self.patch(branch)
+            super().halt()
+        return self.to_bytes()
+
 class _Line:
     def __init__(self,tokens,program,variables,graphics=False,depth=0,variable_limit=64):
         self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics;self.depth=depth;self.variable_limit=variable_limit
@@ -86,7 +150,7 @@ class _Line:
     def take(self):
         token=self.peek()
         if token[0]=='end':raise BasicError('unexpected end of line')
-        self.at+=1;return token
+        self.at+=1;return ('name',token[1]) if token[0]=='modword' else token
     def accept(self,kind,value):
         if self.peek()==(kind,value):
             self.at+=1;return True
@@ -102,8 +166,12 @@ class _Line:
             (self.p.add if op=='+' else self.p.sub)()
     def term(self,depth):
         self.factor(depth)
-        while self.accept('symbol','*'):
-            self.factor(depth);self.p.mul()
+        while self.peek() in (('symbol','*'),('symbol','/'),('modword','MOD')):
+            op=self.take()[1];self.factor(depth)
+            if op=='*':self.p.mul()
+            else:
+                if len(self.variables)>54:raise BasicError('local variable capacity (division reserves slots 54..60)')
+                self.p.div(remainder=op=='MOD')
     def factor(self,depth):
         if depth>48:raise BasicError('expression nesting limit')
         if self.accept('symbol','-'):
@@ -150,8 +218,10 @@ class _Line:
         elif self.graphics and self.accept('name','PRESENT'):
             self.end();self.p.present()
         elif self.accept('name','EXIT'):
-            if self.depth:raise BasicError('EXIT is only allowed at top level')
-            self.expression();self.end();self.p.halt();return True
+            self.expression();self.end()
+            if self.depth:
+                self.p.conditional_exit();return False
+            self.p.halt();return True
         else:
             self.accept('name','LET')
             kind,name=self.take()
@@ -160,7 +230,7 @@ class _Line:
             self.require('symbol','=');self.expression();self.end()
             if name not in self.variables:
                 if self.depth:raise BasicError('initialize variables before control blocks')
-                if len(self.variables)>=self.variable_limit:raise BasicError('local variable capacity')
+                if len(self.variables)>=min(self.variable_limit,54 if self.p.div_calls else 64):raise BasicError('local variable capacity')
                 self.variables[name]=len(self.variables)
             self.p.store(self.variables[name])
         return False
@@ -178,7 +248,8 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
             if token_count>4096:raise BasicError('source complexity limit')
             lines.append((number,tokens))
         except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
-    variable_limit=57 if any(('symbol','*') in tokens for _,tokens in lines) else 64
+    variable_limit=(54 if any(('symbol','/') in tokens for _,tokens in lines) else
+                    57 if any(('symbol','*') in tokens for _,tokens in lines) else 64)
     def block(pos,depth=0,stops=()):
         nonlocal ended
         if depth>32:raise BasicError('control nesting limit')
@@ -215,7 +286,7 @@ def compile_source(source, *, graphics=False, optimize_mul=True):
     block(0)
     try:
         if not ended:program.push(0);program.halt()
-        return program.to_bytes()
+        return program.finish_batch()
     except ValueError as exc:raise BasicError(str(exc)) from exc
 
 def main(argv=None):

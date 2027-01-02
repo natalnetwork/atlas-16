@@ -5202,3 +5202,8 @@ optimized without changing evaluated operands or guest ROM. Paired
 CPU-RTL measurements show 25.52% fewer retired instructions for
 COUNT.BAS; literal-only expressions save up to 98.60% in the tested
 fixture. Both optimized and baseline crosscompiler output available.
+
+BASIC batch crosscompiler 0.5 candidate: signed division/MOD
+and conditional EXIT; shared 16-round divider, exact return
+dispatch and transactional zero-divisor fault. DIVDEMO.BAS
+and MOD.BAS now compile unchanged. PC compiler only.

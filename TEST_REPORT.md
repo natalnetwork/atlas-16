@@ -9171,3 +9171,12 @@ CLI switch tests. Actual native guest/RTL 231 cases; optimized RTL
 paired 22-case RTL report independently replayed with 565,451
 retirements, all six pairs lower CPU/VM counts and identical outputs.
 No physical performance claim.
+
+BASIC batch 0.5 PASS: 18 host groups, 276 signed quotient/remainder
+result tests, contextual MOD and conditional EXIT, capacity and
+transaction faults. Six previously accepted SDK batch sources
+byte-identical. Native guest/CPU RTL 244 cases, 3,301,223
+retirements, 19-case division profile 1,676,831 retirements.
+APP MOD parity (97 valid/4 invalid, 198 native events), APP compiler,
+SDK, control flow, numeric print, graphics, Jack passed;
+0.4 paired multiplication ledger byte-identical.
