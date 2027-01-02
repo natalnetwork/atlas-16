@@ -5,7 +5,7 @@ from prepare_atlas_r11_uboot import plan
 def main():
  p=argparse.ArgumentParser()
  for n in ('source','kernel_build','dtb'):p.add_argument(n,type=Path)
- a=p.parse_args();files,rec=plan(*vars(a).values())
+ p.add_argument('--etr',action='store_true');a=p.parse_args();files,rec=plan(*vars(a).values())
  spl=files['arch/arm/mach-socfpga/spl.c'].decode()
  main=files['common/main.c'].decode()
  assert spl.index('cpu1_first = readl')<spl.index('socfpga_per_reset_all();')

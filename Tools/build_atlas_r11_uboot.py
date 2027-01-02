@@ -3,19 +3,20 @@
 import argparse,hashlib,json,re,subprocess
 from pathlib import Path
 from build_atlas_isolated_uboot_candidate import environment
-from prepare_atlas_r11_uboot import MANIFEST,KERNEL,DTB
+from prepare_atlas_r11_uboot import MANIFEST,KERNEL,DTB,variant
 from prepare_atlas_r10_uboot_boot import EXACT,CONFIG_PIN
 from atlas_r8_isolated_sd_image import verify_sfp
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def require(ok,msg):
  if not ok:raise ValueError(msg)
-def build(src,cross,host,out,verify_existing=False):
+def build(src,cross,host,out,verify_existing=False,etr=False):
+ profile,kpin,ksize,_,_=variant(etr)
  src,cross,host,out=map(Path.resolve,(src,cross,host,out))
  require(out.is_dir() if verify_existing else not out.exists(),'wrong build mode')
  require(sha(src/'atlas-r10-boot-stage.json')==MANIFEST,'parent drift')
  m=json.loads((src/'atlas-r11-boot-stage.json').read_text())
- require(m['profile']=='R11-CPU1-RESET-PREFLIGHT' and m['parent_stage_sha256']==MANIFEST and
-  m['kernel_sha256']==KERNEL and m['dtb_sha256']==DTB and
+ require(m['profile']==profile and m['parent_stage_sha256']==MANIFEST and
+  m['kernel_sha256']==kpin and m['kernel_size']==ksize and m['dtb_sha256']==DTB and
   all(m[n] is False for n in ('physical_access_allowed','fpga_bridge_release_allowed','boot_qualified')),'stage mismatch')
  parent=json.loads((src/'atlas-r10-boot-stage.json').read_text())
  pins=EXACT|parent['outputs']|m['outputs']
@@ -52,8 +53,8 @@ def build(src,cross,host,out,verify_existing=False):
   (out/('r11-'+func+'.disasm')).write_text(dis)
  (out/'r11-atlas-launch.disasm').write_text(launch)
  structure=verify_sfp(sfp.read_bytes(),(sfp.stat().st_size,sha(sfp)))
- rec={'profile':'R11-CPU1-RESET-PREFLIGHT','stage_sha256':sha(src/'atlas-r11-boot-stage.json'),
-      'config_sha256':CONFIG_PIN,'kernel_sha256':KERNEL,'kernel_size':m['kernel_size'],
+ rec={'profile':profile,'stage_sha256':sha(src/'atlas-r11-boot-stage.json'),
+      'config_sha256':CONFIG_PIN,'kernel_sha256':kpin,'kernel_size':m['kernel_size'],
       'dtb_sha256':DTB,'dtb_size':m['dtb_size'],'sfp_size':sfp.stat().st_size,'sfp_sha256':sha(sfp),
       'spl_sha256':sha(spl),'uboot_sha256':sha(elf),'sfp_structure':structure,
       'physical_access_allowed':False,'fpga_bridge_release_allowed':False,'boot_qualified':False}
@@ -62,4 +63,4 @@ def build(src,cross,host,out,verify_existing=False):
 if __name__=='__main__':
  p=argparse.ArgumentParser()
  for n in ('source','cross','hosttools','out'):p.add_argument(n,type=Path)
- p.add_argument('--verify-existing',action='store_true');a=p.parse_args();build(*vars(a).values())
+ p.add_argument('--verify-existing',action='store_true');p.add_argument('--etr',action='store_true');a=p.parse_args();build(*vars(a).values())

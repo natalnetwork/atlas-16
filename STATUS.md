@@ -5173,3 +5173,9 @@ Actual SPL/U-Boot linked, CPU1 check before startup and
 through launch compiled; exact FAT image readback and six
 mutations pass. R11 UART synthetic replay eight mutations
 pass. No physical test; ETR/DAP and runtime scopes stay open.
+
+R11 combined CPU1/ETR diagnostic image PASS offline. 443
+native/A9 policy cases, eight compiling mutants, eleven
+synthetic UART corruptions; actual linked object map reviewed.
+Both CPU1 and ETR physical observations still pending. No LW
+bridge effect caller, no hardware permission or RC1 gate.

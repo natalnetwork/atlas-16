@@ -13,7 +13,13 @@ def require(ok,msg):
  if not ok:raise ValueError(msg)
 def replace(s,old,new):
  require(s.count(old)==1,'ambiguous source anchor');return s.replace(old,new,1)
-def plan(src,kbuild,dtb):
+def variant(etr):
+ if etr:
+  from atlas_r11_etr_build_pins import KERNEL as k, KERNEL_SIZE as n, CONFIG as c, OBSERVER as o
+  return 'R11-CPU1-ETR-PREFLIGHT',k,n,c,o
+ return 'R11-CPU1-RESET-PREFLIGHT',KERNEL,7371736,CONFIG,OBSERVER
+def plan(src,kbuild,dtb,etr=False):
+ profile,kpin,ksize,config,observer=variant(etr)
  raw=(src/'atlas-r10-boot-stage.json').read_bytes();require(sha(raw)==MANIFEST,'wrong R10 boot stage')
  m=json.loads(raw)
  for name,h in m['outputs'].items():require(sha((src/name).read_bytes())==h,'R10 boot source drift '+name)
@@ -21,8 +27,8 @@ def plan(src,kbuild,dtb):
   if name not in m['outputs']:require(sha((src/name).read_bytes())==h,'base drift '+name)
  r=json.loads((kbuild/'atlas16-r11-preflight-build.json').read_text())
  k=(kbuild/'arch/arm/boot/zImage').read_bytes();d=dtb.read_bytes()
- require(r['profile']=='R11-CPU1-RESET-PREFLIGHT' and r['observer_sha256']==OBSERVER and
-   r['config_sha256']==CONFIG and r['zimage_sha256']==sha(k)==KERNEL and len(k)==r['zimage_size']==7371736
+ require(r['profile']==profile and r['observer_sha256']==observer and
+   r['config_sha256']==config and r['zimage_sha256']==sha(k)==kpin and len(k)==r['zimage_size']==ksize
    and all(r[n] is False for n in ('lw_effect_caller_present','physical_access_allowed','boot_qualified')),
    'wrong isolated R11 kernel')
  require(sha(d)==DTB and len(d)==21040,'wrong exact R11 DTB')
@@ -63,14 +69,14 @@ def plan(src,kbuild,dtb):
 	if (readl(&r11_reset->mpu_mod_reset) != cpu1_first)
 		hang();''')
  files[name]=spl.encode()
- rec={'profile':'R11-CPU1-RESET-PREFLIGHT','parent_stage_sha256':MANIFEST,'kernel_sha256':KERNEL,
+ rec={'profile':profile,'parent_stage_sha256':MANIFEST,'kernel_sha256':kpin,
  'kernel_size':len(k),'dtb_sha256':DTB,'dtb_size':len(d),
  'outputs':{n:sha(b) for n,b in files.items()},'physical_access_allowed':False,
  'fpga_bridge_release_allowed':False,'boot_qualified':False}
  return files,rec
-def stage(src,kbuild,dtb,dst):
+def stage(src,kbuild,dtb,dst,etr=False):
  require(not dst.exists() and not dst.is_symlink(),'fresh clone required')
- files,r=plan(src,kbuild,dtb)
+ files,r=plan(src,kbuild,dtb,etr)
  shutil.copytree(src,dst,copy_function=os.link,symlinks=True)
  for n,b in files.items():
   p=dst/n;fd,tmp=tempfile.mkstemp(dir=p.parent)
@@ -82,4 +88,4 @@ def stage(src,kbuild,dtb,dst):
 if __name__=='__main__':
  p=argparse.ArgumentParser()
  for n in ('source','kernel_build','dtb','dst'):p.add_argument(n,type=Path)
- a=p.parse_args();print(json.dumps(stage(*vars(a).values()),indent=2,sort_keys=True))
+ p.add_argument("--etr",action="store_true");a=p.parse_args();print(json.dumps(stage(*vars(a).values()),indent=2,sort_keys=True))

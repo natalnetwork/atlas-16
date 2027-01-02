@@ -6,7 +6,7 @@ from prepare_atlas_r11_kernel_config import audit,sha,require,MANIFEST,COMPILER,
 from stage_atlas_r11_reset_observer import OBS,BASE
 REVIEW='980f6eabb3d7fe7c25a9ed7639adb625fa40f21afe358d21467573a53dbff50d'
 OBSERVER='5dbc52a918a3419df6d1b0a433dce59cd5dcd32d3441ece941371fe89a812620'
-def build(src,old,review,cross,out,jobs):
+def build(src,old,review,cross,out,jobs,etr=False):
  src,old,review,cross,out=map(Path.resolve,(src,old,review,cross,out))
  require(1<=jobs<=4,'bounded job count')
  require(not out.exists() and not out.is_symlink(),'new output required')
@@ -18,8 +18,18 @@ def build(src,old,review,cross,out,jobs):
      stage['physical_access_allowed'] is False,'wrong source stage')
  require(sha(src/'atlas16-r10-preflight-manifest.json')==MANIFEST,'source lineage mismatch')
  parent=json.loads((src/'atlas16-r10-preflight-manifest.json').read_text())
- for path,h in parent['outputs'].items():
-  require(sha(src/path)==(OBSERVER if path==OBS else h),'source drift '+path)
+ pins={path:(OBSERVER if path==OBS else h) for path,h in parent['outputs'].items()}
+ if etr:
+  from stage_atlas_r11_etr import PINS
+  require(sha(src/'atlas16-r11-etr-manifest.json')=='2bd78d8bcd8d5654ca096f7e068b062bc823824347b0b6f70c6b45ff79d3aa3e','ETR manifest drift')
+  require(sha(src/'drivers/clk/socfpga/clk-pll.c')=='e7758cc9f302f51278b2b942c9dc75a570c5a2d680993cc2af8152bf1cc4dc6c' and
+      sha(src/'drivers/clk/socfpga/clk-gate.c')=='7a05c4c3f13886b9682a653a1920edc698a70a594b58fb7ec8e23de2092fe20b','clock source drift')
+  extra=json.loads((src/'atlas16-r11-etr-manifest.json').read_text())
+  require(extra['profile']=='R11-CPU1-ETR-PREFLIGHT' and extra['base_pins']==PINS and
+      extra['lw_effect_caller_present'] is False and extra['physical_access_allowed'] is False,'wrong ETR stage')
+  require(extra['outputs'][OBS]=='518579e799f07e2851d5aa2bc8356f75369a179e66d4ced25e05fc75ed047143','wrong ETR observer')
+  pins.update(extra['outputs'])
+ for path,h in pins.items():require(sha(src/path)==h,'source drift '+path)
  require(sha(old/'pinned-firmware/atlas16-r9-gp.rbf')==RBF,'firmware drift')
  require(sha(old/'isolated-rootfs/atlas-isolated.cpio')==CPIO,'initramfs drift')
  compiler=cross/'usr/bin/arm-linux-gnueabihf-gcc-14'
@@ -52,14 +62,22 @@ def build(src,old,review,cross,out,jobs):
  obj=out/('drivers/fpga/atlas16/atlas_hps_isolation_boot_observer.o')
  undef=subprocess.run([str(nm),'-u',str(obj)],check=True,env=env,capture_output=True,text=True).stdout
  require('atlas_r10_reset_readback' in undef and 'atlas_lw_diag_kernel_once' not in undef,'wrong observer call boundary')
- rec={'profile':'R11-CPU1-RESET-PREFLIGHT','config_sha256':sha(out/'.config'),
+ require(('atlas_r11_etr_observe' in undef)==etr,'ETR call boundary')
+ if etr:
+  for sym in ('atlas_r11_etr_observe','atlas_r11_etr_idle','atlas_r11_debug_reset_readback'):
+   require(any(ln.endswith(' '+sym) for ln in syms.splitlines()),'missing '+sym)
+  eo=out/'drivers/fpga/atlas16/atlas_r11_etr_kernel.o'
+  eundef=subprocess.run([str(nm),'-u',str(eo)],check=True,env=env,capture_output=True,text=True).stdout
+  require('ioremap' in eundef and 'iounmap' in eundef and 'atlas_bridge_owner_snapshot' in eundef and
+      not any(x in eundef for x in ('fpga_bridge_enable','fpga_bridge_disable','atlas_lw_diag_kernel_once')),'unexpected ETR effect')
+ rec={'profile':('R11-CPU1-ETR-PREFLIGHT' if etr else 'R11-CPU1-RESET-PREFLIGHT'),'config_sha256':sha(out/'.config'),
       'zimage_sha256':sha(img),'zimage_size':img.stat().st_size,'vmlinux_sha256':sha(elf),
-      'observer_sha256':OBSERVER,'rbf_sha256':RBF,'initramfs_sha256':CPIO,
+      'observer_sha256':pins[OBS],'rbf_sha256':RBF,'initramfs_sha256':CPIO,
       'lw_effect_caller_present':False,'physical_access_allowed':False,'boot_qualified':False}
  (out/'atlas16-r11-preflight-build.json').write_text(json.dumps(rec,sort_keys=True,indent=2)+'\n')
  print(json.dumps(rec,sort_keys=True,indent=2))
 if __name__=='__main__':
  p=argparse.ArgumentParser()
  for n in ('source','parent','review','cross','out'):p.add_argument(n,type=Path)
- p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
+ p.add_argument('--jobs',type=int,default=4);p.add_argument('--etr',action='store_true');a=p.parse_args()
  build(*vars(a).values())

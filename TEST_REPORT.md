@@ -9130,3 +9130,10 @@ CPU1 paired checks, pinned kernel/DTB, SD shutdown unchanged,
 no boot shell/bridge release. 70,254,592 byte image, FAT fsck
 exit 0 and six mutations. Synthetic UART R11 parser eight
 corruptions refused; no physical-origin claim.
+
+R11 combined ETR preflight PASS offline: 443 equivalent x86/A9
+pure cases and eight compiled mutants, 11 log corruptions.
+Actual 7,372,944 byte zImage, exact ETR 4 KiB mapping/eight
+read offsets and no mapped-address stores; 462,165 byte SPL/
+U-Boot; 70,254,592 byte image, fsck/readback/six mutations.
+No physical hardware or bridge access.

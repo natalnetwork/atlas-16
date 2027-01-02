@@ -80,3 +80,52 @@ R11 UART reviewer retains all R10 checks and requires one ordered
 SPL CPU1 readback, three U-Boot CPU1 pairs and two kernel CPU1
 pairs. Eight corrupted synthetic log variants were rejected.
 No physical R11 test, ETR witness, bridge release or provider.
+
+## Read-only ETR observation (R11 extension)
+
+The Cyclone V [CoreSight component address table](https://docs.altera.com/r/docs/683126/21.2/cyclone-v-hard-processor-system-technical-reference-manual/coresight-component-address)
+places ETR at HPS address 0xff006000. The original Arm DDI0461B
+[TMC state machine](https://documentation-service.arm.com/static/5f1060dd0daa596235e7ab7a#page=30)
+and [status register](https://documentation-service.arm.com/static/5f1060dd0daa596235e7ab7a#page=52)
+require functional mode, capture disabled, Ready and FtEmpty
+set and no memory error for our narrow idle observation.
+Full/Triggered/Empty cannot substitute for this result. The
+[configuration identifier](https://documentation-service.arm.com/static/5f1060dd0daa596235e7ab7a#page=86)
+confirms ETR rather than ETB or ETF; CoreSight component ID
+and integration-mode value are checked. No trace data is read.
+
+The component is only read while all FPGA bridges remain reset,
+CPU1 is held, debug APB and AT clocks are observed enabled,
+and debug/system/TAP resets are clear. The main PLL clock-enable
+bits 4/5 are cross-checked in the archived Altera TRM (2014,
+[p. 75](https://people.ece.cornell.edu/land/courses/ece5760/DE1_SOC/cv_5_HPS_tech_ref.pdf#page=75))
+and exact U-Boot clock source/Linux DTB. The clock owner mapping
+is reused; the reset owner supplies two read-only fields under
+its existing lock. A private ETR register mapping is bounded to
+one page, acquired and released, with no write or enable API.
+An unavailable or changing scope refuses, never releases a
+bridge. Paired samples are checked again before and after
+FPGA configuration. External DAP exclusion, cold-empty LW
+and runtime absence of any fabric aperture access remain
+separate prerequisites; no full alternate-master grant.
+
+Pure policy: 443 native x86/emulated Cortex-A9 test cases,
+identical output SHA-256
+f22faf79d07f37e3877131cb381377a84b98c28707a96dba706f828576732d9b;
+eight compiling policy mutations rejected. Synthetic UART
+review rejects eleven corruptions, with no physical-origin claim.
+
+The ETR extension is now linked into the actual single-core
+ARM kernel: 7,372,944 bytes, SHA-256
+05ea95edf97aeadd17da2e9833e888566e2d9b860b0babeb758f84fc177b05ef.
+Exact compiled object review confirms one bounded 4 KiB ETR
+mapping, eight specific register reads, no store into the
+mapped address, and separate read-only clock/reset accesses.
+No LW effect call is linked into the observer. New linked
+SFP 462,165 bytes, SHA-256
+e18901db8b1b50bc1d5bb6fa9469bec0b44c016bcd2b0949e9a7b1c76599608b.
+The 70,254,592-byte regular-file image passes FAT fsck, exact
+readback and six structural mutations; SHA-256
+5fe04c51aa7c90790b445e4a71e53f59cba3ed291ab7307b170f6aabe91e4adb.
+This is the combined R11 CPU1/ETR observation candidate; no
+physical qualification or bridge authorization.
