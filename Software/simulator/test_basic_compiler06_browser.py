@@ -15,17 +15,18 @@ CASES=[
  ('BCFOR',5,b'Atlas BASIC\n1\n3\n5\nDONE\n'),('BCZERO',None,None),
  ('BCSTEP0',None,None),
 ]
-def run(archive,chrome):
- assert hashlib.sha256(archive.read_bytes()).hexdigest()==SHA
+def run(archive,chrome,*,expected_sha=SHA,prefix=KIT,cases=CASES,
+        program='FOR A = 1 TO 5 STEP 2\nPRINT A * 10\nNEXT A\nEXIT 42\n'):
+ assert hashlib.sha256(archive.read_bytes()).hexdigest()==expected_sha
  with tempfile.TemporaryDirectory(prefix='atlas-basic-06-local-') as td:
   d=Path(td);kit=d/'kit';kit.mkdir()
   with zipfile.ZipFile(archive) as z:
    for name in z.namelist():
-    assert name.startswith(KIT) and '..' not in name.split('/')
-    target=kit/name.removeprefix(KIT);target.parent.mkdir(parents=True,exist_ok=True)
+    assert name.startswith(prefix) and '..' not in name.split('/')
+    target=kit/name.removeprefix(prefix);target.parent.mkdir(parents=True,exist_ok=True)
     target.write_bytes(z.read(name))
   original=(kit/'BASICCC.IMG').read_bytes()
-  (kit/'WELT.BAS').write_text('FOR A = 1 TO 5 STEP 2\nPRINT A * 10\nNEXT A\nEXIT 42\n')
+  (kit/'WELT.BAS').write_text(program)
   subprocess.run(['python3','sdk/atlas_basic.py','WELT.BAS','WELT.ATX'],cwd=kit,check=True)
   subprocess.run(['python3','sdk/atlasfs.py','copy','BASICCC.IMG','MYDISK.IMG','WELT.ATX=WELT.ATX'],cwd=kit,check=True)
   updated=(kit/'MYDISK.IMG').read_bytes()
@@ -92,7 +93,7 @@ def run(archive,chrome):
      assert ev('cpu.mem[188]')==19
      assert all(any(line in r for r in rows) for line in output.decode().splitlines()),(name,rows)
     print('PASS',name,reply,flush=True)
-   for name,value,out in CASES:command(name,value,out)
+   for name,value,out in cases:command(name,value,out)
    assert bytes(ev('Array.from(cpu.disk)'))==original
    root=cdp('DOM.getDocument')['root']['nodeId']
    node=cdp('DOM.querySelector',{'nodeId':root,'selector':'#disk'})['nodeId']
@@ -104,7 +105,7 @@ def run(archive,chrome):
    assert bytes(ev('Array.from(cpu.disk)'))==updated and (kit/'BASICCC.IMG').read_bytes()==original
    assert ev('cpu.unmodeledReads===0&&cpu.unmodeledWrites===0')
    assert not errors and not external,(errors,external)
-   print('PASS actual offline Chrome: 7 compiled examples, own CLI program, original disk intact; no network',flush=True)
+   print(f'PASS actual offline Chrome: {len(cases)} compiled examples, own CLI program, original disk intact; no network',flush=True)
    ws.close()
   finally:
    proc.terminate()

@@ -5246,3 +5246,9 @@ and checked dynamic numeric indices, balanced local-slot dispatch,
 existing ARRAY.BAS and ARRERR.BAS supported. Exact older scalar
 bytecode and reproducible 0.6 testkit preserved. PC compiler only;
 no new hardware/ROM or native compiler.
+
+BASIC 0.7 offline test kit packaged reproducibly, preserving all
+91 prior disk entries and 0.38 guest ROM; two array examples added.
+Exact JavaScript guest runtime core passed nine examples plus fresh
+CLI array program and fault recovery. 0.7 actual Chrome run pending;
+no target/FPGA change.

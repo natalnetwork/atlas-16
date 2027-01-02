@@ -9247,3 +9247,10 @@ guest and actual RTL 279 scenarios; 5,961,145 CPU RTL retirements.
 Array cycle ledger: ten successful programs, verified fixed output
 and exact cycles; ARRAY.BAS 489,458 RTL CPU clocks, 3,311 VM steps.
 No physical timings or new guest opcode.
+
+BASIC 0.7 kit: identical independent ZIP builds, altered base and
+overwrite refused, 91 prior entries unchanged, two additions.
+Exact packaged JS native core tests verified nine compiled examples,
+fresh 248-instruction WELT.BAS array program, safe transaction fault
+recovery, original and copied disks immutable; 29,401,239 CPU steps.
+No browser DOM/hardware claim. See Spec/atlas_basic_compiler07_testkit_v1.md.
