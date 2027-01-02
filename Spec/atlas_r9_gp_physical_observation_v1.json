@@ -1,0 +1,270 @@
+{
+  "cold_power_proven": false,
+  "completion_phases": [
+    {
+      "ctl": 961,
+      "dclkstat": 0,
+      "mon": 3843,
+      "phase": "data_written",
+      "rc": 0,
+      "stat": 83
+    },
+    {
+      "mon": 3847,
+      "phase": "conf_done",
+      "rc": 0,
+      "samples": 1
+    },
+    {
+      "ctl": 705,
+      "dclkstat": 0,
+      "mon": 3847,
+      "phase": "dclk",
+      "rc": 0,
+      "stat": 84
+    },
+    {
+      "ctl": 705,
+      "dclkstat": 0,
+      "mon": 3847,
+      "phase": "user_mode",
+      "rc": 0,
+      "stat": 84
+    }
+  ],
+  "config_guard_samples": [
+    [
+      0,
+      80,
+      512,
+      2817
+    ],
+    [
+      1,
+      84,
+      704,
+      3847
+    ]
+  ],
+  "expected_uart_sequence": true,
+  "full_rc1_qualified": false,
+  "gp_bridge_snapshots": 47,
+  "gp_decoded": [
+    {
+      "afge_quiescent": false,
+      "afsb_quiescent": false,
+      "client_drained": true,
+      "client_hold": true,
+      "file_actual_cpu_reset": true,
+      "file_actual_service_reset": true,
+      "file_adw_c_quiescent_host": false,
+      "file_adw_h_quiescent": false,
+      "file_document_quiescent": false,
+      "file_load_active||file_verify_pending": false,
+      "file_management_access": false,
+      "file_native_grant_active": false,
+      "file_native_owner_live": false,
+      "file_owner_enabled": false,
+      "guard_enabled": false,
+      "guard_quiescent": true,
+      "host_read||host_write||overlay_device_read||overlay_device_write||file_afsb_read||file_afsb_write||file_afge_read||file_afge_write||file_admin_read||file_admin_write||file_adw_read||file_adw_write": false,
+      "overlay_device_drained": true,
+      "overlay_host_drained": true,
+      "pixel_clock_ready": true,
+      "port_reset_active": false,
+      "protocol_fault||guard_config_rejected||overlay_host_protocol_fault||file_loader_fault||file_selector_fault||file_irq_fault||file_overlay_trap||file_document_code_fault||hdmi_failed": false,
+      "qualified_key0_n": true
+    },
+    {
+      "afge_quiescent": false,
+      "afsb_quiescent": false,
+      "client_drained": true,
+      "client_hold": true,
+      "file_actual_cpu_reset": true,
+      "file_actual_service_reset": true,
+      "file_adw_c_quiescent_host": false,
+      "file_adw_h_quiescent": false,
+      "file_document_quiescent": false,
+      "file_load_active||file_verify_pending": false,
+      "file_management_access": false,
+      "file_native_grant_active": false,
+      "file_native_owner_live": false,
+      "file_owner_enabled": false,
+      "guard_enabled": false,
+      "guard_quiescent": true,
+      "host_read||host_write||overlay_device_read||overlay_device_write||file_afsb_read||file_afsb_write||file_afge_read||file_afge_write||file_admin_read||file_admin_write||file_adw_read||file_adw_write": false,
+      "overlay_device_drained": true,
+      "overlay_host_drained": true,
+      "pixel_clock_ready": true,
+      "port_reset_active": false,
+      "protocol_fault||guard_config_rejected||overlay_host_protocol_fault||file_loader_fault||file_selector_fault||file_irq_fault||file_overlay_trap||file_document_code_fault||hdmi_failed": false,
+      "qualified_key0_n": true
+    },
+    {
+      "afge_quiescent": false,
+      "afsb_quiescent": false,
+      "client_drained": true,
+      "client_hold": true,
+      "file_actual_cpu_reset": true,
+      "file_actual_service_reset": true,
+      "file_adw_c_quiescent_host": false,
+      "file_adw_h_quiescent": false,
+      "file_document_quiescent": false,
+      "file_load_active||file_verify_pending": false,
+      "file_management_access": false,
+      "file_native_grant_active": false,
+      "file_native_owner_live": false,
+      "file_owner_enabled": false,
+      "guard_enabled": false,
+      "guard_quiescent": true,
+      "host_read||host_write||overlay_device_read||overlay_device_write||file_afsb_read||file_afsb_write||file_afge_read||file_afge_write||file_admin_read||file_admin_write||file_adw_read||file_adw_write": false,
+      "overlay_device_drained": true,
+      "overlay_host_drained": true,
+      "pixel_clock_ready": true,
+      "port_reset_active": false,
+      "protocol_fault||guard_config_rejected||overlay_host_protocol_fault||file_loader_fault||file_selector_fault||file_irq_fault||file_overlay_trap||file_document_code_fault||hdmi_failed": false,
+      "qualified_key0_n": true
+    }
+  ],
+  "gp_flags": [
+    1787,
+    1787,
+    1787
+  ],
+  "gp_isolated_observed": true,
+  "image_sha256": "7209d1970adab5fb7bf99ffe75aac793fca545b276379a1398f51407280ed237",
+  "image_write_scope": "Existing FAT/A2 boot sectors only; complete prefix readback byte-identical",
+  "isolated_first_config_observed": true,
+  "issues": [],
+  "kernel_isolation_observed": true,
+  "kernel_rows": [
+    [
+      1,
+      1,
+      1,
+      16,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      1,
+      1,
+      8,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      3,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      12,
+      0,
+      0,
+      0,
+      511,
+      511,
+      0
+    ]
+  ],
+  "manager_cold_reset_observed": false,
+  "manager_observation_verified": true,
+  "manager_samples": [
+    80,
+    512,
+    2817,
+    80,
+    512,
+    2817
+  ],
+  "manager_scope": 5,
+  "manager_unconfigured_observed": false,
+  "no_provider_or_memory_bridge_admission": true,
+  "observer_reported_power_cycle": true,
+  "physical_access_allowed": false,
+  "physical_board": "Terasic DE10-Nano",
+  "profile": "R9 GP isolated Seed5 at 45 MHz, no provider admission",
+  "provider_qualified": false,
+  "raw_reset_required": true,
+  "raw_reset_rows_total": 165,
+  "raw_reset_samples": [
+    [
+      97,
+      7,
+      1,
+      0
+    ],
+    [
+      96,
+      7,
+      1,
+      0
+    ],
+    [
+      98,
+      7,
+      1,
+      0
+    ],
+    [
+      97,
+      7,
+      1,
+      0
+    ],
+    [
+      96,
+      7,
+      1,
+      0
+    ],
+    [
+      98,
+      7,
+      1,
+      0
+    ]
+  ],
+  "readbacks": [
+    {
+      "bridges": 7,
+      "handoff": [
+        7,
+        1,
+        511
+      ],
+      "isolated": true,
+      "line": 59,
+      "ports": 0
+    },
+    {
+      "bridges": 7,
+      "handoff": [
+        7,
+        1,
+        511
+      ],
+      "isolated": true,
+      "line": 62,
+      "ports": 0
+    }
+  ],
+  "sd_boot_controller": "ff704000.dwmmc0",
+  "sd_data_partitions_present": false,
+  "status": "kernel_uart_register_review_only",
+  "uart_bytes": 34105,
+  "uart_sha256": "119d7146002ee3939379bf90cc0f6a1d09f63b04d69023b984c361d84a662d18",
+  "unexpected_lines": []
+}
