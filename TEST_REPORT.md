@@ -9807,3 +9807,12 @@ state/visible redraw. Split DB ordinary two-session regression passes
 1620282 checks/1599815 retires and existing SAVE refusal. Exact ROM
 pin unchanged. Synthetic cold PC/file grant and functional video bank
 model only; no production scheduler/authority/board validation.
+
+### AOL1 source-only exact read-to-entry
+245 RTL unit checks and 23 compiling mutants rejected. Exhaustive
+131072 range-equivalence comparisons; exact linked ROM
+197eceb1003b8452b6b2e5448e1307e031898e050aa6039a44c617448ea17a4b
+three actual synchronous CPU runs: 90127/6 inactive, 90127/5 accepted,
+90128/6 refused (checks/retires). Exact 90112-word overlay readback
+each. Real scheduler branch only; no cold operation, no file write,
+no production grant/CDC or physical timing.

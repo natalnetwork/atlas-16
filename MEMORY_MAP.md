@@ -1733,3 +1733,8 @@ changes; the test applies and withdraws only the explicitly identified
 synthetic native grant words from the existing isolated cold receiver
 (3521, 3527, 3529, 3254, 3341). Existing private AFSB, echo and AOW3
 relative fixture offsets remain unchanged.
+
+AOL1 isolated fixture-only CPU word 26345 (0x66e9): read-only typed
+OPEN scheduler status, 1 only on the independently admitted exact
+retirement. No guest write or canonical physical allocation. Existing
+overlay, AFSB and AOW3 fixture addresses remain unchanged.

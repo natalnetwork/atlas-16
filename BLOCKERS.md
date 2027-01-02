@@ -2414,3 +2414,9 @@ an explicit synthetic grant and cold PC entry. The production typed
 scheduler entry and independent native grant admission/withdrawal
 remain required; no board timing, actual storage, live input or SAVE
 qualification is inferred.
+
+AOL1 removes the cold-PC fixture in a separate exact CPU branch test,
+but the actual AOD2 end-to-end receiver still uses its explicit
+synthetic entry/grant fixture. New pin C callbacks, real trusted offer
+crossing and dedicated native read authority must be integrated and
+tested before any production native access or board use.

@@ -2625,3 +2625,11 @@ the ordinary redraw uses the imported state in that same CPU.
 Cold entry PC and legacy-native grant words are explicit fixture
 inputs, not production logic. No native app state or data-bank pair
 is fixture-substituted; bank/videopath is still a functional model.
+
+AOL1 isolated CPU-domain typed scheduler admission consumes a matched
+post-rearm OPEN offer and exact independently bound grant once. A
+pure retired status read and two exact consecutive branch instructions
+permit the fixed cold-entry retirement. Highwater, loss, timeout,
+delivery and withdrawal/drain gate checked reuse. New pinned ROM
+hook fits common region by compact exact range guards. Production C
+offer CDC and legacy-grant replacement remain separate.

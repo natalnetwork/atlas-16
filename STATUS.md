@@ -5587,3 +5587,12 @@ reads and imports in the same CPU and pixel-exact ordinary redraw.
 Explicit synthetic cold PC and native grant remain fixture inputs.
 Next typed native scheduler handoff and independent grant admission;
 SAVE and physical RC1 acceptance remain open.
+
+## 2027-01-02 — AOL1 exact scheduler entry (source-only)
+245 isolated one-shot admission checks, 23 compiling mutants rejected;
+131072 range-equivalence checks and three actual pinned CPU branch
+runs with 270382 exact overlay/state checks. Valid offer enters the
+fixed cold gate directly from ordinary KEY_POLL, no forced cold PC.
+No offer or refusal resumes keyboard read. New candidate common
+24575/24576 words, old pins preserved. Actual C/CDC admission and
+dedicated native read grant remain open; no physical/file operation.

@@ -3170,3 +3170,9 @@ Next use a protected ordinary scheduler entry and independently
 admitted, one-shot read grant instead of the explicit test invocation.
 Retain prior exact ROM pins and qualify native refusal, timeout,
 ownership loss and replay before any physical MMIO or storage trial.
+
+AOL1: source-only pinned ordinary scheduler branch and one-shot
+admission verified, common ROM fits (24575/24576). Next integrate
+actual selected C job and independent granted transport on the new
+exact receiver pin, replacing legacy grant RAM fixture; native denial
+and SAVE progress, physical profile and board qualification follow.

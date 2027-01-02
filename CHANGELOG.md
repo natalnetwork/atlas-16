@@ -2355,3 +2355,7 @@ access or file writes.
 2027-01-02 AOD2 source-only: native Office selection through real
 guarded OPEN to same CPU, exact state/frame and redraw, under explicit
 cold-entry/grant test fixture. Production handoff and SAVE remain open.
+
+2027-01-02 AOL1 source-only: protected one-shot ordinary scheduler
+entry, tested real exact ROM branch from KEY_POLL. Separate production
+offer crossing and native grant integration pending.
