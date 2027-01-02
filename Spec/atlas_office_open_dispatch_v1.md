@@ -93,3 +93,102 @@ Three actual native OPEN choices produce three real guarded read-only
 file jobs (18 actual AFSB frames), the second native SAVE choice in
 each run is refused without a new job. Exact typed payload, intact
 receipt/image, result drains and rearm verified; no real file write.
+
+## Same-CPU continuous OPEN qualification (AOD2, source only)
+
+The optional `--continuous-open` run removes the separately modeled
+cold receiver of the preceding chain. One actual synchronous Hack+
+CPU and the same verified 90,112-word ADPH1 instruction overlay
+execute the ordinary OPEN key, catalog reception, dialog drawing,
+row selection, native result snapshot (AOR1), native cleanup, result
+and notice ACK, dialog rearm and normal app redraw. The guarded C
+dispatcher retains the actual selected name and receipt; it cannot
+be supplied with an independent filename or overwrite flag. The
+post-rearm observer checks the actual scheduler, owner, mode, bank,
+serial/ticket and empty gate again, and observes the actual version
+highwater and freshly armed transport before selecting the bound job.
+
+The only discontinuity is explicit in test command 60: after selection
+by the real C dispatcher, it installs the previously qualified *test*
+native grant words (3521, 3527, 3529, 3254, 3341) and seeds the cold
+entry PC once. Those words must be clear beforehand; neither the
+application state, the received data, the bank pair, the result,
+the version counter nor the framebuffer is fixture-replaced.
+The HPS-side direct port is aligned to the CPU clock before issuing
+a command or data strobe. The CPU is held while servicing each AFSB
+request. Its real guest frontend, transport, grant echo, retired scope,
+and actual AOW3 window + CDC supply the real C witness provider. No
+modeled receiver metadata is used in this path.
+
+For six actual frames per profile compare all 282 request words and
+62 reply words, including data/CRC and final typed commit. A delivery
+query during the intermediate drained-but-not-published state must
+remain INCOMPLETE; only an independently retired, scrubbed completion
+can turn it into OK. All 28,672 app/frame/font bank words, the original
+active pair, source/request/reply/private scratch scrub, immutable
+RAM outside the permitted cold scope, data-bank selector and native
+version highwater are compared. The C store image and receipt remain
+unchanged, as does the durable journal's clear outcome. After
+transport withdrawal and joint witness drain, the synthetic grant
+words are cleared by the fixture; ordinary native redraw proceeds in
+the same CPU, with the entire 204,960-word visible surface compared
+to the independent instruction-level renderer using the AppMachine
+and BankNative expected imported state. No application reset.
+
+The bank aperture and graphics engine are still functional simulation
+models; bank transaction acceptance in this fixture is the modeled
+retired aperture transaction. The existing independent cold test
+qualifies the actual CPU bank-window bridge and timer IRQ handling
+separately. AOD2 passes no new ROM image or native/HPS runtime source
+to hardware. There is no canonical address allocation, actual board
+operation, media write or claimed production scheduler entry. It
+does not qualify the native grant admission or revoke mechanisms
+used for the test-only cold invocation.
+
+Next: replace command 60 and synthetic grant RAM publication with a
+retired, typed one-shot ordinary scheduler handoff. Require a
+separately established trusted transport/receipt/owner context and
+a post-rearm, exact selected job; never synthesize a key or move the
+PC externally. Preserve the existing exact ADPH1 and old cold ROM
+pins. Refusal, timeout and ownership loss must fail closed without
+new data or reusing a lease. Native SAVE needs a separately verified
+new-name/explicit overwrite path.
+
+Reproduce from the project root with Icarus Verilog and the same
+pinned FreeSans font. The three input dumps contain only synthetic
+test program state; generate them from actual native CPU projections:
+
+```sh
+export PYTHONPATH=Software/sdk:Software/tools:Tools
+for profile in sheet db db2; do
+  python Tools/test_atlas_native_office_projection.py \
+    --profile "$profile" --iverilog-root "$IV_ROOT" --dump "/tmp/$profile.dump"
+done
+python Tools/test_atlas_native_office_dialog_repeat_cosim.py \
+  --font "$FONT" --iverilog-root "$IV_ROOT" --bind-choice --result-cdc \
+  --open-dumps /tmp/sheet.dump /tmp/db.dump /tmp/db2.dump \
+  --continuous-open --profile 1 --ratios 7:5
+```
+
+For profiles 2 and 3 use `--profile 2 --ratios 3:11` and
+`--profile 3 --ratios 11:3`. The unchanged split/repeated test is
+also run without `--continuous-open`. Reference projection SHA-256:
+
+```
+7ce236c8c6e05fea65eb45d51e781f49bfa7cff1a26f95d50dc54b2bb3a85007  sheet.dump
+3128c4c35c90b6bdcd6f6b2cc155ad844305225fb42cc35f3b3615232e2c74e4  db.dump
+e50821d114caa8a27fadae0e300fd2a3cc7106ab35592602a1a142d144078ed0  db2.dump
+```
+
+Final verified results (three clock ratios, exact ADPH1):
+
+| Profile | HPS:CPU half-period | Checks | Retires | AFSB words | AOW3 queries |
+|---|---|---:|---:|---:|---:|
+| Calc | 7:5 | 1,666,323 | 4,164,097 | 2,064 | 15 |
+| DB | 3:11 | 1,593,510 | 3,086,047 | 2,064 | 15 |
+| DB2 | 11:3 | 1,595,210 | 3,081,316 | 2,064 | 15 |
+| Total | | 4,855,043 | 10,331,460 | 6,192 | 45 |
+
+All three reject a replay of the spent selection after delivery.
+The old split DB repeat still passes, including its existing SAVE refusal
+(1,620,282 checks, 1,599,815 retires; extra observation clocking only).

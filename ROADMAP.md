@@ -3163,3 +3163,10 @@ one continuous actual CPU run, with independently qualified result
 closure and file grant; then integrate native SAVE new-name,
 explicit overwrite/refusal, bounded visible errors and production
 map/board acceptance. No user storage action implied.
+
+AOD2: one actual CPU dialog-to-cold-OPEN chain, with real AFSB typed
+read and AOW3 retired witness, exact app banks and visible redraw.
+Next use a protected ordinary scheduler entry and independently
+admitted, one-shot read grant instead of the explicit test invocation.
+Retain prior exact ROM pins and qualify native refusal, timeout,
+ownership loss and replay before any physical MMIO or storage trial.

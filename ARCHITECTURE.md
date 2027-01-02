@@ -2618,3 +2618,10 @@ route must match the exact ROM/profile/receipt/ingress/epoch.
 Derived serial:ticket job ID, no caller filename/overwrite flag.
 ADPH1 cold OPEN receiver and AOW3 explicit fixed pin verified
 separately; original pin preserved. No production physical approval.
+
+AOD2 same-CPU co-simulation connects actual native dialog selection,
+AOR1, guarded C dispatcher and actual AFSB/AOW3 native OPEN receiver;
+the ordinary redraw uses the imported state in that same CPU.
+Cold entry PC and legacy-native grant words are explicit fixture
+inputs, not production logic. No native app state or data-bank pair
+is fixture-substituted; bank/videopath is still a functional model.

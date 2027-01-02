@@ -2407,3 +2407,10 @@ the real exact CPU cold receiver is verified independently.
 Continuous CPU handoff and production post-rearm grant/closure
 controller, actual SAVE new-name/overwrite and physical I/O remain
 open. No actual media, file write or board programming.
+
+AOD2 closes the same-CPU dialog to real native read-only receiver
+test, including exact state/frame import and ordinary redraw, under
+an explicit synthetic grant and cold PC entry. The production typed
+scheduler entry and independent native grant admission/withdrawal
+remain required; no board timing, actual storage, live input or SAVE
+qualification is inferred.

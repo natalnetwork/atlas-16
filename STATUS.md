@@ -5578,3 +5578,12 @@ jobs/18 frames, 3 refused existing SAVE, 4,876,043 checks/5,293,159
 retires. Cold receiver witness is modeled in the chained fixture,
 exact native cold CPU separately verified; continuous CPU handoff,
 production control/physical I/O and native SAVE remain open.
+
+## 2027-01-02 — AOD2 continuous native OPEN (source-only)
+Three actual native Office selections followed by real guarded file
+reads and imports in the same CPU and pixel-exact ordinary redraw.
+4855043 checks/10331460 retires, 18 AFSB frames/6192 words,
+45 AOW3 queries; exact ADPH1 same ROM and prior split regression pass.
+Explicit synthetic cold PC and native grant remain fixture inputs.
+Next typed native scheduler handoff and independent grant admission;
+SAVE and physical RC1 acceptance remain open.

@@ -9793,3 +9793,17 @@ and images unchanged. Cold receiver event proof modeled in this
 chain; real cold CPU separately tested on exact same ROM.
 Legacy AOR1 optional result-CDC DB repeat after fixture extension
 also passes unchanged 1,619,798 checks/1,595,527 retires.
+
+### AOD2 same-CPU continuous OPEN
+Three exact ADPH1 native CPU/AFSB/AOW3/C paths from real guarded
+selection through exact imported banks, scrub, delivery/drain and
+ordinary pixel-exact app redraw: 4855043 checks, 10331460 retires,
+18 real AFSB frames (6192 words), 45 coherent AOW3 queries.
+Calc 7:5: 1666323 checks/4164097 retires.
+DB 3:11: 1593510 checks/3086047 retires.
+DB2 11:3: 1595210 checks/3081316 retires.
+Three further 7:5 development runs passed all 18 frames and native
+state/visible redraw. Split DB ordinary two-session regression passes
+1620282 checks/1599815 retires and existing SAVE refusal. Exact ROM
+pin unchanged. Synthetic cold PC/file grant and functional video bank
+model only; no production scheduler/authority/board validation.

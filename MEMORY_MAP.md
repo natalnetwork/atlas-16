@@ -1727,3 +1727,9 @@ AOD1 adds no guest address or physical MMIO assignment. It is a
 trusted host dispatcher between the private result/catalog binder
 and previously defined AFSB OPEN route. AOW3 relative register
 layout unchanged; explicit exact source-only ADPH1 witness pin.
+
+AOD2 is an optional same-CPU simulation only. No production address
+changes; the test applies and withdraws only the explicitly identified
+synthetic native grant words from the existing isolated cold receiver
+(3521, 3527, 3529, 3254, 3341). Existing private AFSB, echo and AOW3
+relative fixture offsets remain unchanged.

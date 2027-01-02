@@ -2351,3 +2351,7 @@ nonces without reset verified. No new ROM words or file/board effect.
 revalidated, separately pinned AOW3 C witness, guarded proposal to
 existing OPEN job; negative/replay/uncertainty checks. No physical
 access or file writes.
+
+2027-01-02 AOD2 source-only: native Office selection through real
+guarded OPEN to same CPU, exact state/frame and redraw, under explicit
+cold-entry/grant test fixture. Production handoff and SAVE remain open.

@@ -2,9 +2,15 @@
 // Ordinary KEY_POLL, exact protected ROM overlay and CPU-retired capture of stage
 // RAM. Actual AOI1 and ADP1 host C clients use independent fixture contexts; no
 // page words are preseeded in native RAM. Native graphics commands go
-// to an independent functional fixture; no physical or file dispatch.
+// to an independent functional fixture. Optional same-CPU OPEN uses
+// actual AFSB/AOW3 with explicit synthetic cold entry/authorization.
+// No physical mapping or media access.
 module tb_atlas_native_office_dialog_repeat_cosim #(
- parameter bit RESULT_CDC=0,
+ parameter bit RESULT_CDC=0,CONTINUOUS_OPEN=0,
+ parameter integer O_ENTRY=-1,O_DONE=-1,O_STOP=-1,O_GATE_STOP=-1,O_INNER_ENTRY=-1,O_INNER_DONE=-1,
+ O_TX_START=-1,O_TX_END=-1,O_FAIL=-1,O_ECHO_START=-1,O_ECHO_END=-1,O_STAGE_READY=-1,O_STAGE_WRITE=-1,
+ O_CRC_OK=-1,O_SCRUB_READ=-1,O_SCRUB_END=-1,O_COUNT_ADDR=-1,
+ parameter logic [97:0] O_SCRATCH_MASK=0,
  parameter integer BOOT_EPOCH=77,
  parameter integer H=7,C=5,ENTRY=-1,ZERO_PC=-1,INDEX_PC=-1,DATA_PC=-1,STORE_PC=-1,
  READBACK_PC=-1,ACK_PC=-1,EXIT_PC=-1,STOP_PC=-1,GUI_ENTRY=-1,GUI_DRAW=-1,GUI_TRAP=-1,GUI_DENIED=-1,
@@ -33,8 +39,70 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  wire we,retire,ri,wi,image_ready,store_blocked,load_active,store_fault,selector_fault;
  wire [2:0] sel;wire [16:0] written_words,verified_words;wire [3:0] published_pages;
  logic [4:0] load_cmd=0;logic [16:0] load_addr=0;logic [15:0] load_data=0;
+
+ // Same CPU and same RAM as the dialog. Cold gate invocation and the
+ // already-qualified file grant publication below are explicit test-only
+ // fixtures; the actual file frontend, transport and witness are RTL.
+ wire [15:0] file_data,echo_data;
+ wire file_select=CONTINUOUS_OPEN&&addr>=26304&&addr<=26309;
+ wire echo_select=CONTINUOUS_OPEN&&addr>=26320&&addr<=26327;
+ logic open_running=0,open_delivered=0,drain_reported=0;
+ integer open_event=0,open_frames=0,open_bank=0,open_version=0;
+ logic [15:0] open_expected[0:28671],pre_open_ram[0:16383],open_pixels[0:204959];
+ reg [4095:0] open_expected_file,open_pixel_file;
+  logic [63:0] BOOT=0,LEASE=0;logic [15:0] OWNER=0;logic [31:0] EPOCH=0;logic revoke=0;
+ logic arm=0,install=0,host_cmd_valid=0,host_io_valid=0,host_io_write=0;
+ logic [2:0] host_cmd=0;logic [15:0] host_wdata=0;logic [31:0] host_id=0;
+ wire armed,fenced,req_valid,arm_ready,echo_ready,echo_active,host_cmd_ready,host_io_ready,host_rvalid,host_rejected;
+ wire [2:0] mailbox_state;wire [15:0] host_rdata,req_owner;logic host_result_valid=0;logic [15:0] host_result_data=0;
+ wire [31:0] req_id;wire [63:0] req_boot,req_lease;wire [8:0] cpu_words,host_words;
+ wire echo_scope,service_active;
+ wire [2:0] scope;wire [31:0] witness_id,delivered_id,version;
+ wire [15:0] witness_session,witness_freeze,witness_offset,witness_count,witness_total;
+ wire [7:0] witness_profile;
+ wire witness_receiving,witness_verified,witness_exclusive,witness_scrubbed,old_bank,current_bank;wire [7:0] witness_mode;wire [31:0] candidate_crc;
+
+ atlas_native_office_open_scope #(.ENTRY_PC(O_INNER_ENTRY),.DONE_PC(O_INNER_DONE),.STOP_PC(O_STOP),.TX_START(O_TX_START),.TX_END(O_TX_END),
+   .FAIL_PC(O_FAIL),.ECHO_START(O_ECHO_START),.ECHO_END(O_ECHO_END),.STAGE_READY(O_STAGE_READY),.STAGE_WRITE(O_STAGE_WRITE),
+   .CRC_OK(O_CRC_OK),.SCRUB_WORD(O_SCRUB_READ),.SCRUB_DONE(O_SCRUB_END),.OVERLAY_PAGE(2),.OUTER_ENTRY_PC(O_ENTRY),.OUTER_DONE_PC(O_DONE),.OUTER_STOP_PC(O_GATE_STOP),.COUNT_ADDR(O_COUNT_ADDR)) witness(
+   .clk(clk),.reset(capreset),.cpu_rst(rst),.rom_trusted(image_ready&&published_pages==8&&!store_fault&&!selector_fault&&CONTINUOUS_OPEN),.hack_plus(1'b1),.code_protected(1'b1),.owner_live(ram[3610]==OWNER&&ram[3611]==OWNER),.grant_active(echo_active),.irq_context(irq_context),
+   .expected_owner(OWNER),.expected_profile(expected_profile),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_mem_write(we),.bank_owned(gpu.aperture),
+   .cpu_addr(addr),.cpu_wdata(dout),.cpu_rdata(local_data),.cpu_pc(pc),.rom_page(sel),.bank_accept(retire&&gpu.aperture&&(we||ri)),.bank_write(we),.bank_addr(gpu.word_addr[25:0]),
+   .mailbox_armed(armed),.mailbox_fenced(fenced),.witness_drained(ow_c_drained),.mailbox_submit_accepted(fileport.allowed_cmd&&dout==2&&mailbox_state==1&&cpu_words==282),
+   .mailbox_ack_accepted(fileport.allowed_cmd&&dout==3&&mailbox_state==5&&cpu_words==62),
+   .mailbox_state(mailbox_state),.mailbox_words(cpu_words),.mailbox_request_id(req_id),
+   .echo_scope(echo_scope),.service_active(service_active),.scope(scope),.witness_request_id(witness_id),.delivered_request_id(delivered_id),.native_version(version),.candidate_crc(candidate_crc),
+   .native_session(witness_session),.freeze_epoch(witness_freeze),.profile(witness_profile),.mode(witness_mode),.old_bank(old_bank),.current_bank(current_bank),
+   .offset(witness_offset),.count(witness_count),.total(witness_total),.receiving(witness_receiving),.crc_verified(witness_verified),.exclusive(witness_exclusive),.scrubbed(witness_scrubbed));
+ atlas_file_guest_mmio fileport(.clk(clk),.rst(capreset),.cpu_rst(rst),.hack_plus(1'b1),
+ .service_active(service_active),.irq_context(irq_context),.cpu_select(file_select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(dout),.cpu_rdata(file_data),
+ .trusted_live(1'b1),.trusted_arm_valid(arm),.trusted_recovered(1'b1),.trusted_boot(BOOT),.trusted_lease(LEASE),.trusted_owner(OWNER),.trusted_revoke(revoke),.trusted_arm_ready(arm_ready),
+ .armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.cpu_words(cpu_words),
+ .host_cmd_valid(host_cmd_valid),.host_cmd(host_cmd),.host_boot(BOOT),.host_lease(LEASE),.host_id(host_id),.host_cmd_ready(host_cmd_ready),
+ .host_io_valid(host_io_valid),.host_io_write(host_io_write),.host_wdata(host_wdata),.host_io_ready(host_io_ready),.host_rvalid(host_rvalid),.host_rdata(host_rdata),.host_rejected(host_rejected),.host_words(host_words));
+ atlas_file_grant_echo echo(.clk(clk),.rst(capreset),.cpu_rst(rst),.live(1'b1),.armed(armed),.fenced(fenced),.install(install),
+ .transport_boot(req_boot),.transport_lease(req_lease),.transport_owner(req_owner),.offer_boot(BOOT),.offer_lease(LEASE),.offer_owner(OWNER),.offer_epoch(EPOCH),
+ .hack_plus(1'b1),.native_scope(echo_scope),.irq_context(irq_context),.cpu_select(echo_select),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_rdata(echo_data),.install_ready(echo_ready),.active(echo_active));
+ // HPS-side observation is a separate clock domain. Relative word
+ // window only; tags come from the independently observed mailbox.
+
+ logic h_access=1,h_live_open=0;logic [63:0] h_boot=0,h_lease=0;
+ logic [15:0] h_owner=0;logic [31:0] h_id=0,h_epoch=0;
+ logic [4:0] ow_avs_address=0;logic ow_avs_read=0,ow_avs_write=0;
+ logic [31:0] ow_avs_writedata=0,aow_readback=0;wire [31:0] ow_avs_readdata;wire ow_avs_waitrequest,ow_h_drained,ow_c_drained,ow_h_fresh,ow_c_fresh;
+ atlas_native_office_open_witness_window aow_window(
+  .h_clk(h_clk),.c_clk(clk),.reset(capreset),.h_access(h_access),.h_grant_live(h_live_open),
+  .h_boot(h_boot),.h_lease(h_lease),.h_owner(h_owner),.h_request_id(h_id),.h_epoch(h_epoch),
+  .avs_address(ow_avs_address),.avs_read(ow_avs_read),.avs_write(ow_avs_write),.avs_byteenable(4'hf),.avs_writedata(ow_avs_writedata),
+  .avs_readdata(ow_avs_readdata),.avs_waitrequest(ow_avs_waitrequest),.h_drained(ow_h_drained),.c_drained(ow_c_drained),.h_nonce_fresh(ow_h_fresh),.c_nonce_fresh(ow_c_fresh),
+  .c_grant_live(echo_active),.c_mailbox_armed(armed),.c_mailbox_fenced(fenced),.c_boot(req_boot),.c_lease(req_lease),.c_owner(req_owner),
+  .c_request_id(req_id),.c_witness_request_id(witness_id),.c_version(version),.c_delivered_id(delivered_id),.c_epoch(EPOCH),
+  .c_state(mailbox_state),.c_scope(scope),.c_profile(witness_profile),.c_flags({4'd0,current_bank,old_bank,witness_mode[1:0]}),
+  .c_session(witness_session),.c_freeze(witness_freeze),.c_total(witness_total),.c_offset(witness_offset),.c_count(witness_count),
+  .c_receiving(witness_receiving),.c_verified(witness_verified),.c_exclusive(witness_exclusive),.c_scrubbed(witness_scrubbed),.c_candidate_crc(candidate_crc));
+
  wire [15:0] local_data=addr<16384 ? ram[addr]:addr==24576 ? key:addr==25760 ? selector_rdata:
-    (addr>=BASE&&addr<BASE+4)?window_rdata:(addr>=BASE+4&&addr<BASE+9)?hot_rdata:video_mapped ? video_rdata:addr==16'h6481 ? 16'd1:16'd0;
+    file_select?file_data:echo_select?echo_data:(addr>=BASE&&addr<BASE+4)?window_rdata:(addr>=BASE+4&&addr<BASE+9)?hot_rdata:video_mapped ? video_rdata:addr==16'h6481 ? 16'd1:16'd0;
  atlas_instruction_overlay #(.MAX_PAGES(8)) iram(.clk(clk),.rst(rst),.cpu_reset(1'b0),.hack_plus(1'b1),.host_hold(store_hold),
   .load_cmd(load_cmd),.load_pages(4'd8),.load_addr(load_addr),.load_data(load_data),.image_ready(image_ready),.cpu_blocked(store_blocked),
   .load_active(load_active),.loader_fault(store_fault),.written_words(written_words),.verified_words(verified_words),
@@ -165,6 +233,15 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
  reg [63:0] op,a,b,c,d;reg [31:0] val;wire cpu_verified_bit=page_verified;
  task tick;begin @(negedge clk);#0.1;clocks++;end endtask
  task ck(input bit ok,input string msg);begin if(ok!==1'b1)$fatal(1,"%s PC=%d sel=%d addr=%d hot=%d capture=%d stage=%d modal=%d supervisor=%d notice=%b seq=%d fault=%b%b%b%b",msg,pc,sel,addr,hot_scope.state,window.state,state_code,modal.state,supervisor.state,notice_live,notice_seq,hot_fault,capture_fault,modal_fault,rearm_fault);checks++;end endtask
+ function automatic bit mutable_open_ram(input integer a);
+  integer words;
+  begin words=(expected_profile==1?130:expected_profile==2?143:149);
+   mutable_open_ram=(a>=3732&&a<3830&&O_SCRATCH_MASK[a-3732])||
+    (a>=3764&&a<=3766)||(a>=3523&&a<=3526)||a==9998||a==21||a==22||a==155||
+    (a>=2800&&a<2917)||(a>=256&&a<256+words)||(a>=4096&&a<4378)||
+    (a>=4380&&a<4442)||(a>=4500&&a<4520)||(a>=5500&&a<5649);
+  end
+ endfunction
  task frame_check(input integer framekind);
   logic [15:0] expected_pixel,actual_pixel;integer mismatched,first_bad;
   begin
@@ -205,12 +282,15 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
   if(pc==RECEIVER_PC&&sel==5)ck(admission_proven&&gate_owned&&notice_live,"actual retired claim");
   if(pc==DATA_PC&&sel==5)begin ck(ri&&!we&&addr==BASE+2&&local_data==page[reads],"actual stage data");reads<=reads+1;end
   if(pc==ACK_PC&&sel==5)begin ck(we&&addr==BASE+3&&dout==acks,"ordered ACK");acks<=acks+1;end
+  if(open_running&&!open_delivered&&retire&&((sel==2&&(pc==O_FAIL||pc==O_STOP))||pc==O_GATE_STOP))
+    $fatal(1,"cold gate fail pc=%d page=%d A=%h D=%h scope=%d bad=%b gate=%d owner=%d version=%d",pc,sel,dut.reg_a,dut.reg_d,scope,witness.bad,ram[3526],ram[3610],ram[3764]);
   if(we&&addr<16384)begin
+   if(open_running&&!open_delivered)ck(mutable_open_ram(addr),"only cold native RAM write scope");
    if(addr>=3616&&addr<3720&&sel==5)begin
     ck(addr==3616+stores&&dout==page[stores],"exact native store");stores<=stores+1;ram[addr]<=dout;
    end else ram[addr]<=dout;
-  end else if(we)ck(addr==BASE+1||addr==BASE+3||addr==25760||video_mapped,"no unexpected/file MMIO write");
-  if(ri&&!we&&addr>=16384)ck(addr==24576||addr==25760||(addr>=BASE&&addr<BASE+9)||video_mapped||addr==16'h6481||addr==16'h6486||addr==25667,"no unexpected/file MMIO read");
+  end else if(we)ck(addr==BASE+1||addr==BASE+3||addr==25760||video_mapped||(open_running&&!open_delivered&&file_select),"no unexpected/file MMIO write");
+  if(ri&&!we&&addr>=16384)ck(addr==24576||addr==25760||(addr>=BASE&&addr<BASE+9)||video_mapped||addr==16'h6481||addr==16'h6486||addr==25667||(open_running&&(file_select||echo_select))||(open_running&&!open_delivered&&addr==25098),"no unexpected/file MMIO read");
  end
  initial begin
   if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
@@ -220,6 +300,10 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
   $readmemh(romfile,rom);$readmemh(video_a,gpu.surface_a);$readmemh(video_b,gpu.surface_b);$readmemh(bank_file,gpu.banks);$readmemh(bank_file,original_banks);
   $readmemh(tile_file,gpu.tile);$readmemh(expected_app,oracle_app);$readmemh(expected_open0,oracle_open0);$readmemh(expected_open1,oracle_open1);
   $readmemh(expected_save0,oracle_save0);$readmemh(expected_save1,oracle_save1);
+  if(CONTINUOUS_OPEN)begin
+   if(!$value$plusargs("open_expected=%s",open_expected_file)||!$value$plusargs("open_pixels=%s",open_pixel_file))$fatal;
+   $readmemh(open_expected_file,open_expected);$readmemh(open_pixel_file,open_pixels);
+  end
   f=$fopen(fixture,"r");if(!f)$fatal;
   rc=$fscanf(f,"%d %d %d %d %d",pr,rw,initial_selector,initial_front,initial_bank);ck(rc==5,"fixture");
   for(i=0;i<16384;i++)begin if($fscanf(f,"%h",word)!=1)$fatal;ram[i]=word;initial_ram[i]=word;end
@@ -238,7 +322,67 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
   rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
   while(rc==5)begin
    @(negedge h_clk);#0.1;val=0;
+   open_event=0;aow_readback=0;
    case(op)
+    // Direct-port transport operations are fixture-only; no production host map.
+    40:begin tick;ck(CONTINUOUS_OPEN&&!run_cpu,"isolated file arm");BOOT=a;LEASE=b;OWNER=c[15:0];#0.1;ck(arm_ready,"fresh file grant");arm=1;tick;arm=0;end
+    44:begin tick;ck(a==BOOT&&b==LEASE&&c==req_id,"exact file transport tag");host_id=c;tick;end
+    45:begin tick;host_cmd=a;host_cmd_valid=1;#0.1;ck(host_cmd_ready,"host command acceptance");tick;host_cmd_valid=0;ck(!host_rejected,"host command accepted");end
+    46:begin tick;host_io_write=0;host_io_valid=1;#0.1;ck(host_io_ready,"host read");tick;host_io_valid=0;host_result_valid=host_rvalid;host_result_data=host_rdata;end
+    47:begin tick;host_io_write=1;host_io_valid=1;host_wdata=a;#0.1;ck(host_io_ready,"host write");tick;host_io_valid=0;end
+    48:begin tick;revoke=1;tick;revoke=0;end
+    50:begin tick;@(negedge h_clk);h_boot=req_boot;h_lease=req_lease;h_owner=req_owner;h_id=req_id;h_live_open=armed&&!fenced;h_epoch=EPOCH;end
+    54:begin
+      ck(open_running&&!open_delivered&&!run_cpu,"advance same CPU cold gate");
+      run_cpu=1;k=0;tick;
+      while(open_event==0&&k<4000000)begin
+       if(req_valid)begin tick;run_cpu=0;open_event=1;open_frames++;end
+       else if(scope==4&&!drain_reported)begin drain_reported=1;run_cpu=0;open_event=2;end
+       else if(pc==O_DONE&&sel==0)begin
+        k=0;while(scope!=3&&k<30)begin tick;k++;end
+        ck(scope==3&&ram[2806]==1-open_bank&&ram[155]==13&&gate_free&&dut.reg_d==1&&delivered_id==6&&mailbox_state==0&&open_frames==6,"actual native delivery");
+        ck(gpu.bank==initial_bank,"data bank restored");run_cpu=0;open_event=3;open_delivered=1;
+        for(i=0;i<28672;i++)ck(gpu.banks[i]===open_expected[i],"exact imported state/frame, old bank and fonts preserved");
+        for(i=5500;i<5649;i++)ck(ram[i]==0,"exact source scrub");
+        for(i=4096;i<4378;i++)ck(ram[i]==0,"exact request scrub");
+        for(i=4380;i<4442;i++)ck(ram[i]==0,"exact reply scrub");
+        for(i=3732;i<3830;i++)if(O_SCRATCH_MASK[i-3732])ck(ram[i]==0,"exact scratch scrub");
+        for(i=0;i<16384;i++)if(!mutable_open_ram(i))ck(ram[i]===pre_open_ram[i],"non-stage RAM preserved");
+        ck(ram[3764]==open_version&&ram[3765]==0&&ram[3766]==OWNER,"persistent version increment");
+       end else begin tick;k++;end
+      end
+      ck(open_event!=0&&!witness.bad,"bounded native OPEN");
+    end
+    55:begin tick;EPOCH=a;#0.1;ck(echo_ready,"fresh echo");install=1;tick;install=0;ck(echo_active,"installed echo");end
+    56:begin ow_avs_address=a;ow_avs_read=1;#0.1;aow_readback=ow_avs_readdata;ck(!ow_avs_waitrequest,"AOW bounded read");end
+    57:begin ow_avs_address=a;ow_avs_writedata=b;ow_avs_write=1;#0.1;ck(!ow_avs_waitrequest,"AOW bounded write");end
+    59:begin tick;aow_readback={26'd0,!witness.started,(ow_h_fresh&&ow_c_fresh),(!echo_active&&!armed),ow_c_drained,ow_h_drained,1'b1};end
+    60:begin
+      ck(CONTINUOUS_OPEN&&!run_cpu&&!open_running&&!open_delivered&&sel==0&&pc==KEY_READ_PC-1&&ram[155]==14&&gate_free&&
+         !rearm_busy&&!notice_live&&!choice_pending&&aor_closed&&aor_cd&&rearms==a&&supervisor.serial_high==a&&supervisor.ticket_high==b&&
+         req_boot==BOOT_EPOCH&&req_owner==expected_owner&&armed&&echo_active&&ow_h_drained&&ow_c_drained,"exact read-only job after actual dialog");
+      ck(ram[3521]==0&&ram[3527]==0&&ram[3528]==0&&ram[3529]==0&&ram[3254]==0,"no stale native file grant");
+      // This is the existing qualified native grant fixture, NOT a guest
+      // instruction, actual grant installation, or physical authority.
+      ram[3521]=2;ram[3527]=OWNER;ram[3529]=ram[2805];ram[3254]=1;ram[3341]=1;
+      open_bank=ram[2806];open_version=ram[3764]+1;initial_bank=gpu.bank;
+      for(i=0;i<16384;i++)pre_open_ram[i]=ram[i];
+      force dut.reg_pc=15'(O_ENTRY);tick;release dut.reg_pc;tick;
+      ck(pc==O_ENTRY&&sel==0,"explicit one-shot cold PC fixture");open_running=1;val=open_version;
+    end
+    61:begin
+      ck(open_delivered&&!armed&&!echo_active&&gate_free&&ram[155]==13&&ow_h_drained&&ow_c_drained,"withdrawn delivered OPEN before redraw");
+      k=0;while(witness.started&&k<100)begin tick;k++;end ck(!witness.started,"witness drained");
+      // Withdrawal of the explicit grant fixture, not a guest RAM action.
+      ram[3521]=0;ram[3527]=0;ram[3529]=0;ram[3254]=0;ram[3341]=0;
+      open_running=0;run_cpu=1;k=0;tick;tick;while(!(sel==0&&pc==KEY_READ_PC-1&&ram[155]==14)&&k<3000000)begin tick;k++;end
+      ck(k<3000000&&video_mode&&video_front<2&&ram[155]==14&&gate_free,"actual ordinary restored GUI");
+      run_cpu=0;tick;
+      for(i=0;i<SPAN;i++)ck((video_front==0?gpu.surface_a[i]:gpu.surface_b[i])===open_pixels[i],"pixel exact imported app frame");
+      for(i=0;i<28672;i++)ck(gpu.banks[i]===open_expected[i],"ordinary redraw retains exact imported banks");
+      val=1;
+    end
+    62:begin ck(CONTINUOUS_OPEN&&!run_cpu&&sel==0&&pc==KEY_READ_PC-1&&ram[155]==14&&gate_free&&armed&&!fenced&&mailbox_state==0&&req_boot==BOOT_EPOCH&&req_lease==1&&req_owner==expected_owner,"actual next native version and bound grant");val=ram[3764]+1;end
     0:begin avs_address=a;avs_read=1;#0.1;val=avs_readdata;end
     1:begin avs_address=a;avs_write=1;avs_writedata=b;end
     2:begin aoi_addr=a;aoi_read=1;#0.1;val=aoi_out;end
@@ -320,8 +464,13 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
     13:val=retired;
     default:$fatal(1,"unknown fixture command");
    endcase
-   @(posedge h_clk);#0.1;$display("R %h %h %h",val,h_drained,drained);$fflush();
-   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;aor_read=0;aor_write=0;
+   @(posedge h_clk);#0.1;
+   if(op>=40&&op<=59)$display("R %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",
+    mailbox_state,armed,fenced,req_valid,req_id,req_boot,req_lease,req_owner,1'b0,host_rejected,1'b0,16'd0,(op==46&&host_result_valid),(op==46?host_result_data:16'd0),cpu_words,host_words,arm_ready,
+    scope,open_event,pc,clocks,checks,version,witness_session,witness_freeze,witness_profile,{4'd0,current_bank,old_bank,witness_mode[1:0]},witness_offset,witness_count,witness_total,
+    witness_receiving,witness_verified,witness_exclusive,witness_scrubbed,witness_id,delivered_id,(op==56||op==57||op==59?aow_readback:candidate_crc),0,0);
+   else $display("R %h %h %h",val,h_drained,drained);$fflush();
+   avs_read=0;avs_write=0;avs_byteenable=15;aoi_read=0;aoi_write=0;aor_read=0;aor_write=0;ow_avs_read=0;ow_avs_write=0;
    rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
   end
   $fclose(f);$finish;
