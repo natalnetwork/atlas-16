@@ -52,3 +52,41 @@ reads any actual device register. Next step: bounded, source-pinned
 bootloader controller idle/readback path, and independently
 qualified ETR/DAP, no alternate master and no-aperture evidence.
 No access grant or hardware effect.
+
+## R10 early peripheral-reset source stage
+
+Exact R9 SPL and U-Boot release all peripheral resets before
+the final SD reads, although USB, Ethernet, NAND and the external
+PL330 DMA driver are not built in the pinned configuration.
+Instead of attempting to stop these masters after release,
+`Tools/prepare_atlas_r10_spl_isolation.py` stages two source
+files from exact R9 source/configuration hashes. Keep EMAC0/1,
+USB0/1, NAND and PL330 in the already-asserted early reset-all
+state (0x1000001f). The release path refuses if any of those
+reset bits or any of the eight DMA-interface reset bits was
+not already asserted; it does not forcibly reassert a previously
+released master. Preserve the previous release of all other
+peripherals and bridge isolation. SPL accepts only SD/MMC boot
+selection 4/5 and releases only SDMMC on that path, not PL330.
+The pinned DW MMC driver uses its own internal DMA, independent of
+PL330. The final SDMMC master is deliberately not reset yet.
+
+Vendor [internal DMA initialization](https://docs.altera.com/r/docs/683126/21.2/cyclone-v-hard-processor-system-technical-reference-manual/internal-dma-controller-initialization)
+states that disabling DE mid-transfer is not an immediate halt;
+do not apply it until the actual final transfer is idle.
+
+Nine source/config/overwrite groups pass. Source-stage SHA-256:
+`spl.c` 32e373e889016a6a191b01da25895a56ea7187af2690f2cbb5399f5f68fed60d;
+`reset_manager.c` cc831410414f7e153d50f889ed673d059cfee0c81ebe5b52861a002060542579.
+`Tools/test_atlas_r10_spl_objects.py` replays the exact R9
+compiler argument vectors (not shell commands) into separate
+relocatable ARM objects. Actual disassembly shows the single
+SDMMC release selector 0x116, no other release call, and the
+reset handoff's mask 0x1000001f, paired initial/final DMAIF
+checks and one peripheral-reset register store. SPL, SPL reset
+and U-Boot reset objects all compile. The prior R9 build and
+source remain unchanged; no link, boot or media access. This
+is an early source gate, not actual measured reset/idle evidence
+or permission to access LW. The final verified MMC read must
+be followed by a separately bounded idle/disable/readback path,
+and ETR/DAP/MPU and no-alternate-master scope remain independent.

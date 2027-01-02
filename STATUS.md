@@ -5133,3 +5133,8 @@ Classic RC1 full core opt-in RTL PASS: 328,025 checks and 101
 retirements; SW0 reset selection, ATC1, Classic keyboard/Screen,
 native isolation. Native HID guest also PASS with opt-in.
 Current fitted R9 remains diagnostic only; no HPS/FPGA changes.
+
+R10 restricted SPL source stage holds unused HPS masters in
+their early reset state; nine exact source/config groups and
+three actual ARM objects pass. Final MMC idle/disable and
+additional independent physical scope checks remain open.

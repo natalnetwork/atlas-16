@@ -9076,3 +9076,10 @@ timer initial-X/constant-select notices, no assertion failures.
 Complete generic `Tools/test_hack_rtl.py` regression after the
 full-core Classic opt-in changes: exit 0 through 13,158-check
 blitter DMA fixture; no behavioral regression reported.
+
+R10 early source-only SPL isolation: `test_prepare_atlas_r10_spl_isolation.py`
+9 groups (exact five source pins/constrained config, no overwrite);
+`test_atlas_r10_spl_objects.py` exact pinned R9 compile vectors,
+three separate ARM objects compiled and disassembled. SDMMC-only
+release selector 0x116; handoff mask 0x1000001f, no PL330
+release, both DMA-interface checks. No image linked or board touched.
